@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cẩm Nang Kỹ Thuật Bơi Lội — Kình Ngư Huế</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-top: #041a2f;
+      --navy-deep: #041a2f;
+      --navy-card: #0a2540;
+      --navy-inner: #051729;
+      --cyan: #0ca4c7;
+      --cyan-bright: #06b6d4;
+      --text-dark: #0f2942;
+      --text-muted: #5b7083;
+      --bg-soft: #f8fbfe;
+      --border: #e2edf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      color: var(--text-dark);
+      background: #fff;
+      line-height: 1.55;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== 1. TOP UTILITY BAR ===== */
+    .topbar {
+      background: var(--navy-top);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 0;
+    }
+    .topbar-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    /* ===== 2. MAIN NAVBAR & MEGA MENU ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+    .nav-inner {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      position: relative;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #e0f2fe;
+    }
+    .brand-text strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      color: #005b8f;
+      line-height: 1.1;
+      letter-spacing: -0.3px;
+    }
+    .brand-text span { font-size: 11.5px; font-weight: 600; color: var(--cyan); }
+
+    .nav-links { display: flex; align-items: center; gap: 22px; list-style: none; }
+    .nav-links > li { position: relative; }
+    .nav-links > li > a,
+    .nav-dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      padding: 25px 0;
+      position: relative;
+      white-space: nowrap;
+      background: none;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color .2s;
+    }
+    .nav-links > li > a:hover,
+    .nav-links > li > a.active,
+    .nav-dropdown-trigger.active,
+    .nav-dropdown:hover .nav-dropdown-trigger,
+    .nav-dropdown.open .nav-dropdown-trigger {
+      color: #0284c7;
+    }
+    .nav-links > li > a.active::after,
+    .nav-dropdown-trigger.active::after,
+    .nav-dropdown:hover .nav-dropdown-trigger::after,
+    .nav-dropdown.open .nav-dropdown-trigger::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: #0284c7;
+      border-radius: 3px 3px 0 0;
+    }
+    .nav-chevron { width: 14px; height: 14px; transition: transform 0.2s ease; }
+    .nav-dropdown:hover .nav-chevron,
+    .nav-dropdown.open .nav-chevron { transform: rotate(180deg); }
+
+    .mega-menu {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: 680px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(4, 26, 47, 0.22);
+      border: 1px solid #e2edf5;
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+      z-index: 300;
+    }
+    .nav-dropdown:hover .mega-menu,
+    .nav-dropdown.open .mega-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(4px);
+    }
+    .mega-left {
+      background: linear-gradient(160deg, #062a3d 0%, #031926 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 225px;
+    }
+    .mega-left h4 { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #ffffff; }
+    .mega-left p { font-size: 13px; color: #94a3b8; line-height: 1.55; }
+    .mega-right {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      align-content: center;
+    }
+    .mega-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .mega-item:hover { background: #f0f9ff; transform: translateX(2px); }
+    .mega-item.active { background: #ecfeff; }
+    .mega-num { font-size: 13px; font-weight: 800; color: #06b6d4; flex-shrink: 0; }
+    .mega-label { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.3; }
+    .mega-item.active .mega-label, .mega-item:hover .mega-label { color: #0369a1; }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; }
+    .btn-outline-nav {
+      padding: 9px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1e293b;
+      background: #fff;
+      white-space: nowrap;
+      transition: all .2s;
+    }
+    .btn-outline-nav:hover { border-color: var(--cyan); color: var(--cyan); background: #f0f9ff; }
+    .btn-cta-orange {
+      padding: 10px 19px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #f97316, #fb923c);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(245, 124, 31, 0.28);
+      transition: filter .2s, transform .15s;
+    }
+    .btn-cta-orange:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    /* ===== BANNER GỌN ĐẦU TRANG ===== */
+    .kt-banner {
+      background: linear-gradient(135deg, #041a2f 0%, #0a4766 100%);
+      color: #fff;
+      padding: 42px 0;
+    }
+    .kt-banner-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .kt-pill {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, .18);
+      color: #7dd3fc;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .kt-banner h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .kt-banner p { margin: 0; color: #cbd5e1; font-size: 14.8px; max-width: 660px; }
+    .kt-banner-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ===== TIÊU ĐỀ SECTION CHUNG ===== */
+    .section { padding: 72px 0; background: #ffffff; }
+    .section-soft { background: var(--bg-soft); }
+    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 36px; }
+    .sec-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .sec-title {
+      font-size: clamp(27px, 3.5vw, 39px);
+      font-weight: 900;
+      color: var(--text-dark);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .sec-sub { font-size: 15px; color: var(--text-muted); }
+    .sec-bar { width: 52px; height: 4px; border-radius: 999px; background: #0284c7; margin: 18px auto 0; }
+
+    /* ===== 3. VIDEO HƯỚNG DẪN KỸ THUẬT ===== */
+    .video-section { padding: 48px 0 24px; background: var(--bg-soft); }
+    .video-showcase {
+      position: relative;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(6, 182, 212, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(245, 158, 11, 0.14) 0%, transparent 45%),
+        linear-gradient(135deg, #062138 0%, #093454 55%, #041a2f 100%);
+      border-radius: 28px;
+      padding: 28px 34px 36px;
+      color: #ffffff;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 24px 56px rgba(4, 26, 47, 0.22);
+      overflow: hidden;
+    }
+    .video-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 22px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .video-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #38bdf8;
+    }
+    .video-kicker .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25);
+    }
+    .video-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .video-tab-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .video-tab-btn:hover { border-color: #38bdf8; color: #ffffff; background: rgba(56, 189, 248, 0.14); }
+    .video-tab-btn.active {
+      background: linear-gradient(90deg, #06b6d4, #0284c7);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(6, 182, 212, 0.35);
+    }
+    .video-grid { display: grid; grid-template-columns: 1fr 1.18fr; gap: 36px; align-items: center; }
+    .video-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .video-title {
+      font-size: clamp(28px, 3.4vw, 42px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.6px;
+      margin-bottom: 14px;
+      color: #ffffff;
+    }
+    .video-title .v-accent {
+      display: block;
+      background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .video-desc { font-size: 14.8px; color: #cbd5e1; line-height: 1.72; margin-bottom: 18px; }
+    .video-points { list-style: none; display: flex; flex-direction: column; gap: 9px; margin-bottom: 24px; }
+    .video-points li { display: flex; align-items: flex-start; gap: 9px; font-size: 13.8px; color: #e2e8f0; }
+    .video-points li::before {
+      content: '✓';
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(34, 211, 238, 0.18);
+      color: #22d3ee;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .video-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn-vid-primary {
+      padding: 13px 24px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #f59e0b, #f97316);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(249, 115, 22, 0.32);
+      transition: transform 0.2s, filter 0.2s;
+    }
+    .btn-vid-primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-vid-ghost {
+      padding: 13px 22px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-vid-ghost:hover { background: rgba(255, 255, 255, 0.14); border-color: #7dd3fc; }
+    .video-frame-shell {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.38);
+    }
+    .video-frame-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 10px;
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+    .video-frame-bar strong { color: #e0f2fe; font-weight: 700; }
+    .video-meta-pills { display: flex; gap: 8px; flex-shrink: 0; }
+    .video-meta-pills span {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #bae6fd;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .video-aspect {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #020e1c;
+    }
+    .video-aspect iframe, .video-aspect video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      object-fit: cover;
+    }
+    .video-poster {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.35), transparent 65%),
+        linear-gradient(160deg, #072642 0%, #031526 100%);
+      gap: 14px;
+    }
+    .play-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 4px;
+      cursor: pointer;
+      box-shadow: 0 0 0 12px rgba(6, 182, 212, 0.2), 0 14px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ===== 4. TỨ TRỤ ĐỘNG HỌC BƠI LỘI ===== */
+    .style-switcher {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .style-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1.5px solid #dbe7f0;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .style-pill .sp-num { font-size: 11.5px; font-weight: 800; color: #06b6d4; }
+    .style-pill:hover { border-color: #0284c7; color: #0284c7; transform: translateY(-1px); }
+    .style-pill.active {
+      background: var(--theme-accent, #004e89);
+      border-color: var(--theme-accent, #004e89);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(15, 41, 66, 0.16);
+    }
+    .style-pill.active .sp-num { color: rgba(255, 255, 255, 0.85); }
+
+    .biomech-wrap {
+      --theme-accent: #004e89;
+      --theme-sub: #0284c7;
+      --theme-pill: #1e3a5f;
+      --theme-hot-active: #ff6b6b;
+      --theme-hot-text: #ffffff;
+      --theme-ring: rgba(6, 182, 212, 0.26);
+      --theme-ring-active: rgba(255, 107, 107, 0.34);
+      --theme-tip-bg: #f0f9ff;
+      --theme-tip-txt: #0369a1;
+    }
+    .biomech-wrap[data-theme="ech"] {
+      --theme-accent: #0d9488;
+      --theme-sub: #0f766e;
+      --theme-pill: #1f5c54;
+      --theme-ring: rgba(20, 184, 166, 0.28);
+      --theme-tip-bg: #f0fdfa;
+      --theme-tip-txt: #0f766e;
+    }
+    .biomech-wrap[data-theme="ngua"] {
+      --theme-accent: #0284c7;
+      --theme-sub: #0369a1;
+      --theme-pill: #2563a6;
+      --theme-ring: rgba(99, 102, 241, 0.25);
+      --theme-tip-bg: #eff6ff;
+      --theme-tip-txt: #1d4ed8;
+    }
+    .biomech-wrap[data-theme="buom"] {
+      --theme-accent: #6b21a8;
+      --theme-sub: #7e22ce;
+      --theme-pill: #62259d;
+      --theme-hot-active: #f5c02e;
+      --theme-ring: rgba(251, 146, 60, 0.30);
+      --theme-ring-active: rgba(250, 204, 21, 0.42);
+      --theme-tip-bg: #faf5ff;
+      --theme-tip-txt: #6b21a8;
+    }
+    .biomech-wrap[data-theme="dungnuoc"] {
+      --theme-accent: #ea580c;
+      --theme-sub: #c2410c;
+      --theme-pill: #e05a1b;
+      --theme-hot-active: #f5c82e;
+      --theme-ring: rgba(56, 189, 248, 0.28);
+      --theme-ring-active: rgba(250, 204, 21, 0.42);
+      --theme-tip-bg: #fff7ed;
+      --theme-tip-txt: #c2410c;
+    }
+
+    .biomech-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 28px; align-items: start; }
+    .swimmer-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 45px rgba(15, 41, 66, 0.07);
+      border: 1px solid #e6f0f7;
+    }
+    .swimmer-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 8px;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .swimmer-caption strong { color: var(--theme-accent); font-size: 14px; }
+    .swimmer-svg { width: 100%; height: auto; display: block; user-select: none; }
+
+    .hotspot { cursor: pointer; }
+    .hotspot .pulse-ring { fill: var(--theme-ring); transition: all 0.25s ease; }
+    .hotspot .dot-core { fill: #ffffff; stroke: var(--theme-accent); stroke-width: 3.5; transition: all 0.25s ease; }
+    .hotspot .pill-bg { fill: var(--theme-pill); transition: fill 0.25s ease; filter: drop-shadow(0 6px 12px rgba(15, 41, 66, 0.16)); }
+    .hotspot .pill-txt { fill: #ffffff; font-size: 13px; font-weight: 700; font-family: 'Be Vietnam Pro', sans-serif; }
+    .hotspot:hover .pill-bg, .hotspot.active .pill-bg { fill: var(--theme-hot-active); }
+    .hotspot.active .pill-txt { fill: var(--theme-hot-text); }
+    .hotspot.active .pulse-ring { fill: var(--theme-ring-active); }
+    .hotspot.active .dot-core { stroke: var(--theme-hot-active); }
+
+    .pillar-panel { display: flex; flex-direction: column; gap: 16px; }
+    .pillar-detail {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 26px;
+      border: 1px solid #e6f0f7;
+      border-left: 5px solid var(--theme-accent);
+      box-shadow: 0 16px 38px rgba(15, 41, 66, 0.07);
+      min-height: 265px;
+      transition: border-color 0.25s ease;
+    }
+    .pillar-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .pillar-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--theme-tip-bg);
+      color: var(--theme-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .pillar-header h3 { font-size: 17.5px; font-weight: 800; color: #0f2942; line-height: 1.25; }
+    .pillar-header small {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--theme-sub);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .pillar-detail p { font-size: 14.5px; color: #475569; line-height: 1.75; }
+    .pillar-tip {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--theme-tip-bg);
+      color: var(--theme-tip-txt);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pillar-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .pillar-tab {
+      padding: 13px 8px;
+      border-radius: 14px;
+      border: 1px solid #e2edf5;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      line-height: 1.3;
+    }
+    .pillar-tab:hover { border-color: var(--theme-accent); color: var(--theme-accent); }
+    .pillar-tab.active {
+      background: var(--theme-accent);
+      border-color: var(--theme-accent);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(15, 41, 66, 0.22);
+    }
+
+    /* ===== 5. NĂM KỸ THUẬT BƠI LỘI (DARK NAVY) ===== */
+    .section-dark {
+      background: radial-gradient(circle at top center, #082947 0%, var(--navy-deep) 65%);
+      color: #ffffff;
+      padding: 84px 0 92px;
+    }
+    .section-dark .sec-badge {
+      background: rgba(6, 182, 212, 0.15);
+      color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.24);
+    }
+    .section-dark .sec-title { color: #ffffff; }
+    .section-dark .sec-sub { color: #94a3b8; }
+    .section-dark .sec-bar { background: #22d3ee; }
+
+    .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .tech-card {
+      background: var(--navy-card);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 20px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+    .tech-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(56, 189, 248, 0.48);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    .tech-head { display: flex; align-items: center; gap: 14px; margin-bottom: 15px; }
+    .tech-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .tech-head h3 { font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.25; }
+    .tech-head span { font-size: 12.5px; font-weight: 600; color: #38bdf8; }
+    .tech-desc { font-size: 13.8px; color: #cbd5e1; line-height: 1.68; margin-bottom: 20px; }
+    .stats-box {
+      background: var(--navy-inner);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 15px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .stat-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .ring-svg { width: 48px; height: 48px; }
+    .stat-label { font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.7px; text-transform: uppercase; }
+    .stat-val { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
+    .muscle-title { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 10px; }
+    .muscle-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px; }
+    .muscle-tag { padding: 4px 10px; border-radius: 8px; background: rgba(148, 163, 184, 0.14); color: #cbd5e1; font-size: 12px; font-weight: 500; }
+    .btn-tech-detail {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-tech-detail:hover { background: #0284c7; border-color: #0284c7; }
+
+    /* ===== MODAL CHI TIẾT KỸ THUẬT ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(4, 26, 47, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      color: #0f2942;
+      width: 560px;
+      max-width: 100%;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .modal-close { border: none; background: #f1f5f9; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+    .modal-steps { margin: 14px 0 22px; padding-left: 20px; color: #334155; font-size: 14.5px; line-height: 1.8; }
+    .modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+
+    /* ===== FOOTER ===== */
+    footer { background: var(--navy-top); color: #94a3b8; padding: 32px 0; font-size: 13.5px; }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 1040px) {
+      .nav-links { display: none; }
+      .biomech-grid { grid-template-columns: 1fr; }
+      .tech-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 980px) {
+      .video-grid { grid-template-columns: 1fr; gap: 26px; }
+      .video-showcase { padding: 24px 20px; }
+    }
+    @media (max-width: 640px) {
+      .tech-grid { grid-template-columns: 1fr; }
+      .pillar-tabs { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP BAR -->
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-left">
+        <span>🌊 Bể bơi Khách sạn Park View — 09 Ngô Quyền &amp; 02 Trần Cao Vạn, TP. Huế</span>
+      </div>
+      <div class="topbar-right">
+        <span>📞 Hotline đăng ký: <strong>0911.345.369 – 0935.152.267</strong> (Mr. Thuận)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="logo.jpg" alt="Logo Kình Ngư Huế" onerror="this.style.display='none'" />
+        <div class="brand-text">
+          <strong>Kình Ngư Huế</strong>
+          <span>Bể bơi KS Park View</span>
+        </div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="index.html">Trang chủ</a></li>
+
+        <li class="nav-dropdown" id="techDropdown">
+          <button type="button" class="nav-dropdown-trigger active" onclick="toggleTechDropdown(event)">
+            Kỹ thuật bơi
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="mega-menu">
+            <div class="mega-left">
+              <h4>Kỹ thuật bơi</h4>
+              <p>Khám phá nội dung phù hợp với bạn từ nền tảng đến nâng cao.</p>
+            </div>
+            <div class="mega-right">
+              <button type="button" class="mega-item active" data-style="all" onclick="chooseSwimStyle('all', true)">
+                <span class="mega-num">01</span>
+                <span class="mega-label">Tất cả kỹ thuật</span>
+              </button>
+              <button type="button" class="mega-item" data-style="ech" onclick="chooseSwimStyle('ech', true)">
+                <span class="mega-num">02</span>
+                <span class="mega-label">Kỹ thuật bơi ếch</span>
+              </button>
+              <button type="button" class="mega-item" data-style="sai" onclick="chooseSwimStyle('sai', true)">
+                <span class="mega-num">03</span>
+                <span class="mega-label">Kỹ thuật bơi sải</span>
+              </button>
+              <button type="button" class="mega-item" data-style="ngua" onclick="chooseSwimStyle('ngua', true)">
+                <span class="mega-num">04</span>
+                <span class="mega-label">Kỹ thuật bơi ngửa</span>
+              </button>
+              <button type="button" class="mega-item" data-style="buom" onclick="chooseSwimStyle('buom', true)">
+                <span class="mega-num">05</span>
+                <span class="mega-label">Kỹ thuật bơi bướm</span>
+              </button>
+              <button type="button" class="mega-item" data-style="dungnuoc" onclick="chooseSwimStyle('dungnuoc', true)">
+                <span class="mega-num">06</span>
+                <span class="mega-label">Kỹ năng đứng nước</span>
+              </button>
+            </div>
+          </div>
+        </li>
+
+        <li><a href="index.html#khoahoc">Khóa học &amp; Học phí</a></li>
+        <li><a href="index.html#lichhoc">Lịch 9 suất</a></li>
+        <li><a href="index.html#uudai">Ưu đãi &amp; Địa điểm</a></li>
+      </ul>
+
+      <div class="nav-actions" id="navActions">
+        <a href="login.html" class="btn-outline-nav">Đăng nhập</a>
+        <a href="hocvien.html" class="btn-cta-orange">Đăng ký học ngay ›</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER GỌN -->
+  <section class="kt-banner">
+    <div class="container kt-banner-inner">
+      <div>
+        <span class="kt-pill">📘 THƯ VIỆN HỌC LIỆU • KÌNH NGƯ HUẾ</span>
+        <h1>Cẩm Nang Kỹ Thuật &amp; Động Học Bơi Lội</h1>
+        <p>Tổng hợp video hướng dẫn chuẩn thực tế, mô hình phân tích 4 trụ cột động học và 5 kỹ thuật bơi sinh tồn cốt lõi do đội ngũ HLV Kình Ngư Huế biên soạn.</p>
+      </div>
+      <div class="kt-banner-actions">
+        <a href="index.html" style="padding:10px 16px; border-radius:10px; border:1px solid rgba(255,255,255,.35); color:#fff; font-size:13.5px; font-weight:700;">‹ Về Trang chủ</a>
+        <a href="hocvien.html" style="padding:10px 18px; border-radius:10px; background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff; font-size:13.5px; font-weight:700;">Đăng ký học bơi ›</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. VIDEO HƯỚNG DẪN KỸ THUẬT BƠI -->
+  <section class="video-section" id="video-ky-thuat">
+    <div class="container">
+      <div class="video-showcase">
+        <div class="video-top-bar">
+          <div class="video-kicker">
+            <span class="live-dot"></span>
+            Thư viện Video Hướng dẫn • Kình Ngư Huế
+          </div>
+          <div class="video-tabs" id="videoTabs">
+            <button type="button" class="video-tab-btn active" data-video="sai" onclick="chooseSwimStyle('sai', false)">⚡ Bơi Sải</button>
+            <button type="button" class="video-tab-btn" data-video="ech" onclick="chooseSwimStyle('ech', false)">🐸 Bơi Ếch</button>
+            <button type="button" class="video-tab-btn" data-video="ngua" onclick="chooseSwimStyle('ngua', false)">🌊 Bơi Ngửa</button>
+            <button type="button" class="video-tab-btn" data-video="buom" onclick="chooseSwimStyle('buom', false)">🦋 Bơi Bướm</button>
+            <button type="button" class="video-tab-btn" data-video="dungnuoc" onclick="chooseSwimStyle('dungnuoc', false)">🛟 Đứng Nước</button>
+          </div>
+        </div>
+
+        <div class="video-grid">
+          <div>
+            <div class="video-badge" id="vidBadge">⚡ Kiểu bơi nhanh nhất</div>
+            <h2 class="video-title" id="vidTitle">
+              Bơi Sải: Hướng Dẫn
+              <span class="v-accent">Kỹ Thuật Chuẩn Thực Tế</span>
+            </h2>
+            <p class="video-desc" id="vidDesc"></p>
+            <ul class="video-points" id="vidPoints"></ul>
+
+            <div class="video-actions">
+              <a href="hocvien.html" class="btn-vid-primary">Đăng ký lớp học ngay ›</a>
+              <button type="button" class="btn-vid-ghost" onclick="document.getElementById('tu-tru').scrollIntoView({behavior:'smooth'})">
+                Phân tích động học ↓
+              </button>
+            </div>
+          </div>
+
+          <div class="video-frame-shell">
+            <div class="video-frame-bar">
+              <strong id="vidCaption">Bài giảng: Kỹ thuật Bơi Sải</strong>
+              <div class="video-meta-pills">
+                <span id="vidLevel">Trung bình</span>
+                <span id="vidDuration">⏱️ 03:20</span>
+              </div>
+            </div>
+            <div class="video-aspect" id="videoPlayerHost"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. PHÂN TÍCH ĐỘNG HỌC BƠI LỘI -->
+  <section class="section section-soft" id="tu-tru">
+    <div class="container">
+      <div class="sec-head">
+        <div class="sec-badge" id="biomechBadge">Tứ trụ động học</div>
+        <h2 class="sec-title" id="biomechTitle">Phân Tích Động Học Bơi Lội</h2>
+        <p class="sec-sub" id="biomechSub">
+          Chọn kiểu bơi bên dưới rồi click hoặc di chuột qua các điểm nút phát sáng trên cơ thể người bơi để xem nguyên lý chuyển động dưới nước.
+        </p>
+        <div class="sec-bar"></div>
+      </div>
+
+      <div class="biomech-wrap" id="biomechWrap" data-theme="all">
+        <div class="style-switcher">
+          <button type="button" class="style-pill active" data-style="all" onclick="chooseSwimStyle('all', false)"><span class="sp-num">01</span> Tất cả kỹ thuật</button>
+          <button type="button" class="style-pill" data-style="ech" onclick="chooseSwimStyle('ech', false)"><span class="sp-num">02</span> Bơi ếch</button>
+          <button type="button" class="style-pill" data-style="sai" onclick="chooseSwimStyle('sai', false)"><span class="sp-num">03</span> Bơi sải</button>
+          <button type="button" class="style-pill" data-style="ngua" onclick="chooseSwimStyle('ngua', false)"><span class="sp-num">04</span> Bơi ngửa</button>
+          <button type="button" class="style-pill" data-style="buom" onclick="chooseSwimStyle('buom', false)"><span class="sp-num">05</span> Bơi bướm</button>
+          <button type="button" class="style-pill" data-style="dungnuoc" onclick="chooseSwimStyle('dungnuoc', false)"><span class="sp-num">06</span> Đứng nước</button>
+        </div>
+
+        <div class="biomech-grid">
+          <div class="swimmer-card">
+            <div class="swimmer-caption">
+              <strong id="svgStyleName">Tổng quan 4 trụ cột bơi lội</strong>
+              <span>Di chuột hoặc bấm vào điểm sáng</span>
+            </div>
+            <div id="swimmerSvgHost"></div>
+          </div>
+
+          <div class="pillar-panel">
+            <div class="pillar-detail" id="pillarDetailBox"></div>
+            <div class="pillar-tabs">
+              <button type="button" class="pillar-tab active" data-pillar="dau" onclick="selectPillar('dau')">Đầu &amp; Thở</button>
+              <button type="button" class="pillar-tab" data-pillar="tay" onclick="selectPillar('tay')">Tay</button>
+              <button type="button" class="pillar-tab" data-pillar="than" onclick="selectPillar('than')">Thân</button>
+              <button type="button" class="pillar-tab" data-pillar="chan" onclick="selectPillar('chan')">Chân</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. NĂM KỸ THUẬT BƠI LỘI & SINH TỒN CỐT LÕI -->
+  <section class="section-dark" id="ky-thuat">
+    <div class="container">
+      <div class="sec-head">
+        <div class="sec-badge">Bảng điều khiển kỹ thuật</div>
+        <h2 class="sec-title">Năm Kỹ Thuật Bơi Lội<br>&amp; Sinh Tồn Cốt Lõi</h2>
+        <p class="sec-sub">
+          Mỗi kiểu bơi là một phương pháp vận động độc đáo tác động sâu rộng đến nhóm cơ và hệ tim mạch.
+        </p>
+        <div class="sec-bar"></div>
+      </div>
+
+      <div class="tech-grid" id="techGrid"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 <strong>Trung tâm Dạy bơi Kình Ngư Huế</strong> — Bể bơi Khách sạn Park View.</div>
+      <div>
+        <a href="index.html" style="color:#cbd5e1; margin-right:16px;">Trang chủ</a>
+        <a href="hocvien.html" style="color:#cbd5e1; margin-right:16px;">Khóa học</a>
+        <a href="login.html" style="color:#cbd5e1;">Cổng Quản lý / Đăng nhập</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL HƯỚNG DẪN CHI TIẾT KỸ THUẬT -->
+  <div class="modal-overlay" id="techModal" onclick="if(event.target===this) closeTechModal()">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div>
+          <span id="mSub" style="font-size:12px;font-weight:700;color:#0284c7;text-transform:uppercase;"></span>
+          <h3 id="mTitle" style="font-size:22px;font-weight:800;margin-top:2px;"></h3>
+        </div>
+        <button type="button" class="modal-close" onclick="closeTechModal()">✕</button>
+      </div>
+      <p id="mDesc" style="font-size:14.5px;color:#475569;"></p>
+      <ol class="modal-steps" id="mSteps"></ol>
+      <div class="modal-actions">
+        <button type="button" onclick="closeTechModal()" style="padding:10px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;font-weight:600;cursor:pointer;">Đóng</button>
+        <button type="button" id="mBtnSimulate" style="padding:10px 16px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;border-radius:10px;font-weight:700;cursor:pointer;">Xem mô phỏng động học ↑</button>
+        <a href="hocvien.html" style="padding:10px 18px;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;">Đăng ký học →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentStyleKey = 'all';
+    let currentPillarKey = 'dau';
+
+    const SWIM_STYLES = {
+      all: {
+        badge: 'Tứ trụ động học',
+        title: 'Phân Tích Động Học Bơi Lội',
+        sub: 'Chọn kiểu bơi bên dưới rồi click hoặc di chuột qua các điểm nút phát sáng để xem nguyên lý chuyển động dưới nước.',
+        caption: '01 • Tổng quan 4 trụ cột bơi lội',
+        theme: 'all',
+        defaultPillar: 'dau',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Trụ Cột 1: Đầu & Nhịp Thở',
+            sub: 'NỀN TẢNG KIỂM SOÁT SỨC NỔI',
+            desc: 'Căn chỉnh trục thẳng cột sống cổ là chìa khóa vàng giúp cơ thể nổi cân bằng trên mặt nước. Hít vào nhanh bằng miệng khi nhô đầu và thở ra đều đặn bằng mũi dưới nước để giải tỏa khí CO2, ngăn ngừa chuột rút và hoảng sợ.',
+            tip: 'Mẹo HLV: Thở hết hơi dưới nước trước khi nhô lên lấy hơi để không bị hụt nhịp.'
+          },
+          tay: {
+            icon: '🙌',
+            title: 'Trụ Cột 2: Động Tác Quạt Tay',
+            sub: 'NGUỒN TẠO LỰC ĐẨY CHÍNH (70%)',
+            desc: 'Vươn dài tối đa khi vào nước, giữ khuỷu tay cao (High-Elbow Catch) để tì nước trên diện rộng nhất rồi đẩy dứt khoát dọc thân người giúp tối ưu tốc độ lướt.',
+            tip: 'Mẹo HLV: Khép các ngón tay tự nhiên, thả lỏng vai khi rút tay trên mặt nước.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Trụ Cột 3: Tư Thế Thân & Xoay Hông',
+            sub: 'GIẢM LỰC CẢN — TỐI ƯU LƯỚT NƯỚC',
+            desc: 'Giữ thân người thuôn dài song song mặt nước (Streamline) kết hợp xoay trục vai–hông nhịp nhàng quanh trục sống lưng giúp kéo dài sải tay và giảm tối đa sức cản.',
+            tip: 'Mẹo HLV: Siết nhẹ cơ bụng (core) để lưng và hông luôn nổi sát mặt nước.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Trụ Cột 4: Động Tác Đạp & Đập Chân',
+            sub: 'ỔN ĐỊNH THĂNG BẰNG & TĂNG TỐC',
+            desc: 'Lực chân phát ra từ khớp hông (sải, ngửa) hoặc bẻ cổ chân đạp vòng khép dứt khoát (ếch). Cổ chân mềm dẻo như chân vịt giúp giữ phần hông nổi cao và duy trì đà tiến đều.',
+            tip: 'Mẹo HLV: Không co gối quá sâu gây cản nước, giữ nhịp chân ăn khớp với nhịp tay.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="158" x2="620" y2="158" stroke="#bae6fd" stroke-width="3" stroke-dasharray="10 8"/>
+            <path d="M20,175 Q180,152 340,170 T620,165 L620,210 L20,210 Z" fill="#e0f2fe" opacity="0.5"/>
+            <path d="M90,122 L215,168" stroke="#94b0c7" stroke-width="18" stroke-linecap="round"/>
+            <path d="M95,212 L162,202 L220,170" stroke="#06b6d4" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M95,212 L162,202 L220,170" stroke="#67e8f9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M220,170 C285,166 350,162 415,158" stroke="#7ea2be" stroke-width="26" stroke-linecap="round"/>
+            <path d="M398,152 L438,76 L518,120" stroke="#06b6d4" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M398,152 L438,76 L518,120" stroke="#67e8f9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="458" cy="156" r="24" fill="#94b0c7"/>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="105" cy="210" r="24"/><circle class="dot-core" cx="105" cy="210" r="8"/>
+              <rect class="pill-bg" x="35" y="246" width="142" height="40" rx="10"/>
+              <text class="pill-txt" x="106" y="271" text-anchor="middle">Động tác Chân</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="305" cy="166" r="24"/><circle class="dot-core" cx="305" cy="166" r="8"/>
+              <rect class="pill-bg" x="240" y="206" width="130" height="40" rx="10"/>
+              <text class="pill-txt" x="305" y="231" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="438" cy="76" r="24"/><circle class="dot-core" cx="438" cy="76" r="8"/>
+              <rect class="pill-bg" x="372" y="106" width="132" height="38" rx="10"/>
+              <text class="pill-txt" x="438" y="130" text-anchor="middle">Động tác Tay</text>
+            </g>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="458" cy="156" r="24"/><circle class="dot-core" cx="458" cy="156" r="8"/>
+              <rect class="pill-bg" x="405" y="192" width="118" height="40" rx="10"/>
+              <text class="pill-txt" x="464" y="217" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+          </svg>
+        `
+      },
+      ech: {
+        badge: '02 • Kỹ thuật bơi ếch',
+        title: 'Động Học Bơi Ếch (Breaststroke)',
+        sub: 'Kiểu bơi cơ bản tối ưu khả năng nổi và sinh tồn, phối hợp nhịp nhàng giữa Quạt tay – Lấy hơi – Đạp chân – Lướt nước.',
+        caption: '02 • Mô phỏng tư thế Bơi Ếch',
+        theme: 'ech',
+        defaultPillar: 'dau',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Tư thế Đầu & Thở',
+            sub: 'HÍT THỞ NHỊP NHÀNG',
+            desc: 'Đầu giữ thẳng trục với cột sống khi lướt nước. Khi nhô lên lấy hơi, chỉ nâng cằm vừa đủ khỏi mặt nước, mắt nhìn chéo xuống dưới góc 45 độ để tránh đau cổ và giữ thăng bằng.',
+            tip: 'Mẹo HLV: Hít nhanh bằng miệng khi tay ép vào ngực, úp mặt thở đều khi phóng tay lướt.'
+          },
+          tay: {
+            icon: '🙌',
+            title: 'Động tác Tay Ếch',
+            sub: 'QUẠT TRÁI TIM — PHÓNG VỀ TRƯỚC',
+            desc: 'Hai tay mở rộng sang ngang vừa quá vai, gập khuỷu ép nước vào dưới cằm hình trái tim rồi khép nhanh duỗi thẳng về trước để giảm tối đa lực cản.',
+            tip: 'Mẹo HLV: Không kéo tay quá sâu xuống dưới bụng làm mất nhịp nâng ngực lấy hơi.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Tư thế Thân Người',
+            sub: 'LƯỚT THẲNG MŨI TÊN (STREAMLINE)',
+            desc: 'Sau mỗi nhịp đạp chân, duỗi thẳng toàn thân từ đầu ngón tay đến mũi chân trong 1–2 giây để tận dụng tối đa quán tính lướt nước mà không tốn sức.',
+            tip: 'Mẹo HLV: Luôn giữ thân cao sát mặt nước, tránh để hông chìm sâu khi co chân.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Động tác Chân Ếch',
+            sub: 'CO GÓT — BẺ BÀN CHÂN — ĐẠP KHÉP',
+            desc: 'Co gót chân sát về mông, xoay mũi bàn chân hướng ra hai bên (chân vịt) rồi đạp vòng tròn dứt khoát và khép sát hai chân duỗi thẳng lại với nhau.',
+            tip: 'Mẹo HLV: Lực đẩy chính của bơi ếch nằm ở lòng bàn chân và mép trong cẳng chân.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="154" x2="620" y2="154" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="10 8"/>
+            <path d="M235,230 Q330,222 415,212" stroke="#99f6e4" stroke-width="3" stroke-dasharray="5 5"/>
+            <path d="M165,204 L196,192 L248,254" stroke="#06b6d4" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M165,204 L196,192 L248,254" stroke="#a5f3fc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M248,232 C295,212 340,185 385,152" stroke="#99d5cf" stroke-width="26" stroke-linecap="round" opacity="0.7"/>
+            <path d="M368,162 L396,216 L440,192" stroke="#06b6d4" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M368,162 L396,216 L440,192" stroke="#a5f3fc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M385,152 L416,112" stroke="#14b8a6" stroke-width="16" stroke-linecap="round"/>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="248" cy="254" r="24"/><circle class="dot-core" cx="248" cy="254" r="8"/>
+              <rect class="pill-bg" x="172" y="286" width="144" height="40" rx="10"/>
+              <text class="pill-txt" x="244" y="311" text-anchor="middle">Động tác Chân</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="290" cy="188" r="24"/><circle class="dot-core" cx="290" cy="188" r="8"/>
+              <rect class="pill-bg" x="234" y="220" width="124" height="40" rx="10"/>
+              <text class="pill-txt" x="296" y="245" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="396" cy="216" r="24"/><circle class="dot-core" cx="396" cy="216" r="8"/>
+              <rect class="pill-bg" x="330" y="246" width="136" height="40" rx="10"/>
+              <text class="pill-txt" x="398" y="271" text-anchor="middle">Động tác Tay</text>
+            </g>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="416" cy="108" r="26"/><circle class="dot-core" cx="416" cy="108" r="9"/>
+              <rect class="pill-bg" x="358" y="138" width="118" height="40" rx="10"/>
+              <text class="pill-txt" x="417" y="163" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+          </svg>
+        `
+      },
+      sai: {
+        badge: '03 • Kỹ thuật bơi sải',
+        title: 'Động Học Bơi Sải (Freestyle)',
+        sub: 'Kiểu bơi tốc độ cao nhất, tối ưu hóa sức lướt nhờ xoay trục thân – kéo tay khuỷu cao và đập chân liên tục từ hông.',
+        caption: '03 • Mô phỏng tư thế Bơi Sải',
+        theme: 'all',
+        defaultPillar: 'dau',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Tư thế Đầu & Thở Sải',
+            sub: 'XOAY ĐẦU NGANG THEO TRỤC VAI',
+            desc: 'Giữ đầu thẳng trục, mắt nhìn xuống đáy bể. Khi lấy hơi chỉ xoay mặt sang ngang theo nhịp xoay vai, giữ một bên thái dương và một mắt sát mặt nước, tuyệt đối không ngẩng đầu về trước.',
+            tip: 'Mẹo HLV: Thở nhịp 2 hoặc nhịp 3 quạt tay tùy tốc độ, thở ra liên tục khi úp mặt.'
+          },
+          tay: {
+            icon: '🙌',
+            title: 'Động tác Tay Sải',
+            sub: 'TÌ NƯỚC KHUỶU CAO — ĐẨY QUA HÔNG',
+            desc: 'Bàn tay vào nước thẳng trước vai, vươn dài tối đa rồi gập khuỷu tay cao để ôm nước kéo dọc thân và đẩy mạnh qua hông trước khi rút tay vung trên không.',
+            tip: 'Mẹo HLV: Pha rút tay trên không giữ khuỷu tay cao nhất, thả lỏng cẳng tay và bàn tay.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Thân Người & Xoay Hông',
+            sub: 'XOAY TRỤC 45° — XÉ NƯỚC ÊM',
+            desc: 'Thân người duỗi thẳng sát mặt nước và xoay đều quanh trục cột sống khoảng 45 độ theo mỗi sải tay, giúp kéo dài tầm với và tạo lực đòn bẩy tự nhiên từ lưng.',
+            tip: 'Mẹo HLV: Xoay đồng bộ cả vai và hông, tránh vặn xoắn lưng dưới.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Động tác Đập Chân Sải',
+            sub: 'PHÁT LỰC TỪ HÔNG — CỔ CHÂN MỀM',
+            desc: 'Đập chân luân phiên biên độ nhỏ (30–40 cm) xuất phát từ khớp hông, đầu gối hơi thẳng tự nhiên và duỗi mềm cổ chân tạo bọt trắng nhẹ ngay sát mặt nước.',
+            tip: 'Mẹo HLV: Không đạp kiểu đạp xe (gập gối sâu) vì sẽ làm chìm thân và tốn sức.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="158" x2="620" y2="158" stroke="#bae6fd" stroke-width="3" stroke-dasharray="10 8"/>
+            <path d="M20,175 Q180,152 340,170 T620,165 L620,210 L20,210 Z" fill="#e0f2fe" opacity="0.55"/>
+            <path d="M90,126 L215,168" stroke="#94b0c7" stroke-width="18" stroke-linecap="round"/>
+            <path d="M95,210 L165,198 L222,170" stroke="#06b6d4" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M95,210 L165,198 L222,170" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+            <path d="M222,170 C285,166 350,162 415,158" stroke="#7ea2be" stroke-width="26" stroke-linecap="round"/>
+            <path d="M398,152 L440,72 L522,118" stroke="#0284c7" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M398,152 L440,72 L522,118" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="460" cy="156" r="24" fill="#94b0c7"/>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="105" cy="208" r="24"/><circle class="dot-core" cx="105" cy="208" r="8"/>
+              <rect class="pill-bg" x="35" y="246" width="142" height="40" rx="10"/>
+              <text class="pill-txt" x="106" y="271" text-anchor="middle">Động tác Chân</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="305" cy="166" r="24"/><circle class="dot-core" cx="305" cy="166" r="8"/>
+              <rect class="pill-bg" x="240" y="206" width="130" height="40" rx="10"/>
+              <text class="pill-txt" x="305" y="231" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="440" cy="74" r="24"/><circle class="dot-core" cx="440" cy="74" r="8"/>
+              <rect class="pill-bg" x="374" y="106" width="132" height="38" rx="10"/>
+              <text class="pill-txt" x="440" y="130" text-anchor="middle">Động tác Tay</text>
+            </g>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="460" cy="156" r="24"/><circle class="dot-core" cx="460" cy="156" r="8"/>
+              <rect class="pill-bg" x="406" y="192" width="118" height="40" rx="10"/>
+              <text class="pill-txt" x="465" y="217" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+          </svg>
+        `
+      },
+      ngua: {
+        badge: '04 • Kỹ thuật bơi ngửa',
+        title: 'Động Học Bơi Ngửa (Backstroke)',
+        sub: 'Kiểu bơi thư giãn giúp hô hấp tự do liên tục, hỗ trợ giảm áp lực cột sống và cải thiện thăng bằng ngửa.',
+        caption: '04 • Mô phỏng tư thế Bơi Ngửa',
+        theme: 'ngua',
+        defaultPillar: 'dau',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Tư thế Đầu & Thở',
+            sub: 'NGỬA MẶT TỰ NHIÊN',
+            desc: 'Mặt hướng thẳng lên trần hoặc bầu trời, hai tai ngập hoàn toàn dưới mặt nước. Giữ đầu ổn định không nghiêng lắc, cằm hơi hướng nhẹ về phía ngực để giữ phần thân trên nổi.',
+            tip: 'Mẹo HLV: Hít vào khi một tay vung lên và thở ra đều khi tay kia vung lên để giữ nhịp ổn định.'
+          },
+          tay: {
+            icon: '🙌',
+            title: 'Động tác Tay Ngửa',
+            sub: 'VUNG THẲNG — NGÓN ÚT VÀO NƯỚC TRƯỚC',
+            desc: 'Tay vung thẳng lên khỏi mặt nước bằng ngón cái trước, xoay cổ tay để ngón út chạm nước trước ở sau đầu, rồi gập nhẹ khuỷu kéo đẩy nước dọc hông.',
+            tip: 'Mẹo HLV: Hai tay hoạt động đối xứng 180° như cánh quạt cối xay gió.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Tư thế Thân Người',
+            sub: 'NỔI NGỬA PHẲNG — XOAY VAI NHẸ',
+            desc: 'Giữ hông và ngực nâng cao sát mặt nước như nằm trên mặt phẳng, tuyệt đối không ngồi gập hông. Xoay nhẹ vai theo từng nhịp quạt tay giúp tì nước sâu hơn.',
+            tip: 'Mẹo HLV: Căng nhẹ bụng và mông để phần hông không bị chìm tạo thế ngồi.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Động tác Chân Ngửa',
+            sub: 'ĐẬP CHÂN SÔI NƯỚC — ĐẦU GỐI DƯỚI MẶT',
+            desc: 'Đập chân luân phiên liên tục từ hông, duỗi thẳng mũi chân hướng nhẹ vào trong. Khi đá lên, mũi chân tạo lớp bọt sôi sát mặt nước nhưng đầu gối không nhô hẳn lên khỏi nước.',
+            tip: 'Mẹo HLV: Nhịp đá chân đều giúp thân không bị lắc ngang và giữ hướng bơi thẳng.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="184" x2="620" y2="184" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="10 8"/>
+            <path d="M108,218 L242,196" stroke="#7dd3fc" stroke-width="18" stroke-linecap="round"/>
+            <path d="M102,194 L182,178 L246,198" stroke="#4f46e5" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M102,194 L182,178 L246,198" stroke="#a5b4fc" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M246,198 C300,196 348,194 398,192" stroke="#93c5fd" stroke-width="24" stroke-linecap="round" opacity="0.65"/>
+            <path d="M388,190 L338,100" stroke="#4f46e5" stroke-width="18" stroke-linecap="round"/>
+            <path d="M388,190 L338,100" stroke="#a5b4fc" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M398,192 L434,174" stroke="#38bdf8" stroke-width="16" stroke-linecap="round"/>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="112" cy="192" r="24"/><circle class="dot-core" cx="112" cy="192" r="8"/>
+              <rect class="pill-bg" x="40" y="228" width="144" height="40" rx="10"/>
+              <text class="pill-txt" x="112" y="253" text-anchor="middle">Động tác Chân</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="315" cy="194" r="24"/><circle class="dot-core" cx="315" cy="194" r="8"/>
+              <rect class="pill-bg" x="255" y="232" width="124" height="40" rx="10"/>
+              <text class="pill-txt" x="317" y="257" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="338" cy="100" r="24"/><circle class="dot-core" cx="338" cy="100" r="8"/>
+              <rect class="pill-bg" x="272" y="132" width="134" height="38" rx="10"/>
+              <text class="pill-txt" x="339" y="156" text-anchor="middle">Động tác Tay</text>
+            </g>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="434" cy="172" r="26"/><circle class="dot-core" cx="434" cy="172" r="9"/>
+              <rect class="pill-bg" x="378" y="206" width="118" height="40" rx="10"/>
+              <text class="pill-txt" x="437" y="231" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+          </svg>
+        `
+      },
+      buom: {
+        badge: '05 • Kỹ thuật bơi bướm',
+        title: 'Động Học Bơi Bướm (Butterfly)',
+        sub: 'Kiểu bơi mạnh mẽ và đẹp mắt bậc nhất, phối hợp chuyển động uốn sóng thân cá heo với lực quạt đồng thời cả hai tay.',
+        caption: '05 • Mô phỏng tư thế Bơi Bướm',
+        theme: 'buom',
+        defaultPillar: 'tay',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Tư thế Đầu & Thở Bướm',
+            sub: 'CẰM LƯỚT MẶT NƯỚC — CÚI ĐẦU SỚM',
+            desc: 'Nhô cằm lướt sát mặt nước để hít nhanh bằng miệng ở cuối pha đẩy tay. Đưa đầu úp xuống trước khi hai tay chạm nước để hông tự động nổi lên tạo sóng.',
+            tip: 'Mẹo HLV: Không ngẩng cao đầu quá mức; cúi đầu đúng lúc giúp vung tay nhẹ gấp đôi.'
+          },
+          tay: {
+            icon: '👐',
+            title: 'Động tác Tay',
+            sub: 'QUẠT TAY HÌNH LỖ KHÓA',
+            desc: 'Cả hai tay hoạt động đồng thời. Pha quạt nước dưới bụng tạo đường cong giống chiếc lỗ khóa (kéo sát vào ngực rồi đẩy mạnh ra sau). Vung tay ngang thẳng trên mặt nước.',
+            tip: 'Mẹo HLV: Vào nước rộng bằng vai, thả lỏng vai khi vung tay trở về trước.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Thân Người & Uốn Sóng',
+            sub: 'PHÁT LỰC SÓNG TỪ NGỰC XUỐNG HÔNG',
+            desc: 'Chuyển động sóng bắt đầu từ việc ấn nhẹ ngực xuống nước, truyền nhịp mềm dẻo qua cơ bụng, đẩy hông nhô lên rồi kết thúc ở cú quất chân uy lực.',
+            tip: 'Mẹo HLV: Nghĩ về việc "ấn ngực" thay vì cố bẻ cong lưng.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Động tác Chân Cá Heo',
+            sub: 'NHỊP 2 CHÂN — 1 TAY (DOLPHIN KICK)',
+            desc: 'Khép sát hai chân quất sóng đồng thời: nhịp đập 1 khi hai tay vào nước giúp giữ đà lướt, nhịp đập 2 mạnh hơn khi tay đẩy qua hông để đẩy thân nhô lên lấy hơi.',
+            tip: 'Mẹo HLV: Cổ chân thả lỏng tối đa, giữ hai bàn chân luôn song song sát nhau.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="158" x2="620" y2="158" stroke="#fecdd3" stroke-width="3" stroke-dasharray="10 8"/>
+            <path d="M98,184 L182,208 L252,154" stroke="#fb7138" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M98,184 L182,208 L252,154" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M252,154 C308,196 368,200 422,164" stroke="#c084fc" stroke-width="24" stroke-linecap="round" opacity="0.55"/>
+            <path d="M402,166 L445,94 L526,120" stroke="#fb7138" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M402,166 L445,94 L526,120" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M412,172 L456,112 L512,134" stroke="#9333ea" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="115" cy="188" r="24"/><circle class="dot-core" cx="115" cy="188" r="8"/>
+              <rect class="pill-bg" x="44" y="224" width="144" height="40" rx="10"/>
+              <text class="pill-txt" x="116" y="249" text-anchor="middle">Động tác Chân</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="326" cy="182" r="24"/><circle class="dot-core" cx="326" cy="182" r="8"/>
+              <rect class="pill-bg" x="266" y="218" width="124" height="40" rx="10"/>
+              <text class="pill-txt" x="328" y="243" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="410" cy="170" r="22"/><circle class="dot-core" cx="410" cy="170" r="8"/>
+              <rect class="pill-bg" x="398" y="186" width="118" height="40" rx="10"/>
+              <text class="pill-txt" x="457" y="211" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="445" cy="94" r="26"/><circle class="dot-core" cx="445" cy="94" r="9"/>
+              <rect class="pill-bg" x="386" y="128" width="136" height="40" rx="10"/>
+              <text class="pill-txt" x="454" y="153" text-anchor="middle">Động tác Tay</text>
+            </g>
+          </svg>
+        `
+      },
+      dungnuoc: {
+        badge: '06 • Kỹ năng sinh tồn',
+        title: 'Động Học Kỹ Năng Đứng Nước',
+        sub: 'Kỹ năng phòng chống đuối nước cốt lõi giúp giữ đầu luôn trên mặt nước ở vùng nước sâu mà không tốn nhiều sức.',
+        caption: '06 • Mô phỏng tư thế Đứng Nước',
+        theme: 'dungnuoc',
+        defaultPillar: 'dau',
+        pillars: {
+          dau: {
+            icon: '🗣️',
+            title: 'Tư thế Đầu & Thở',
+            sub: 'THẲNG ĐỨNG & THỞ ĐỀU',
+            desc: 'Giữ đầu thẳng đứng ổn định trên mặt nước. Hít thở sâu bằng miệng, thở ra bằng mũi một cách bình tĩnh, tránh hoảng loạn để phổi luôn chứa không khí giúp cơ thể tự nổi.',
+            tip: 'Mẹo HLV: Luôn giữ cằm thoáng trên mặt nước, không cố rướn vai lên cao gây chìm nhanh.'
+          },
+          tay: {
+            icon: '🙌',
+            title: 'Động tác Xoa Tay',
+            sub: 'XOA NƯỚC HÌNH SỐ 8 (SCULLING)',
+            desc: 'Hai cánh tay dang ngang ở độ sâu ngang ngực, lòng bàn tay hơi nghiêng úp xuống xoa nước qua lại nhẹ nhàng theo quỹ đạo số 8 để tạo lực nâng liên tục.',
+            tip: 'Mẹo HLV: Không đập tay văng nước tung tóe — xoa tay êm và sâu dưới nước sẽ nổi tốt hơn.'
+          },
+          than: {
+            icon: '🧭',
+            title: 'Tư thế Thân Người',
+            sub: 'THẲNG ĐỨNG — THẢ LỎNG VAI',
+            desc: 'Giữ lưng gần như thẳng đứng hoặc hơi nghiêng nhẹ về phía trước, thả lỏng cơ vai và cổ để tiết kiệm năng lượng khi cần đứng nước lâu.',
+            tip: 'Mẹo HLV: Cơ thể càng thả lỏng kết hợp hơi thở sâu, lực đẩy Ác-si-mét càng dễ nâng bạn nổi.'
+          },
+          chan: {
+            icon: '🦵',
+            title: 'Động tác Chân Đứng Nước',
+            sub: 'ĐẠP ẾCH HOẶC XOAY TRÒN (EGGBEATER)',
+            desc: 'Co mở gối rộng sang hai bên rồi đạp bàn chân vòng xuống dưới luân phiên (kiểu máy đánh trứng) hoặc đạp ếch nhẹ nhịp nhàng để giữ độ cao ổn định.',
+            tip: 'Mẹo HLV: Bẻ bàn chân hướng lên khi đạp xuống để mặt lòng bàn chân tì được nhiều nước nhất.'
+          }
+        },
+        svg: `
+          <svg class="swimmer-svg" viewBox="0 0 640 360" fill="none">
+            <line x1="20" y1="126" x2="620" y2="126" stroke="#fed7aa" stroke-width="3.5" stroke-dasharray="10 8"/>
+            <path d="M190,180 L250,168 L292,150" stroke="#fdba74" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M292,240 L236,264 L268,330" stroke="#fdba74" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M298,108 L298,244" stroke="#fed7aa" stroke-width="34" stroke-linecap="round" opacity="0.65"/>
+            <path d="M298,154 L362,174 L424,184" stroke="#0284c7" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M298,154 L362,174 L424,184" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+            <path d="M306,244 L376,278 L348,338" stroke="#0284c7" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M306,244 L376,278 L348,338" stroke="#bae6fd" stroke-width="4.5" stroke-linecap="round"/>
+            <g class="hotspot" data-pillar="dau" onclick="selectPillar('dau')" onmouseenter="selectPillar('dau')">
+              <circle class="pulse-ring" cx="298" cy="78" r="26"/><circle class="dot-core" cx="298" cy="78" r="10"/>
+              <rect class="pill-bg" x="238" y="108" width="120" height="40" rx="10"/>
+              <text class="pill-txt" x="298" y="133" text-anchor="middle">Đầu &amp; Thở</text>
+            </g>
+            <g class="hotspot" data-pillar="tay" onclick="selectPillar('tay')" onmouseenter="selectPillar('tay')">
+              <circle class="pulse-ring" cx="362" cy="174" r="24"/><circle class="dot-core" cx="362" cy="174" r="8"/>
+              <rect class="pill-bg" x="296" y="204" width="136" height="40" rx="10"/>
+              <text class="pill-txt" x="364" y="229" text-anchor="middle">Động tác Tay</text>
+            </g>
+            <g class="hotspot" data-pillar="than" onclick="selectPillar('than')" onmouseenter="selectPillar('than')">
+              <circle class="pulse-ring" cx="298" cy="200" r="22"/><circle class="dot-core" cx="298" cy="200" r="8"/>
+              <rect class="pill-bg" x="228" y="246" width="126" height="40" rx="10"/>
+              <text class="pill-txt" x="291" y="271" text-anchor="middle">Thân người</text>
+            </g>
+            <g class="hotspot" data-pillar="chan" onclick="selectPillar('chan')" onmouseenter="selectPillar('chan')">
+              <circle class="pulse-ring" cx="352" cy="332" r="22"/><circle class="dot-core" cx="352" cy="332" r="8"/>
+              <rect class="pill-bg" x="394" y="294" width="142" height="40" rx="10"/>
+              <text class="pill-txt" x="465" y="319" text-anchor="middle">Động tác Chân</text>
+            </g>
+          </svg>
+        `
+      }
+    };
+
+    const SWIM_VIDEOS = {
+      sai: {
+        badge: '⚡ Kiểu bơi tốc độ nhất',
+        titleMain: 'Bơi Sải: Hướng Dẫn',
+        titleAccent: 'Kỹ Thuật Chuẩn Thực Tế',
+        desc: 'Bơi sải (Freestyle) tối ưu tốc độ và sức bền nhờ tư thế lướt thẳng, kéo tay khuỷu cao và nhịp xoay vai lấy hơi chuẩn xác do HLV Kình Ngư Huế biên soạn.',
+        points: [
+          'Cách đập chân liên tục từ khớp hông không bị chìm người',
+          'Kỹ thuật tì nước khuỷu cao (High-Elbow) tạo lực đẩy mạnh',
+          'Nhịp xoay đầu lấy hơi nghiêng mà không bị sặc nước'
+        ],
+        caption: 'Bài giảng: Kỹ thuật Bơi Trườn Sấp (Bơi Sải)',
+        level: 'Trung bình',
+        duration: '⏱️ 03:20',
+        videoUrl: 'https://www.youtube.com/watch?v=9Oq8go0n08c&t=153s'
+      },
+      ech: {
+        badge: '🐸 Kiểu bơi nền tảng dễ học nhất',
+        titleMain: 'Bơi Ếch: Làm Chủ',
+        titleAccent: 'Nhịp Thở & Lướt Nước',
+        desc: 'Bài học vỡ lòng hoàn hảo cho cả trẻ em lẫn người lớn mới bắt đầu. Tập trung giữ thăng bằng, thở nước đều và đạp chân ếch đúng lực.',
+        points: [
+          'Quy tắc thở nước: hít miệng trên mặt – thở mũi đều dưới nước',
+          'Đạp vòng chân ếch khép thẳng để lướt xa không tốn sức',
+          'Phối hợp nhịp Tay – Thở – Chân – Lướt đúng trình tự'
+        ],
+        caption: 'Bài giảng: Kỹ thuật Bơi Ếch Cơ Bản',
+        level: 'Cơ bản',
+        duration: '⏱️ 04:05',
+        videoUrl: 'https://www.youtube.com/watch?v=zzJoEcJ0zAo&t=52s'
+      },
+      ngua: {
+        badge: '🌊 Thư giãn & Tốt cho cột sống',
+        titleMain: 'Bơi Ngửa: Giữ Thăng Bằng',
+        titleAccent: 'Và Hô Hấp Tự Do',
+        desc: 'Kiểu bơi giúp hít thở tự nhiên liên tục, giảm áp lực lên cổ và lưng. Video hướng dẫn chi tiết cách giữ hông nổi và vung tay thẳng trục.',
+        points: [
+          'Giữ đầu ổn định, hai tai ngập nhẹ để thân không bị chìm',
+          'Vào nước bằng ngón út trước và xoay vai quạt nước sâu',
+          'Đập chân ngửa đều từ hông, giữ gối dưới mặt nước'
+        ],
+        caption: 'Bài giảng: Kỹ thuật Bơi Ngửa Chuẩn Dáng',
+        level: 'Trung bình',
+        duration: '⏱️ 03:45',
+        videoUrl: 'https://www.youtube.com/watch?v=--mDcJou2xk'
+      },
+      buom: {
+        badge: '🦋 Đẳng cấp & Thể lực bùng nổ',
+        titleMain: 'Bơi Bướm: Uốn Sóng Thân',
+        titleAccent: 'Và Quạt Tay Lỗ Khóa',
+        desc: 'Chinh phục kiểu bơi đẹp mắt nhất với kỹ thuật uốn sóng cá heo (Dolphin Kick) kết hợp nhịp 2 chân – 1 tay mượt mà, tiết kiệm sức.',
+        points: [
+          'Tập sóng thân phát lực từ ngực truyền mềm xuống mũi chân',
+          'Quỹ đạo kéo tay hình lỗ khóa và đẩy dứt khoát qua hông',
+          'Canh thời điểm cúi đầu sớm trước khi hai tay chạm nước'
+        ],
+        caption: 'Bài giảng: Kỹ thuật Bơi Bướm Nâng Cao',
+        level: 'Nâng cao',
+        duration: '⏱️ 04:30',
+        videoUrl: 'https://www.youtube.com/watch?v=he0hn6XC0w0'
+      },
+      dungnuoc: {
+        badge: '🛟 Kỹ năng sinh tồn bắt buộc',
+        titleMain: 'Đứng Nước An Toàn:',
+        titleAccent: 'Tự Tin Tại Vùng Nước Sâu',
+        desc: 'Giữ đầu luôn nổi trên mặt nước mà không hoảng loạn hay mất sức. Rất cần thiết cho học viên chuẩn bị thi đầu ra và đi bơi ngoài trời.',
+        points: [
+          'Kỹ thuật xoa tay hình số 8 nhẹ nhàng dưới ngực tạo lực nâng',
+          'Đạp chân ếch hoặc chân xoay tròn (Eggbeater) giữ độ cao ổn định',
+          'Kiểm soát hơi thở sâu để tận dụng lực nổi tự nhiên của phổi'
+        ],
+        caption: 'Bài giảng: Kỹ năng Đứng Nước Sinh Tồn',
+        level: 'Cơ bản',
+        duration: '⏱️ 04:00',
+        videoUrl: 'https://www.youtube.com/watch?v=0kR_0tzzVkc&t=92s'
+      }
+    };
+
+    const TECHNIQUES = [
+      {
+        id: 'ech', icon: '🐸', name: 'Bơi Ếch (Breaststroke)', sub: 'Kỹ thuật cơ bản',
+        desc: 'Kiểu bơi mô phỏng động tác ếch, là bài học vỡ lòng hoàn hảo cho người mới bắt đầu. Tập trung vào sự nhịp nhàng và khả năng sinh tồn tự nhiên.',
+        diffCode: 'CB', diffLabel: 'Cơ bản', diffPct: 38, speedLabel: 'Chậm', speedPct: 42, caloLabel: '400 - 600', caloPct: 60,
+        muscles: ['Cơ đùi', 'Cơ mông', 'Cơ vai', 'Cơ lưng'],
+        steps: [
+          'Tập thở nước: Hít sâu bằng miệng trên mặt nước, nín nhẹ rồi thở đều qua mũi dưới nước.',
+          'Tập chân ếch: Co gót về mông → Bẻ bàn chân sang hai bên → Đạp vòng mạnh và khép sát hai chân lướt nước.',
+          'Phối hợp Tay – Thở – Chân: Quạt tay mở ngực lấy hơi → Thu tay duỗi thẳng về trước → Đạp chân lướt 2 giây.'
+        ]
+      },
+      {
+        id: 'sai', icon: '⚡', name: 'Bơi Sải (Freestyle)', sub: 'Phổ biến & Tốc độ',
+        desc: 'Kiểu bơi nhanh nhất, tối ưu lực cản nước thông qua xoay hông luân phiên và đập chân liên tục. Nền tảng phát triển sức bền vượt trội.',
+        diffCode: 'TB', diffLabel: 'Trung bình', diffPct: 62, speedLabel: 'Nhanh', speedPct: 92, caloLabel: '600 - 800', caloPct: 84,
+        muscles: ['Cơ vai', 'Cơ lưng rộng', 'Cơ đùi trước', 'Cơ trung tâm'],
+        steps: [
+          'Đập chân sải liên tục từ khớp hông, đầu gối hơi thẳng, mũi bàn chân duỗi mềm.',
+          'Quạt tay luân phiên giữ khuỷu tay cao dưới nước, kéo dọc thân và đẩy mạnh qua hông.',
+          'Xoay đầu sang ngang theo nhịp xoay vai để lấy hơi, giữ 1 mắt chìm sát mặt nước.'
+        ]
+      },
+      {
+        id: 'ngua', icon: '🌊', name: 'Bơi Ngửa (Backstroke)', sub: 'Thư giãn & Phục hồi',
+        desc: 'Kiểu bơi ngửa người thư giãn, giúp lấy hơi liên tục và rất tốt cho cột sống. Đòi hỏi cảm giác cân bằng ngửa tối ưu.',
+        diffCode: 'TB', diffLabel: 'Trung bình', diffPct: 60, speedLabel: 'Trung bình', speedPct: 68, caloLabel: '500 - 700', caloPct: 72,
+        muscles: ['Cơ vai', 'Cơ lưng trên', 'Cơ đùi sau', 'Cơ liên sườn'],
+        steps: [
+          'Nằm ngửa thẳng trục cơ thể, tai ngập nhẹ trong nước, mắt nhìn thẳng lên trần/trời.',
+          'Đập chân ngửa đều từ hông, giữ đầu gối dưới mặt nước tạo bọt trắng nhẹ.',
+          'Quạt tay thẳng vào nước bằng ngón út trước, xoay vai đẩy nước dọc thân.'
+        ]
+      },
+      {
+        id: 'buom', icon: '🦋', name: 'Bơi Bướm (Butterfly)', sub: 'Đẳng cấp & Thể lực',
+        desc: 'Kiểu bơi đẹp mắt và uy lực bậc nhất, kết hợp nhịp uốn sóng thân mềm dẻo với hai tay quạt đồng thời tạo lực đẩy bùng nổ.',
+        diffCode: 'NC', diffLabel: 'Nâng cao', diffPct: 92, speedLabel: 'Rất nhanh', speedPct: 88, caloLabel: '750 - 950', caloPct: 96,
+        muscles: ['Cơ ngực', 'Cơ vai', 'Cơ bụng', 'Cơ lưng dưới'],
+        steps: [
+          'Làm chủ động tác uốn sóng thân (Dolphin Kick) phát lực từ ngực truyền xuống hông và mũi chân.',
+          'Vào nước hai tay rộng bằng vai, kéo hình lỗ khóa dưới bụng và đẩy mạnh qua hông.',
+          'Phối hợp nhịp 2 chân – 1 tay: đập chân nhịp 1 khi tay vào nước, nhịp 2 khi đẩy tay lấy hơi.'
+        ]
+      },
+      {
+        id: 'dungnuoc', icon: '🛟', name: 'Kỹ Năng Đứng Nước', sub: 'Sinh tồn cốt lõi',
+        desc: 'Kỹ năng phòng chống đuối nước quan trọng nhất giúp giữ đầu luôn trên mặt nước tại vùng nước sâu để quan sát, gọi hỗ trợ hoặc nghỉ lấy sức.',
+        diffCode: 'CB', diffLabel: 'Cơ bản', diffPct: 45, speedLabel: 'Ổn định', speedPct: 50, caloLabel: '350 - 500', caloPct: 54,
+        muscles: ['Cơ đùi trong', 'Cơ cẳng tay', 'Cơ core', 'Hệ hô hấp'],
+        steps: [
+          'Giữ thân hơi nghiêng nhẹ về trước, thả lỏng vai và thở đều (phổi nhiều khí giúp cơ thể tự nổi).',
+          'Hai tay xoa nước ngang qua lại hình số 8 ở độ sâu ngang ngực để tạo lực nâng liên tục.',
+          'Chân đạp ếch hoặc đạp xoay tròn kiểu máy đánh trứng (Eggbeater) nhẹ nhàng, nhịp nhàng.'
+        ]
+      }
+    ];
+
+    function toggleTechDropdown(e) {
+      e.stopPropagation();
+      document.getElementById('techDropdown')?.classList.toggle('open');
+    }
+    document.addEventListener('click', function (e) {
+      const dd = document.getElementById('techDropdown');
+      if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+    });
+
+    function extractYoutubeId(input) {
+      if (!input) return null;
+      const str = String(input).trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
+      const m = str.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function renderVideoSpotlight(styleKey) {
+      const key = SWIM_VIDEOS[styleKey] ? styleKey : 'sai';
+      const v = SWIM_VIDEOS[key];
+
+      document.getElementById('vidBadge').textContent = v.badge;
+      document.getElementById('vidTitle').innerHTML = `${v.titleMain}<span class="v-accent">${v.titleAccent}</span>`;
+      document.getElementById('vidDesc').textContent = v.desc;
+      document.getElementById('vidPoints').innerHTML = v.points.map(pt => `<li>${pt}</li>`).join('');
+      document.getElementById('vidCaption').textContent = v.caption;
+      document.getElementById('vidLevel').textContent = v.level;
+      document.getElementById('vidDuration').textContent = v.duration;
+
+      document.querySelectorAll('#videoTabs .video-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.video === key);
+      });
+
+      const host = document.getElementById('videoPlayerHost');
+      const ytId = extractYoutubeId(v.videoUrl);
+      if (ytId) {
+        host.innerHTML = `
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${ytId}?rel=0"
+            title="${v.caption}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        `;
+      }
+    }
+
+    function chooseSwimStyle(styleKey, shouldScroll) {
+      const cfg = SWIM_STYLES[styleKey] || SWIM_STYLES.all;
+      currentStyleKey = styleKey;
+      currentPillarKey = cfg.defaultPillar || 'dau';
+
+      document.getElementById('biomechWrap').setAttribute('data-theme', cfg.theme);
+      document.getElementById('biomechBadge').textContent = cfg.badge;
+      document.getElementById('biomechTitle').textContent = cfg.title;
+      document.getElementById('biomechSub').textContent = cfg.sub;
+      document.getElementById('svgStyleName').textContent = cfg.caption;
+      document.getElementById('swimmerSvgHost').innerHTML = cfg.svg;
+
+      document.querySelectorAll('.mega-item, .style-pill').forEach(el => {
+        el.classList.toggle('active', el.dataset.style === styleKey);
+      });
+
+      selectPillar(currentPillarKey);
+      document.getElementById('techDropdown')?.classList.remove('open');
+      renderVideoSpotlight(styleKey);
+
+      if (shouldScroll) {
+        const targetId = styleKey === 'all' ? 'tu-tru' : 'video-ky-thuat';
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function selectPillar(pillarKey) {
+      const cfg = SWIM_STYLES[currentStyleKey] || SWIM_STYLES.all;
+      const p = cfg.pillars[pillarKey];
+      if (!p) return;
+      currentPillarKey = pillarKey;
+
+      document.getElementById('pillarDetailBox').innerHTML = `
+        <div class="pillar-header">
+          <div class="pillar-icon">${p.icon}</div>
+          <div>
+            <h3>${p.title}</h3>
+            <small>${p.sub}</small>
+          </div>
+        </div>
+        <p>${p.desc}</p>
+        <div class="pillar-tip">💡 ${p.tip}</div>
+      `;
+
+      document.querySelectorAll('#swimmerSvgHost .hotspot').forEach(el => {
+        el.classList.toggle('active', el.dataset.pillar === pillarKey);
+      });
+      document.querySelectorAll('.pillar-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pillar === pillarKey);
+      });
+    }
+
+    function buildRing(pct, color, innerContent) {
+      const r = 19;
+      const c = 2 * Math.PI * r;
+      const offset = c * (1 - pct / 100);
+      return `
+        <svg class="ring-svg" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="${r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="3.5"/>
+          <circle cx="24" cy="24" r="${r}" fill="none" stroke="${color}" stroke-width="3.5"
+            stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+            transform="rotate(-90 24 24)"/>
+          <text x="24" y="28" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="Be Vietnam Pro, sans-serif">${innerContent}</text>
+        </svg>
+      `;
+    }
+
+    function renderTechniques() {
+      document.getElementById('techGrid').innerHTML = TECHNIQUES.map(t => `
+        <article class="tech-card">
+          <div>
+            <div class="tech-head">
+              <div class="tech-icon">${t.icon}</div>
+              <div>
+                <h3>${t.name}</h3>
+                <span>${t.sub}</span>
+              </div>
+            </div>
+            <p class="tech-desc">${t.desc}</p>
+            <div class="stats-box">
+              <div class="stat-ring-wrap">
+                ${buildRing(t.diffPct, '#38bdf8', t.diffCode)}
+                <span class="stat-label">Độ khó</span>
+                <span class="stat-val">${t.diffLabel}</span>
+              </div>
+              <div class="stat-ring-wrap">
+                ${buildRing(t.speedPct, '#2dd4bf', '⚡')}
+                <span class="stat-label">Tốc độ</span>
+                <span class="stat-val">${t.speedLabel}</span>
+              </div>
+              <div class="stat-ring-wrap">
+                ${buildRing(t.caloPct, '#fb923c', '🔥')}
+                <span class="stat-label">Calo</span>
+                <span class="stat-val">${t.caloLabel}</span>
+              </div>
+            </div>
+            <div class="muscle-title">◎ Nhóm cơ chính tác động:</div>
+            <div class="muscle-tags">
+              ${t.muscles.map(m => `<span class="muscle-tag">${m}</span>`).join('')}
+            </div>
+          </div>
+          <button type="button" class="btn-tech-detail" onclick="openTechModal('${t.id}')">Xem Hướng Dẫn Chi Tiết →</button>
+        </article>
+      `).join('');
+    }
+
+    function openTechModal(id) {
+      const t = TECHNIQUES.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('mSub').textContent = t.sub;
+      document.getElementById('mTitle').textContent = `${t.icon} ${t.name}`;
+      document.getElementById('mDesc').textContent = t.desc;
+      document.getElementById('mSteps').innerHTML = t.steps.map(s => `<li>${s}</li>`).join('');
+      document.getElementById('mBtnSimulate').onclick = function () {
+        closeTechModal();
+        chooseSwimStyle(id, true);
+      };
+      document.getElementById('techModal').classList.add('open');
+    }
+
+    function closeTechModal() {
+      document.getElementById('techModal').classList.remove('open');
+    }
+
+    function resolveRoleTarget(roleRaw) {
+      const r = String(roleRaw || '').trim().toLowerCase();
+      if (r === 'quanly' || r === 'admin' || r === 'quản lý') return { page: 'quanly.html', label: 'Trang Quản lý' };
+      if (r === 'giaovien' || r === 'hlv' || r === 'huanluyenvien' || r === 'huấn luyện viên') return { page: 'giaovien.html', label: 'Trang Huấn luyện viên' };
+      return { page: 'hocvien.html', label: 'Trang Học viên' };
+    }
+
+    function getLoggedUser() {
+      try {
+        const raw = localStorage.getItem('user') || localStorage.getItem('currentUser');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          const name = obj?.HoTen || obj?.hoTen || obj?.name || obj?.TenDangNhap || obj?.tenDangNhap || obj?.username;
+          if (name) return { name, role: obj?.VaiTro || obj?.vaiTro || obj?.role || '' };
+        }
+      } catch {}
+      const name = localStorage.getItem('tenDangNhap') || localStorage.getItem('username');
+      if (name) return { name, role: localStorage.getItem('vaiTro') || localStorage.getItem('role') || '' };
+      return null;
+    }
+
+    function logoutFromHome() {
+      localStorage.clear();
+      window.location.href = 'index.html';
+    }
+
+    function initHomeAuth() {
+      const user = getLoggedUser();
+      document.querySelectorAll('a[href="hocvien.html"]').forEach(link => {
+        if (!user) {
+          link.setAttribute('href', 'login.html');
+        } else {
+          const target = resolveRoleTarget(user.role);
+          if (target.page !== 'hocvien.html') link.setAttribute('href', target.page);
+        }
+      });
+
+      const navActions = document.getElementById('navActions');
+      if (user && navActions) {
+        const { page, label } = resolveRoleTarget(user.role);
+        navActions.innerHTML = `
+          <a href="${page}" class="btn-outline-nav">👤 ${user.name}</a>
+          <a href="${page}" class="btn-cta-orange">${label} ›</a>
+          <button type="button" onclick="logoutFromHome()" class="btn-outline-nav" style="cursor:pointer;color:#dc2626;border-color:#fecaca;background:#fef2f2;">Đăng xuất</button>
+        `;
+      }
+    }
+
+    // Đọc tham số ?style=... khi nhảy từ Mega-Menu ở trang chủ sang
+    const urlStyle = new URLSearchParams(window.location.search).get('style');
+    const initStyle = SWIM_STYLES[urlStyle] ? urlStyle : 'all';
+    chooseSwimStyle(initStyle, false);
+    renderTechniques();
+    initHomeAuth();
+  </script>
+</body>
+</html>

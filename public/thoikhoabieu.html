@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thời khóa biểu - CLB Bơi Kình Ngư Huế</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { display: flex; min-height: 100vh; background: #f1f5f9; color: #1e293b; }
+
+        /* Sidebar đồng bộ giao diện hiện tại */
+        .sidebar { width: 240px; background: #0f172a; color: #cbd5e1; padding: 24px 16px; display: flex; flex-direction: column; }
+        .brand { color: #38bdf8; font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+        .sub-brand { font-size: 12px; color: #94a3b8; margin-bottom: 28px; }
+        .menu-item { padding: 12px 14px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; text-decoration: none; color: #cbd5e1; font-size: 14px; display: block; }
+        .menu-item:hover { background: #1e293b; }
+        .menu-item.active { background: #1e3a5f; color: #38bdf8; font-weight: 600; border-left: 3px solid #38bdf8; }
+
+        /* Main content */
+        .main { flex: 1; padding: 28px 36px; overflow-y: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .topbar h1 { font-size: 24px; color: #0f172a; }
+        .status-pill { font-size: 13px; padding: 6px 14px; border-radius: 20px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+
+        /* Tabs chuyển chế độ xem */
+        .tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+        .tab-btn { padding: 10px 18px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; color: #475569; transition: 0.2s; }
+        .tab-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+
+        /* Card & Filter */
+        .card { background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .card-header h2 { font-size: 18px; }
+        select, input[type="date"] { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+
+        /* Nút chọn nhanh Thứ 2 -> Chủ nhật */
+        .day-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .day-btn { padding: 8px 14px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: #475569; }
+        .day-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px 14px; background: #f8fafc; color: #64748b; font-size: 13px; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 14px; border-bottom: 1px solid #f1f5f9; vertical-align: top; font-size: 14px; }
+        .slot-name { font-weight: 700; color: #0f172a; }
+        .empty-text { color: #94a3b8; font-style: italic; font-size: 13px; }
+
+        /* Thẻ lớp học & thẻ học bù */
+        .class-box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+        .class-box.linh-hoat { border-left-color: #7c3aed; background: #faf5ff; }
+        .class-title { font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+        .class-meta { font-size: 13px; color: #475569; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .badge-open { background: #dcfce7; color: #15803d; }
+        .badge-full { background: #fee2e2; color: #b91c1c; }
+        .badge-flex { background: #ede9fe; color: #6d28d9; }
+        .badge-bu { background: #fef3c7; color: #b45309; }
+
+        .bu-list { margin-top: 6px; padding: 8px 10px; background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 8px; font-size: 13px; }
+        .bu-item { margin-top: 4px; color: #92400e; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">Kình Ngư Huế</div>
+        <div class="sub-brand">Bể bơi KS Park View</div>
+        <a class="menu-item" href="quanly.html">Quản lý Khóa học</a>
+        <a class="menu-item active" href="thoikhoabieu.html">Thời khóa biểu lớp</a>
+        <a class="menu-item" href="#">Duyệt phiếu đăng ký</a>
+        <a class="menu-item" href="#">Điều phối học bù</a>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <h1>Thời khóa biểu các lớp học</h1>
+            <span id="connStatus" class="status-pill">Đang kiểm tra kết nối...</span>
+        </div>
+
+        <!-- 2 Tab chuyển chế độ xem -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('codinh', this)">1. Lịch cố định (2-4-6 / 3-5-7)</button>
+            <button class="tab-btn" onclick="switchTab('theongay', this)">2. Lịch vận hành theo ngày (T2 – CN & Học bù)</button>
+        </div>
+
+        <!-- TAB 1: LỊCH CỐ ĐỊNH -->
+        <section id="tab-codinh" class="card">
+            <div class="card-header">
+                <h2>Thời khóa biểu 9 suất học / ngày</h2>
+                <select id="filterNhom" onchange="renderCoDinh()">
+                    <option value="ALL">Tất cả lịch học</option>
+                    <option value="2-4-6">Chỉ lịch Thứ 2 - 4 - 6</option>
+                    <option value="3-5-7">Chỉ lịch Thứ 3 - 5 - 7</option>
+                    <option value="LinhHoat">Chỉ lớp Linh hoạt (Kèm riêng)</option>
+                </select>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 14%">Suất học</th>
+                        <th style="width: 14%">Khung giờ</th>
+                        <th style="width: 26%">Lịch Thứ 2 - 4 - 6</th>
+                        <th style="width: 26%">Lịch Thứ 3 - 5 - 7</th>
+                        <th style="width: 20%">Lịch Linh hoạt</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyCoDinh"></tbody>
+            </table>
+        </section>
+
+        <!-- TAB 2: LỊCH VẬN HÀNH THEO NGÀY -->
+        <section id="tab-theongay" class="card hidden">
+            <div class="card-header">
+                <h2 id="titleTheoNgay">Lịch hoạt động trong ngày</h2>
+                <input type="date" id="datePicker" onchange="loadTheoNgay(this.value)">
+            </div>
+
+            <!-- Thanh chọn nhanh Thứ 2 -> Chủ nhật trong tuần hiện tại -->
+            <div class="day-bar" id="dayBar"></div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 14%">Suất học</th>
+                        <th style="width: 14%">Khung giờ</th>
+                        <th style="width: 40%">Lớp học chính & Linh hoạt</th>
+                        <th style="width: 32%">Học viên đi học bù (PHIEU_HOC_BU)</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyTheoNgay"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+    (function checkManagerOnly() {
+      try {
+        const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
+        if (!raw) {
+          window.location.replace('login.html');
+          return;
+        }
+        const u = JSON.parse(raw);
+        const role = String(u.role || u.VaiTro || u.vaiTro || '').trim().toLowerCase();
+        if (role !== 'quanly' && role !== 'admin') {
+          alert('Trang Thời khóa biểu toàn trung tâm chỉ dành cho Quản lý!');
+          window.location.replace(role === 'giaovien' || role === 'hlv' ? 'giaovien.html' : 'hocvien.html');
+        }
+      } catch {
+        window.location.replace('login.html');
+      }
+    })();
+
+
+        const API_BASE = 'http://localhost:3000/api';
+        let cacheCoDinh = null;
+
+        // Dữ liệu mẫu dự phòng (chỉ dùng khi chưa bật server.js)
+        const MOCK_CA = [
+            { MaCa: 1, TenCa: 'Ca 1', GioBatDau: '05:30', GioKetThuc: '06:30' },
+            { MaCa: 2, TenCa: 'Ca 2', GioBatDau: '06:30', GioKetThuc: '07:30' },
+            { MaCa: 3, TenCa: 'Ca 3', GioBatDau: '07:30', GioKetThuc: '08:30' },
+            { MaCa: 4, TenCa: 'Ca 4', GioBatDau: '08:30', GioKetThuc: '09:30' },
+            { MaCa: 5, TenCa: 'Ca 5', GioBatDau: '14:30', GioKetThuc: '15:30' },
+            { MaCa: 6, TenCa: 'Ca 6', GioBatDau: '15:30', GioKetThuc: '16:30' },
+            { MaCa: 7, TenCa: 'Ca 7', GioBatDau: '16:30', GioKetThuc: '17:30' },
+            { MaCa: 8, TenCa: 'Ca 8', GioBatDau: '17:30', GioKetThuc: '18:30' },
+            { MaCa: 9, TenCa: 'Ca 9', GioBatDau: '18:30', GioKetThuc: '19:30' }
+        ];
+        const MOCK_LOP = [
+            { MaLop: 1, MaCa: 6, NhomNgayHoc: '2-4-6', SiSoHienTai: 4, SiSoToiDa: 6, TrangThaiLop: 'DangMo', TenKhoaHoc: 'Bơi Ếch Cơ Bản - Trẻ Em', TenHLV: 'Lê Thị Lan' },
+            { MaLop: 2, MaCa: 8, NhomNgayHoc: '3-5-7', SiSoHienTai: 5, SiSoToiDa: 7, TrangThaiLop: 'DangMo', TenKhoaHoc: 'Bơi Sải & Ếch - Người Lớn', TenHLV: 'Trần Văn Minh' },
+            { MaLop: 3, MaCa: 2, NhomNgayHoc: 'LinhHoat', SiSoHienTai: 1, SiSoToiDa: 1, TrangThaiLop: 'DaDay', TenKhoaHoc: 'Kèm Riêng 1:1', TenHLV: 'Lê Thị Lan' }
+        ];
+        const MOCK_BU = [
+            { MaPhieuBu: 1, MaCa: 6, TenHocVien: 'Phạm Gia An', MaLopGoc: 1, TrangThaiBu: 'DaXepLich', GhiChu: 'Học bù buổi nghỉ do trời mưa' }
+        ];
+
+        function switchTab(tabName, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-codinh').classList.toggle('hidden', tabName !== 'codinh');
+            document.getElementById('tab-theongay').classList.toggle('hidden', tabName !== 'theongay');
+            if (tabName === 'theongay') {
+                loadTheoNgay(document.getElementById('datePicker').value);
+            }
+        }
+
+        function renderClassCard(lop) {
+            const isFull = lop.TrangThaiLop === 'DaDay' || lop.SiSoHienTai >= lop.SiSoToiDa;
+            const isFlex = lop.NhomNgayHoc === 'LinhHoat';
+            return `
+                <div class="class-box ${isFlex ? 'linh-hoat' : ''}">
+                    <div class="class-title">LOP${String(lop.MaLop).padStart(2, '0')} - ${lop.TenKhoaHoc}</div>
+                    <div class="class-meta">
+                        <span>HLV ${lop.TenHLV}</span> |
+                        <span>Sĩ số: <b>${lop.SiSoHienTai}/${lop.SiSoToiDa}</b></span>
+                        <span class="badge ${isFull ? 'badge-full' : 'badge-open'}">${isFull ? 'Đã đầy' : 'Đang mở'}</span>
+                        ${isFlex ? '<span class="badge badge-flex">Linh hoạt</span>' : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- TAB 1: Tải và hiển thị lịch cố định ---
+        async function loadCoDinh() {
+            try {
+                const res = await fetch(`${API_BASE}/thoikhoabieu/codinh`);
+                if (!res.ok) throw new Error();
+                cacheCoDinh = await res.json();
+                document.getElementById('connStatus').textContent = 'Đã kết nối SQL Server';
+            } catch {
+                cacheCoDinh = { danhSachCa: MOCK_CA, danhSachLop: MOCK_LOP };
+                document.getElementById('connStatus').textContent = 'Chế độ xem mẫu (chưa bật server.js)';
+            }
+            renderCoDinh();
+        }
+
+        function renderCoDinh() {
+            const filter = document.getElementById('filterNhom').value;
+            const { danhSachCa, danhSachLop } = cacheCoDinh;
+
+            const html = danhSachCa.map(ca => {
+                const lop246 = danhSachLop.filter(l => l.MaCa === ca.MaCa && l.NhomNgayHoc === '2-4-6');
+                const lop357 = danhSachLop.filter(l => l.MaCa === ca.MaCa && l.NhomNgayHoc === '3-5-7');
+                const lopFlex = danhSachLop.filter(l => l.MaCa === ca.MaCa && l.NhomNgayHoc === 'LinhHoat');
+
+                const renderCol = (list, key) => {
+                    if (filter !== 'ALL' && filter !== key) return `<span class="empty-text">(Đang lọc ${filter})</span>`;
+                    return list.length ? list.map(renderClassCard).join('') : `<span class="empty-text">— Trống —</span>`;
+                };
+
+                return `
+                    <tr>
+                        <td class="slot-name">${ca.TenCa}</td>
+                        <td>${ca.GioBatDau} - ${ca.GioKetThuc}</td>
+                        <td>${renderCol(lop246, '2-4-6')}</td>
+                        <td>${renderCol(lop357, '3-5-7')}</td>
+                        <td>${renderCol(lopFlex, 'LinhHoat')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('tbodyCoDinh').innerHTML = html;
+        }
+
+        // --- TAB 2: Tạo thanh Thứ 2 -> Chủ nhật & tải lịch theo ngày ---
+        function buildWeekButtons(selectedDateStr) {
+            const base = new Date(selectedDateStr + 'T00:00:00');
+            const day = base.getDay(); // 0=CN, 1=T2...
+            const diffToMon = day === 0 ? -6 : 1 - day;
+            const monday = new Date(base);
+            monday.setDate(base.getDate() + diffToMon);
+
+            const labels = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+            let html = '';
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const iso = d.toISOString().slice(0, 10);
+                const ddmm = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const active = iso === selectedDateStr ? 'active' : '';
+                html += `<button class="day-btn ${active}" onclick="selectQuickDay('${iso}')">${labels[i]} (${ddmm})</button>`;
+            }
+            document.getElementById('dayBar').innerHTML = html;
+        }
+
+        function selectQuickDay(isoDate) {
+            document.getElementById('datePicker').value = isoDate;
+            loadTheoNgay(isoDate);
+        }
+
+        async function loadTheoNgay(ngay) {
+            buildWeekButtons(ngay);
+            const thuNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+            const dObj = new Date(ngay + 'T00:00:00');
+            const thuText = thuNames[dObj.getDay()];
+
+            let data;
+            try {
+                const res = await fetch(`${API_BASE}/thoikhoabieu/theongay?ngay=${ngay}`);
+                if (!res.ok) throw new Error();
+                data = await res.json();
+            } catch {
+                const nhom = [1, 3, 5].includes(dObj.getDay()) ? '2-4-6' : ([2, 4, 6].includes(dObj.getDay()) ? '3-5-7' : 'CN');
+                data = {
+                    ngay,
+                    nhomNgay: nhom,
+                    danhSachCa: MOCK_CA,
+                    danhSachLop: MOCK_LOP.filter(l => l.NhomNgayHoc === nhom || l.NhomNgayHoc === 'LinhHoat'),
+                    danhSachHocBu: MOCK_BU
+                };
+            }
+
+            document.getElementById('titleTheoNgay').textContent =
+                `Lịch vận hành ${thuText}, ngày ${ngay.split('-').reverse().join('/')} (Nhóm: ${data.nhomNgay})`;
+
+            const html = data.danhSachCa.map(ca => {
+                const lops = data.danhSachLop.filter(l => l.MaCa === ca.MaCa);
+                const bus = data.danhSachHocBu.filter(b => b.MaCa === ca.MaCa);
+
+                const lopHtml = lops.length
+                    ? lops.map(renderClassCard).join('')
+                    : `<span class="empty-text">— Không có lớp cố định —</span>`;
+
+                const buHtml = bus.length
+                    ? `<div class="bu-list">
+                            <span class="badge badge-bu">+${bus.length} học viên học bù</span>
+                            ${bus.map(b => `<div class="bu-item">• <b>${b.TenHocVien}</b> (từ LOP${String(b.MaLopGoc || 0).padStart(2, '0')}) — ${b.GhiChu || 'Học bù'}</div>`).join('')}
+                       </div>`
+                    : `<span class="empty-text">Không có học bù</span>`;
+
+                return `
+                    <tr>
+                        <td class="slot-name">${ca.TenCa}</td>
+                        <td>${ca.GioBatDau} - ${ca.GioKetThuc}</td>
+                        <td>${lopHtml}</td>
+                        <td>${buHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('tbodyTheoNgay').innerHTML = html;
+        }
+
+        // Khởi chạy mặc định
+        const todayIso = new Date().toISOString().slice(0, 10);
+        document.getElementById('datePicker').value = todayIso;
+        loadCoDinh();
+    </script>
+</body>
+</html>

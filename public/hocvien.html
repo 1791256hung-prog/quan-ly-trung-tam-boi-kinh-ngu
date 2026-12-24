@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khóa học bơi - CLB Bơi Kình Ngư Huế</title>
+  <style>
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #ffffff;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ===== TOP HEADER (PHONG CÁCH MAPSTUDY) ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      gap: 16px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d649d, #0f4c81);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 7px 14px;
+      gap: 8px;
+      width: 220px;
+      transition: 0.2s;
+    }
+
+    .search-box:focus-within {
+      background: #e0f2fe;
+      width: 260px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      width: 100%;
+      color: #0f172a;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-icon-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .nav-icon-btn:hover {
+      background: #f1f5f9;
+      color: #0f4c81;
+    }
+
+    .nav-icon-btn.active {
+      color: #0f4c81;
+      background: #e0f2fe;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .nav-link-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link-text:hover {
+      color: #0f4c81;
+    }
+
+    .btn-login-pill {
+      background: #145388;
+      color: #ffffff;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.15s;
+    }
+
+    .btn-login-pill:hover {
+      background: #0d3c63;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-logout-sm {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ===== BREADCRUMB & MAIN CONTAINER ===== */
+    .page-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 24px 48px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #0f4c81;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+
+    .breadcrumb span.sep {
+      color: #94a3b8;
+    }
+
+    .breadcrumb a {
+      color: #0f4c81;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .breadcrumb a:hover {
+      text-decoration: underline;
+    }
+
+    /* ===== BỐ CỤC 2 CỘT TRANG DANH SÁCH KHÓA HỌC ===== */
+    .catalog-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+
+    .cat-sidebar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f4c81;
+      margin-bottom: 14px;
+    }
+
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: #f4f7fb;
+      border: 1.5px solid transparent;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: 0.18s;
+      text-align: left;
+    }
+
+    .cat-item:hover {
+      background: #eaf3fb;
+      border-color: #bae6fd;
+    }
+
+    .cat-item.active {
+      background: #e6f2fc;
+      border-color: #145388;
+      box-shadow: 0 4px 12px rgba(20, 83, 136, 0.1);
+    }
+
+    .cat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #145388;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .cat-info strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f4c81;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+
+    .cat-info small {
+      display: block;
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 3px;
+    }
+
+    /* Cột nội dung phải */
+    .section-heading {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f4c81;
+      letter-spacing: 0.4px;
+      margin-bottom: 16px;
+    }
+
+    /* Hàng nút pill (Lớp trẻ em / Kèm 1:1 / Kèm 1:2 / Kèm 1:3) */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pill-btn {
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f4f7fb;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .pill-btn:hover {
+      background: #e2ecf6;
+      color: #0f4c81;
+    }
+
+    .pill-btn.active {
+      background: #145388;
+      color: #ffffff;
+      border-color: #145388;
+    }
+
+    /* Hàng tab gạch chân (Tất cả | Bơi Ếch | Bơi Sải | Bơi Ngửa | Bơi Bướm) */
+    .style-tabs {
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 22px;
+      overflow-x: auto;
+    }
+
+    .style-tab {
+      padding: 10px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      background: none;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+
+    .style-tab:hover {
+      color: #0f4c81;
+    }
+
+    .style-tab.active {
+      color: #0f4c81;
+      border-bottom-color: #145388;
+    }
+
+    /* Lưới 4 thẻ khóa học */
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 20px;
+    }
+
+    .course-card {
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .course-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 26px rgba(15, 76, 129, 0.14);
+      border-color: #93c5fd;
+    }
+
+    .course-thumb {
+      height: 185px;
+      padding: 16px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .course-thumb::after {
+      content: '🏊';
+      position: absolute;
+      right: -6px;
+      bottom: -14px;
+      font-size: 74px;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    .thumb-te   { background: linear-gradient(135deg, #0284c7, #0369a1); }
+    .thumb-11   { background: linear-gradient(135deg, #b91c1c, #7f1d1d); }
+    .thumb-12   { background: linear-gradient(135deg, #0f766e, #115e59); }
+    .thumb-13   { background: linear-gradient(135deg, #4f46e5, #312e81); }
+    .thumb-nl   { background: linear-gradient(135deg, #d97706, #92400e); }
+
+    .thumb-top-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .thumb-main-title {
+      font-size: 23px;
+      font-weight: 900;
+      line-height: 1.15;
+      text-transform: uppercase;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .thumb-styles-bar {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.28);
+      padding: 5px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .course-body {
+      padding: 13px 14px 15px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .course-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      text-transform: uppercase;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .course-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .course-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    .course-price {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f4c81;
+    }
+
+    .course-open-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .course-open-tag.empty {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    /* ===== MÀN HÌNH CHI TIẾT KHÓA HỌC + CHỌN KIỂU BƠI + FORM ĐĂNG KÝ ===== */
+    .hidden { display: none !important; }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+
+    .btn-back:hover {
+      background: #f1f5f9;
+      color: #0f4c81;
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 26px;
+      align-items: start;
+    }
+
+    .detail-banner {
+      border-radius: 16px;
+      padding: 28px;
+      color: #ffffff;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      box-shadow: 0 10px 24px rgba(15, 76, 129, 0.16);
+    }
+
+    .detail-banner-icon {
+      width: 84px;
+      height: 84px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      flex-shrink: 0;
+    }
+
+    .detail-banner h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .detail-banner p {
+      font-size: 14px;
+      opacity: 0.92;
+      line-height: 1.5;
+    }
+
+    .detail-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .detail-badges span {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .detail-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .detail-panel h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f4c81;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 4 thẻ chọn kiểu bơi: Ếch, Sải, Ngửa, Bướm */
+    .swim-style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .swim-style-card {
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .swim-style-card:hover {
+      border-color: #7dd3fc;
+      background: #f0f9ff;
+    }
+
+    .swim-style-card.selected {
+      border-color: #145388;
+      background: #e6f2fc;
+      box-shadow: 0 4px 12px rgba(20, 83, 136, 0.14);
+    }
+
+    .swim-style-emoji {
+      font-size: 26px;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .swim-style-card strong {
+      display: block;
+      font-size: 15px;
+      color: #0f4c81;
+      margin-bottom: 4px;
+    }
+
+    .swim-style-card small {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.4;
+    }
+
+    /* Danh sách lớp học có sẵn trong khóa */
+    .class-select-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .class-option {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .class-option:hover {
+      border-color: #7dd3fc;
+      background: #f8fafc;
+    }
+
+    .class-option.selected {
+      border-color: #145388;
+      background: #e6f2fc;
+    }
+
+    .class-option.full {
+      opacity: 0.6;
+      cursor: not-allowed;
+      background: #f8fafc;
+    }
+
+    .class-option-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .class-option-meta {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .slot-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      white-space: nowrap;
+    }
+
+    .slot-badge.full {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    /* Form đăng ký bên phải (giống khung ĐĂNG KÝ TƯ VẤN của mẫu) */
+    .reg-card {
+      position: sticky;
+      top: 86px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .reg-card h3 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f4c81;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    .reg-summary {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #0c4a6e;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+
+    .reg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .reg-input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #e2e8f0;
+      background: #f4f7fb;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #0f172a;
+      margin-bottom: 10px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .reg-input:focus {
+      border-color: #145388;
+      background: #ffffff;
+    }
+
+    .btn-submit-reg {
+      width: 100%;
+      background: #145388;
+      color: #ffffff;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: 0.15s;
+    }
+
+    .btn-submit-reg:hover {
+      background: #0d3c63;
+    }
+
+    .reg-note {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 960px) {
+      .catalog-layout, .detail-layout {
+        grid-template-columns: 1fr;
+      }
+      .nav-center, .search-box {
+        display: none;
+      }
+      .swim-style-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+        /* === DASHBOARD HỌC VIÊN (STYLE HIỆN ĐẠI) === */
+    .hv-profile-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px; border-radius: 14px;
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      border: 1px solid #dbeafe; margin-bottom: 14px;
+    }
+    .hv-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #0284c7; color: #fff; font-weight: 800; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .hv-nav-menu { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .hv-nav-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 10px 12px; border: none; border-radius: 10px;
+      background: transparent; color: #334155; font-size: 14px; font-weight: 600;
+      cursor: pointer; text-align: left; text-decoration: none; transition: 0.15s;
+    }
+    .hv-nav-btn:hover { background: #f1f5f9; color: #0284c7; }
+    .hv-nav-btn.active { background: #e0f2fe; color: #0369a1; font-weight: 700; }
+
+    .hv-welcome-box {
+      background: #fff; border-radius: 16px; padding: 20px 22px;
+      border: 1px solid #e2e8f0; margin-bottom: 22px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .hv-welcome-top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .hv-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .hv-kpi-card {
+      border-radius: 14px; padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .hv-kpi-blue   { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+    .hv-kpi-orange { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+    .hv-kpi-purple { background: #f5f3ff; color: #6d28d9; border: 1px solid #e9d5ff; }
+    .hv-kpi-num { font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .hv-kpi-label { font-size: 13px; color: #475569; font-weight: 600; margin-top: 2px; }
+
+    .my-course-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px; margin-bottom: 26px;
+    }
+    .my-course-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,.04);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .hv-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .hv-badge-ok   { background: #dcfce7; color: #15803d; }
+    .hv-badge-wait { background: #fef3c7; color: #b45309; }
+    .hv-badge-no   { background: #fee2e2; color: #b91c1c; }
+    @media (max-width: 768px) { .hv-kpi-grid { grid-template-columns: 1fr; } }
+/* 1. Tạo nền sáng nhẹ để các thẻ trắng nổi bật hơn */
+body { background: #f8fafc; }
+
+/* 2. Giữ cột menu trái trượt theo khi cuộn */
+.catalog-layout > aside {
+  position: sticky;
+  top: 84px;
+}
+
+/* 3. Biến số đếm trên menu trái thành badge gọn sát lề phải */
+.hv-nav-badge {
+  margin-left: auto;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.hv-nav-btn.active .hv-nav-badge {
+  background: #0284c7;
+  color: #fff;
+}
+
+/* 4. Làm thẻ KPI bấm được có hiệu ứng nổi nhẹ */
+.hv-kpi-card {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.hv-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+}
+/* Ảnh nền thật cho thẻ khóa học (Cách 1) */
+.course-thumb.has-img {
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+.course-thumb.has-img::after {
+  display: none;
+}
+
+/* Thẻ nhận diện CLB đặt dưới menu trái (lấp khoảng trống) */
+.hv-promo-card {
+  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 76, 129, 0.08);
+}
+.hv-promo-card img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+.hv-promo-body {
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.55;
+}
+.hv-promo-body strong {
+  display: block;
+  color: #0f4c81;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.hv-promo-call {
+  display: block;
+  margin-top: 9px;
+  text-align: center;
+  background: #0284c7;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  transition: 0.15s;
+}
+.hv-promo-call:hover {
+  background: #0369a1;
+}
+
+  </style>
+</head>
+<body>
+    <header class="navbar">
+    <div class="nav-left">
+      <a href="index.html" class="brand-logo" title="Về trang chủ Kình Ngư Huế">
+        <div class="brand-badge">
+          <img src="logo.jpg" alt="KN" onerror="this.remove(); this.parentElement.textContent='KN';" />
+        </div>
+      </a>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Tìm khóa học bơi..." oninput="renderCourseGrid()" />
+      </div>
+    </div>
+
+    <nav class="nav-center">
+      <a href="index.html" class="nav-icon-btn" style="text-decoration:none;">🌐 Trang chủ</a>
+      <button type="button" class="nav-icon-btn active" id="topNavCourse" onclick="openCourseCatalog()">🎓 Khóa học</button>
+      <button type="button" class="nav-icon-btn" id="topNavSchedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
+    </nav>
+
+    <div class="nav-right" id="navAuthArea">
+      <a class="nav-link-text" href="login.html">Đăng ký</a>
+      <a class="btn-login-pill" href="login.html">Đăng nhập</a>
+    </div>
+  </header>
+
+
+  <main class="page-wrap">
+    <!-- BREADCRUMB -->
+     <div class="breadcrumb" id="breadcrumb">
+   <a href="index.html">🏠 Trang chủ</a>
+   <span class="sep">&gt;</span>
+   <a onclick="backToCatalog()">Khóa học</a>
+ </div>
+
+    <!-- MÀN HÌNH 1: DANH MỤC & LƯỚI KHÓA HỌC -->
+    <section id="catalogView" class="catalog-layout">
+      <!-- Cột trái: Danh mục -->
+      <aside>
+        <div class="hv-profile-card">
+  <div class="hv-avatar" id="hvAvatarChar">H</div>
+  <div>
+    <div id="hvProfileName" style="font-weight:700;color:#0f172a;font-size:15px;">Học viên</div>
+    <div id="hvProfileSub" style="font-size:12px;color:#64748b;">Mã HV: —</div>
+  </div>
+</div>
+
+<div class="hv-nav-menu">
+  <button type="button" class="hv-nav-btn active" data-view="all" onclick="switchHvView('all')">🏠 Tổng quan</button>
+    <button type="button" class="hv-nav-btn" data-view="mine" onclick="switchHvView('mine')">
+    🎓 Khóa học của tôi <span class="hv-nav-badge" id="navCntMine">0</span>
+  </button>
+  <button type="button" class="hv-nav-btn" data-view="other" onclick="switchHvView('other')">
+    🏊 Khóa học khác <span class="hv-nav-badge" id="navCntOther">0</span>
+  </button>
+
+  <button type="button" class="hv-nav-btn" data-view="schedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
+
+  <button type="button" class="hv-nav-btn" data-view="profile" onclick="switchHvView('profile')">👤 Thông tin cá nhân</button>
+</div>
+<div class="hv-promo-card">
+  <img src="images/checkin-2be.jpg" alt="Trung tâm dạy bơi Kình Ngư Huế" />
+  <div class="hv-promo-body">
+    <strong>CLB Bơi Kình Ngư Huế</strong>
+    📍 Bể bơi KS Park View — 02 Trần Cao Vân, TP. Huế<br />
+    🎁 Nhóm 2 bé tặng kính/mũ • Nhóm 3 bé giảm 100K/bé
+    <a class="hv-promo-call" href="tel:0911345369">📞 Hotline/Zalo: 0911 345 369</a>
+  </div>
+</div>
+
+
+
+       
+      </aside>
+
+      <!-- Cột phải: Bộ lọc + Lưới thẻ khóa học -->
+      <div>
+                <!-- LỜI CHÀO & 3 THẺ KPI -->
+        <div class="hv-welcome-box">
+          <div class="hv-welcome-top">
+            <h2 style="margin:0;font-size:21px;color:#0f172a;">
+  Xin chào <span id="hvWelcomeName" style="color:#0284c7;">Học viên</span>!
+</h2>
+
+            <div id="hvTodayText" style="font-size:13px;color:#64748b;font-weight:600;"></div>
+          </div>
+          <div class="hv-kpi-grid">
+  <div class="hv-kpi-card hv-kpi-blue" onclick="switchHvView('mine')">
+    <div style="font-size:28px;">🏊</div>
+    <div>
+      <div class="hv-kpi-num" id="kpiDaDuyet">0</div>
+      <div class="hv-kpi-label">Khóa đang học</div>
+    </div>
+  </div>
+  <div class="hv-kpi-card hv-kpi-orange" onclick="switchHvView('mine')">
+    <div style="font-size:28px;">⏳</div>
+    <div>
+      <div class="hv-kpi-num" id="kpiChoDuyet">0</div>
+      <div class="hv-kpi-label">Chờ duyệt / Thanh toán</div>
+    </div>
+  </div>
+  <div class="hv-kpi-card hv-kpi-purple" onclick="switchHvView('other')">
+    <div style="font-size:28px;">🎓</div>
+    <div>
+      <div class="hv-kpi-num" id="kpiChuaDK">0</div>
+      <div class="hv-kpi-label">Khóa đã tốt nghiệp</div>
+    </div>
+  </div>
+</div>
+
+
+        <!-- KHÓA HỌC CỦA TÔI -->
+                <section id="secMyCourses">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;color:#0f172a;font-size:18px;">🎓 KHÓA HỌC CỦA TÔI</h3>
+            <a href="javascript:void(0)" onclick="openMySchedule()" style="font-size:13px;font-weight:600;color:#0284c7;text-decoration:none;">Xem thời khóa biểu ›</a>
+          </div>
+
+          <div id="myCoursesContainer" class="my-course-grid"></div>
+        </section>
+
+
+        <!-- THÔNG TIN CÁ NHÂN -->
+        <section id="secProfile" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:24px;">
+          <h3 style="margin:0 0 12px;color:#0f172a;">👤 Thông tin học viên</h3>
+          <div id="hvProfileDetail" style="line-height:1.9;color:#334155;font-size:14.5px;"></div>
+        </section>
+                <!-- THỜI KHÓA BIỂU CÁ NHÂN CỦA HỌC VIÊN -->
+        <section id="secSchedule" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:18px;">📅 Thời khóa biểu của tôi</h3>
+              <div style="font-size:13px;color:#64748b;margin-top:3px;">Chỉ hiển thị các lớp học chính thức đã được quản lý duyệt và xếp lớp cho tài khoản của bạn.</div>
+            </div>
+            <button type="button" onclick="openCourseCatalog(); switchHvView('other');" style="padding:8px 14px;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-weight:700;font-size:13px;cursor:pointer;">
+              + Đăng ký thêm khóa
+            </button>
+          </div>
+          <div id="hvScheduleContent"></div>
+        </section>
+
+
+        <!-- MỞ BỌC PHẦN KHÓA HỌC CHƯA ĐĂNG KÝ -->
+        <section id="secOtherCourses">
+
+        <h1 class="section-heading">KHÓA HỌC</h1>
+
+        <!-- Hàng nút pill lọc nhóm lớp -->
+        <div class="pill-row" id="pillCategories"></div>
+
+                <!-- Hàng tab lọc theo cấp độ (Cơ bản / Nâng cao) -->
+        <div class="style-tabs" id="styleTabs">
+          <button type="button" class="style-tab active" data-level="ALL" onclick="selectLevelFilter('ALL', this)">Tất cả</button>
+          <button type="button" class="style-tab" data-level="CoBan" onclick="selectLevelFilter('CoBan', this)">Cơ bản</button>
+          <button type="button" class="style-tab" data-level="NangCao" onclick="selectLevelFilter('NangCao', this)">Nâng cao</button>
+        </div>
+
+        <!-- Lưới thẻ khóa học -->
+
+        <div class="course-grid" id="courseGrid"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 2: CHI TIẾT KHÓA HỌC -> CHỌN KIỂU BƠI (ẾCH/SẢI/NGỬA/BƯỚM) + CHỌN LỚP + PHIẾU ĐĂNG KÝ -->
+    <section id="detailView" class="hidden">
+      <button type="button" class="btn-back" onclick="backToCatalog()">← Quay lại danh sách khóa học</button>
+
+      <div class="detail-layout">
+        <!-- Cột trái: Banner + Chọn kiểu bơi + Danh sách lớp/lịch học/HLV có sẵn -->
+        <div>
+          <div id="detailBanner" class="detail-banner thumb-te"></div>
+
+          <div class="detail-panel">
+            <h3 id="detailStyleTitle">1. Chọn kiểu bơi bạn muốn học *</h3>
+            <div class="swim-style-grid" id="detailStyleGrid"></div>
+          </div>
+
+          <div class="detail-panel">
+            <h3>2. Lịch học, ca học & Huấn luyện viên đang mở</h3>
+            <div class="class-select-list" id="detailClassList"></div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Biểu mẫu đăng ký khóa học -->
+                <!-- Cột phải: Biểu mẫu đăng ký hoặc Khung liên hệ tư vấn khi chưa có lớp -->
+        <aside class="reg-card">
+          <h3 id="regCardTitle">Đăng ký khóa học</h3>
+
+          <div class="reg-summary" id="regSummary"></div>
+
+          <form id="formStudentReg">
+            <div class="reg-grid-2">
+              <input type="text" id="regHoTen" class="reg-input" placeholder="* Họ và tên" required />
+              <input type="tel" id="regSDT" class="reg-input" placeholder="* Số điện thoại" required />
+            </div>
+
+            <div class="reg-grid-2">
+              <input type="number" id="regNamSinh" class="reg-input" placeholder="* Năm sinh (vd: 2016)" min="1945" max="2023" required />
+              <input type="text" id="regSucKhoe" class="reg-input" placeholder="Tình trạng sức khỏe" value="Bình thường" />
+            </div>
+
+            <textarea id="regGhiChu" class="reg-input" rows="3" placeholder="Ghi chú thêm (vd: đăng ký nhóm 2 bé, mong muốn học buổi chiều...)"></textarea>
+
+            <button type="submit" class="btn-submit-reg">Gửi đăng ký</button>
+          </form>
+
+          <!-- Hiện thay cho form khi khóa học chưa có lớp mở / đã đầy hết chỗ -->
+          <div id="regConsultBox" class="hidden" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:16px;color:#9a3412;">
+            <div style="font-size:14.5px;font-weight:800;margin-bottom:6px;">
+              📞 Khóa học hiện chưa có lớp trống lịch
+            </div>
+            <p style="font-size:13px;line-height:1.55;margin-bottom:12px;color:#7c2d12;">
+              Vui lòng gọi trực tiếp quản lý trung tâm để được tư vấn xếp lịch mở lớp mới hoặc phương án học kèm (1:1, 1:2, 1:3) phù hợp nhất cho học viên.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+              <a href="tel:0865686159" style="display:block;text-align:center;background:#ea580c;color:#fff;padding:11px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;">
+                📞 Gọi Mr. Thuận: 0865686159
+              </a>
+              <a href="tel:0353.838.207" style="display:block;text-align:center;background:#fff;color:#c2410c;border:1.5px solid #fdba74;padding:10px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;">
+                📞 Hotline 2: 0353.838.207
+              </a>
+            </div>
+            <div style="font-size:12px;color:#7c2d12;line-height:1.5;margin-bottom:10px;">
+              📍 <strong>Bể bơi KS Park View Huế:</strong> 09 Ngô Quyền &amp; 02 Trần Cao Vân, TP. Huế
+            </div>
+            <button type="button" onclick="backToCatalog(); selectCategory('Kèm 1:2');" style="width:100%;padding:9px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f4c81;font-weight:700;font-size:13px;cursor:pointer;">
+              Xem các lớp Kèm riêng đang mở ›
+            </button>
+          </div>
+
+          <p class="reg-note">
+            Bể bơi Khách sạn Park View Huế • Ưu đãi nhóm Trẻ em: từ 2 bé tặng kính/mũ bơi, từ 3 bé giảm 100.000₫/bé.
+          </p>
+        </aside>
+
+      </div>
+    </section>
+  </main>
+<!-- MODAL THANH TOÁN VIETQR & STK -->
+<div id="modalThanhToanHV"
+     onclick="if (event.target === this) dongModalThanhToan()"
+     style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.58);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;max-width:450px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.22);position:relative;max-height:92vh;overflow-y:auto;">
+    <button type="button" onclick="dongModalThanhToan()" aria-label="Đóng"
+            style="position:absolute;top:14px;right:14px;border:none;background:#f1f5f9;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px;color:#334155;">✕</button>
+
+    <h3 style="margin:0 0 4px;color:#0f172a;font-size:18px;">💳 Thanh toán học phí</h3>
+    <p id="ttTenKhoa" style="margin:0 0 14px;color:#475569;font-size:13px;"></p>
+
+    <!-- Chuyển đổi QR / Thông tin STK -->
+    <div style="display:flex;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px;margin-bottom:14px;">
+      <button type="button" id="ttTabBtnQr" onclick="chuyenTabThanhToan('qr')"
+              style="flex:1;padding:8px 10px;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;background:#fff;color:#0284c7;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+        📱 Quét mã QR
+      </button>
+      <button type="button" id="ttTabBtnStk" onclick="chuyenTabThanhToan('stk')"
+              style="flex:1;padding:8px 10px;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;background:transparent;color:#475569;">
+        🏦 Thông tin STK
+      </button>
+    </div>
+
+    <!-- PANEL 1: MÃ QR -->
+    <div id="ttPanelQr" style="text-align:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+      <img id="ttQrImg" src="/images/qr-vietcombank.jpg" alt="Mã QR Vietcombank"
+           style="width:230px;max-width:100%;border-radius:10px;display:block;margin:0 auto 8px;border:1px solid #e2e8f0;"
+           onerror="xuLyLoiAnhQR(this)">
+      <div id="ttQrNote" style="font-size:12px;color:#64748b;">
+        Mở app ngân hàng quét mã — số tiền &amp; cú pháp thường sẽ tự điền sẵn.
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:#334155;">
+        <b>Vietcombank</b> • <b>9865686159</b> • <b>HOANG PHI HUNG</b>
+      </div>
+    </div>
+
+    <!-- PANEL 2: THÔNG TIN SỐ TÀI KHOẢN -->
+    <div id="ttPanelStk" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;font-size:13.5px;color:#334155;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #cbd5e1;">
+        <span style="color:#64748b;">Ngân hàng</span>
+        <strong style="color:#0f172a;">Vietcombank (VCB)</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #cbd5e1;">
+        <span style="color:#64748b;">Số tài khoản</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong style="color:#0f172a;font-size:15px;">9865686159</strong>
+          <button type="button" onclick="copyTextTT('9865686159', this, 'Copy')"
+                  style="padding:3px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Copy</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #cbd5e1;">
+        <span style="color:#64748b;">Chủ tài khoản</span>
+        <strong style="color:#0f172a;">HOANG PHI HUNG</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;">
+        <span style="color:#64748b;">Số tiền</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong id="ttSoTienStk" style="color:#dc2626;font-size:15px;">0 đ</strong>
+          <button type="button" onclick="copyTextTT(String(ttState.amount), this, 'Copy')"
+                  style="padding:3px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CÚ PHÁP CHUYỂN KHOẢN (HIỂN THỊ CẢ 2 TAB) -->
+    <div style="margin-top:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;font-weight:700;color:#1d4ed8;">
+        <span>CÚ PHÁP CHUYỂN KHOẢN BẮT BUỘC</span>
+        <span id="ttSoTienBadge" style="color:#dc2626;">0 đ</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px dashed #3b82f6;border-radius:8px;padding:9px 10px;">
+        <code id="ttNoiDung" style="flex:1;font-size:13.5px;font-weight:800;color:#0f172a;word-break:break-word;font-family:monospace;"></code>
+        <button type="button" onclick="copyTextTT(ttState.noiDung, this, 'Copy')"
+                style="padding:6px 11px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
+          Copy
+        </button>
+      </div>
+      <div style="margin-top:6px;font-size:12px;color:#334155;">
+        Mẫu chuẩn: <b>HOCPHI [Mã phiếu] [Mã lớp] [Họ tên không dấu]</b>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;">
+      Vui lòng giữ nguyên cú pháp chuyển khoản và chụp lại biên lai. Quản lý sẽ đối soát và kích hoạt lịch học chính thức cho bạn.
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+      <button type="button" onclick="dongModalThanhToan()"
+              style="padding:9px 18px;border:none;border-radius:10px;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">
+        Đóng
+      </button>
+    </div>
+  </div>
+</div>
+
+  <script>
+    const API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin) + '/api';
+
+
+    // 4 danh mục chính theo yêu cầu + Tất cả + Người lớn (tương thích CSDL)
+    const CATEGORIES = [
+      { key: 'ALL',       label: 'Tất cả khóa học', shortLabel: 'Tất cả',      icon: '🏊', sub: 'CLB Bơi Kình Ngư Huế' },
+      { key: 'Trẻ em',    label: 'Lớp Trẻ em',      shortLabel: 'Lớp Trẻ em',  icon: '🧒', sub: 'Tối đa 6 HV • Có ưu đãi nhóm' },
+      { key: 'Kèm 1:1',   label: 'Lớp Kèm 1:1',     shortLabel: 'Kèm 1:1',     icon: '🥇', sub: '1 HLV kèm riêng 1 học viên' },
+      { key: 'Kèm 1:2',   label: 'Lớp Kèm 1:2',     shortLabel: 'Kèm 1:2',     icon: '🥈', sub: '1 HLV kèm 2 học viên' },
+      { key: 'Kèm 1:3',   label: 'Lớp Kèm 1:3',     shortLabel: 'Kèm 1:3',     icon: '🥉', sub: '1 HLV kèm 3 học viên' },
+      { key: 'Người lớn', label: 'Lớp Người lớn',   shortLabel: 'Người lớn',   icon: '🌊', sub: 'Tối đa 7 HV • Dễ tiếp thu' }
+    ];
+
+    // 4 kiểu bơi để chọn khi bấm vào từng khóa học
+    const SWIM_STYLES = [
+      { id: 'Bơi Ếch',  emoji: '🐸', desc: 'Kiểu bơi cơ bản dễ học nhất, giữ sức bền tốt, phù hợp cho người mới bắt đầu.' },
+      { id: 'Bơi Sải',  emoji: '🏊', desc: 'Kỹ thuật trườn sấp tốc độ nhanh, phát triển chiều cao và thể lực toàn thân.' },
+      { id: 'Bơi Ngửa', emoji: '🌊', desc: 'Tư thế thả lỏng trên mặt nước, dễ thở, hỗ trợ tốt cho cột sống và vai.' },
+      { id: 'Bơi Bướm', emoji: '🦋', desc: 'Kỹ thuật nâng cao đòi hỏi nhịp sóng thân mạnh mẽ và độ dẻo dai cao.' }
+    ];
+
+    // Dữ liệu dự phòng nếu chưa bật server
+    let dsKhoaHoc = [
+      { MaKhoaHoc: 'KH_CB_TE', TenKhoaHoc: 'Khóa 1 - Cơ bản Trẻ em', CapDo: 'CoBan', LoaiLop: 'Trẻ em', HocPhiNiemyet: 1600000, SoBuoiChuan: 15, SiSoToiDa: 6, MoTaNoiDung: 'Làm quen nước, tập thở, lướt nước và hoàn thiện kiểu bơi chuẩn kỹ thuật.' },
+      { MaKhoaHoc: 'KH_NC_TE', TenKhoaHoc: 'Khóa 2 - Nâng cao Trẻ em', CapDo: 'NangCao', LoaiLop: 'Trẻ em', HocPhiNiemyet: 1600000, SoBuoiChuan: 15, SiSoToiDa: 6, MoTaNoiDung: 'Hoàn thiện kỹ thuật bơi nâng cao, tăng tốc độ và sức bền dưới nước.' },
+      { MaKhoaHoc: 'KH_CB_11', TenKhoaHoc: 'Khóa 1 - Cơ bản Kèm 1:1', CapDo: 'CoBan', LoaiLop: 'Kèm 1:1', HocPhiNiemyet: 5000000, SoBuoiChuan: 15, SiSoToiDa: 1, MoTaNoiDung: 'HLV kèm sát 100% thời gian, lịch học linh hoạt theo học viên.' },
+      { MaKhoaHoc: 'KH_NC_11', TenKhoaHoc: 'Khóa 2 - Nâng cao Kèm 1:1', CapDo: 'NangCao', LoaiLop: 'Kèm 1:1', HocPhiNiemyet: 5000000, SoBuoiChuan: 15, SiSoToiDa: 1, MoTaNoiDung: 'Chỉnh sửa chuyên sâu kỹ thuật bơi Sải, Ngửa, Bướm cùng HLV riêng.' },
+      { MaKhoaHoc: 'KH_CB_12', TenKhoaHoc: 'Khóa 1 - Cơ bản Kèm 1:2', CapDo: 'CoBan', LoaiLop: 'Kèm 1:2', HocPhiNiemyet: 3000000, SoBuoiChuan: 15, SiSoToiDa: 2, MoTaNoiDung: 'Phù hợp 2 anh em hoặc bạn bè học chung, tiến bộ nhanh.' },
+      { MaKhoaHoc: 'KH_CB_13', TenKhoaHoc: 'Khóa 1 - Cơ bản Kèm 1:3', CapDo: 'CoBan', LoaiLop: 'Kèm 1:3', HocPhiNiemyet: 2500000, SoBuoiChuan: 15, SiSoToiDa: 3, MoTaNoiDung: 'Nhóm nhỏ 3 học viên với HLV theo sát từng buổi tập.' },
+      { MaKhoaHoc: 'KH_CB_NL', TenKhoaHoc: 'Khóa 1 - Cơ bản Người lớn', CapDo: 'CoBan', LoaiLop: 'Người lớn', HocPhiNiemyet: 1600000, SoBuoiChuan: 15, SiSoToiDa: 7, MoTaNoiDung: 'Giúp người lớn xóa bỏ tâm lý sợ nước, biết bơi vững sau 15 buổi.' },
+      { MaKhoaHoc: 'KH_NC_NL', TenKhoaHoc: 'Khóa 2 - Nâng cao Người lớn', CapDo: 'NangCao', LoaiLop: 'Người lớn', HocPhiNiemyet: 1600000, SoBuoiChuan: 15, SiSoToiDa: 7, MoTaNoiDung: 'Tối ưu kỹ thuật thở, tốc độ và sức bền cự ly dài.' }
+    ];
+    let dsLopHoc = [];
+
+    let activeCategory = 'ALL';
+    let activeLevelFilter = 'ALL';
+
+    let selectedCourse = null;
+    let selectedSwimStyle = 'Bơi Ếch';
+    let selectedClassId = '';
+
+    function formatVND(val) {
+      return Number(val || 0).toLocaleString('vi-VN') + ' ₫';
+    }
+
+    function getThumbClass(loaiLop) {
+      if (loaiLop === 'Trẻ em') return 'thumb-te';
+      if (loaiLop === 'Kèm 1:1') return 'thumb-11';
+      if (loaiLop === 'Kèm 1:2') return 'thumb-12';
+      if (loaiLop === 'Kèm 1:3') return 'thumb-13';
+      return 'thumb-nl';
+    }
+
+    function formatCapDo(cd) {
+      return (cd === 'NangCao' || cd === 'Nâng cao') ? 'KHÓA 2 • NÂNG CAO' : 'KHÓA 1 • CƠ BẢN';
+    }
+
+    // Hiển thị trạng thái đăng nhập trên thanh header
+    function renderAuthHeader() {
+      const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      const box = document.getElementById('navAuthArea');
+      if (user) {
+        box.innerHTML = `
+          ${user.role === 'QuanLy' ? '<a class="nav-link-text" href="quanly.html">Trang Quản lý</a>' : ''}
+          <div class="user-chip">👤 ${user.name}</div>
+          <button type="button" class="btn-logout-sm" onclick="logout()">Đăng xuất</button>
+        `;
+        document.getElementById('regHoTen').value = user.name || '';
+      }
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    }
+
+
+    // Tải dữ liệu thật từ SQL Server
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_BASE}/hocvien/khoahoc-lop`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (Array.isArray(data.danhSachKhoaHoc) && data.danhSachKhoaHoc.length > 0) {
+          dsKhoaHoc = data.danhSachKhoaHoc;
+          dsLopHoc = data.danhSachLop || [];
+        }
+      } catch {
+        // Dùng dữ liệu mẫu dự phòng nếu chưa bật server
+      }
+      renderCategories();
+      renderCourseGrid();
+      if (hvDashboardData?.khoaHocCuaToi?.length) renderMySchedule();
+
+    }
+
+    function renderCategories() {
+  const sidebarEl = document.getElementById('sidebarCategories');
+  if (sidebarEl) {
+    sidebarEl.innerHTML = CATEGORIES.map(c => `
+      <button type="button" class="cat-item ${activeCategory === c.key ? 'active' : ''}" onclick="selectCategory('${c.key}')">
+        <div class="cat-icon">${c.icon}</div>
+        <div class="cat-info">
+          <strong>${c.label}</strong>
+          <small>${c.sub}</small>
+        </div>
+      </button>
+    `).join('');
+  }
+
+  const pillEl = document.getElementById('pillCategories');
+  if (pillEl) {
+    pillEl.innerHTML = CATEGORIES.map(c => `
+      <button type="button" class="pill-btn ${activeCategory === c.key ? 'active' : ''}" onclick="selectCategory('${c.key}')">
+        ${c.shortLabel}
+      </button>
+    `).join('');
+  }
+}
+
+    function selectCategory(catKey) {
+      activeCategory = catKey;
+      renderCategories();
+      renderCourseGrid();
+    }
+
+        function selectLevelFilter(level, btn) {
+      activeLevelFilter = level;
+      document.querySelectorAll('#styleTabs .style-tab').forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderCourseGrid();
+    }
+
+        const COURSE_THUMBS = {
+      // Lớp Trẻ em
+      KH_CB_TE: { img: 'images/lop-treem-phao.jpg',  pos: 'center 60%', overlay: 'rgba(2,132,199,0.42), rgba(3,105,161,0.80)' },
+      KH_NC_TE: { img: 'images/tap-the-kinhngu.jpg', pos: 'center 35%', overlay: 'rgba(3,105,161,0.44), rgba(15,23,42,0.82)' },
+
+      // Lớp Kèm 1:2
+      KH_CB_12: { img: 'images/kem-1-2.jpg',         pos: 'center 45%', overlay: 'rgba(15,118,110,0.40), rgba(17,94,89,0.82)' },
+      KH_NC_12: { img: 'images/kem-1-2.jpg',         pos: 'center 45%', overlay: 'rgba(17,94,89,0.52), rgba(15,23,42,0.84)' },
+
+      // Lớp Kèm 1:3 (cắt lấy phần 3 bé cầm bảng CLB phía trên)
+      KH_CB_13: { img: 'images/checkin-3be.jpg',     pos: 'center 18%', overlay: 'rgba(79,70,229,0.46), rgba(49,46,129,0.84)' },
+      KH_NC_13: { img: 'images/checkin-3be.jpg',     pos: 'center 18%', overlay: 'rgba(49,46,129,0.56), rgba(15,23,42,0.86)' },
+
+      // Lớp Kèm 1:1 (lấy góc 1 HLV kèm 1 trò bên phải bể bơi)
+      KH_CB_11: { img: 'images/kem-1-2.jpg',         pos: '80% 25%',    overlay: 'rgba(185,28,28,0.52), rgba(127,29,29,0.86)' },
+      KH_NC_11: { img: 'images/kem-1-2.jpg',         pos: '80% 25%',    overlay: 'rgba(127,29,29,0.60), rgba(15,23,42,0.88)' }
+    };
+
+    function renderCourseGrid() {
+      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = dsKhoaHoc.filter(kh => {
+        const matchCat = activeCategory === 'ALL' || kh.LoaiLop === activeCategory;
+        const isCB = isCourseCoBan(kh);
+        const matchLevel = activeLevelFilter === 'ALL'
+          || (activeLevelFilter === 'CoBan' && isCB)
+          || (activeLevelFilter === 'NangCao' && !isCB);
+        const matchKey = !keyword
+          || kh.TenKhoaHoc.toLowerCase().includes(keyword)
+          || kh.LoaiLop.toLowerCase().includes(keyword)
+          || kh.MaKhoaHoc.toLowerCase().includes(keyword);
+        return matchCat && matchLevel && matchKey;
+      });
+
+      const grid = document.getElementById('courseGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="color:#64748b; grid-column:1/-1;">Không tìm thấy khóa học nào phù hợp.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(kh => {
+        const soLop = dsLopHoc.filter(l => l.MaKhoaHoc === kh.MaKhoaHoc && l.TrangThaiLop === 'DangMo').length;
+        const noiDungBar = isCourseCoBan(kh)
+          ? 'Bơi Ếch • Đứng nước an toàn'
+          : 'Nâng cao Ếch • Sải • Ngửa • Bướm';
+
+        const cfg = COURSE_THUMBS[kh.MaKhoaHoc];
+        const thumbStyle = cfg
+          ? `style="background-image: linear-gradient(180deg, ${cfg.overlay}), url('${cfg.img}'); background-position: ${cfg.pos};"`
+          : '';
+
+        return `
+          <article class="course-card" onclick="openCourseDetail('${kh.MaKhoaHoc}')">
+            <div class="course-thumb ${getThumbClass(kh.LoaiLop)} ${cfg ? 'has-img' : ''}" ${thumbStyle}>
+              <span class="thumb-top-badge">${formatCapDo(kh.CapDo)}</span>
+              <div class="thumb-main-title">${kh.LoaiLop}</div>
+              <div class="thumb-styles-bar">${noiDungBar}</div>
+            </div>
+            <div class="course-body">
+              <div class="course-title">${kh.TenKhoaHoc}</div>
+              <div class="course-meta">
+                🏊 CLB Bơi Kình Ngư Huế<br />
+                ⏱️ ${kh.SoBuoiChuan || 15} buổi • Tối đa ${kh.SiSoToiDa} HV/lớp
+              </div>
+              <div class="course-footer">
+                <span class="course-price">${formatVND(kh.HocPhiNiemyet)}</span>
+                <span class="course-open-tag ${soLop === 0 ? 'empty' : ''}">
+                  ${soLop > 0 ? soLop + ' lớp đang mở' : 'Nhận đăng ký'}
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    
+
+
+        // MỞ CHI TIẾT KHÓA HỌC -> CHỌN KIỂU BƠI & LỚP HỌC
+    function openCourseDetail(maKhoaHoc) {
+      selectedCourse = dsKhoaHoc.find(k => k.MaKhoaHoc === maKhoaHoc);
+      if (!selectedCourse) return;
+
+      // Tự gán nội dung mặc định theo cấp độ Cơ bản / Nâng cao
+      selectedSwimStyle = isCourseCoBan(selectedCourse) ? 'Bơi Ếch & Đứng nước' : 'Nâng cao Ếch';
+
+      const classesOfCourse = dsLopHoc.filter(l => l.MaKhoaHoc === maKhoaHoc);
+      const firstOpen = classesOfCourse.find(l => l.TrangThaiLop === 'DangMo' && l.SiSoHienTai < l.SiSoToiDa);
+      selectedClassId = firstOpen ? firstOpen.MaLop : '';
+
+      // Cập nhật breadcrumb
+      document.getElementById('breadcrumb').innerHTML = `
+     <a href="index.html">🏠 Trang chủ</a>
+     <span class="sep">&gt;</span>
+     <a onclick="backToCatalog()">Khóa học</a>
+     <span class="sep">&gt;</span>
+     <span>${selectedCourse.TenKhoaHoc}</span>
+   `;
+
+
+      // Banner khóa học
+      const banner = document.getElementById('detailBanner');
+      banner.className = `detail-banner ${getThumbClass(selectedCourse.LoaiLop)}`;
+      banner.innerHTML = `
+        <div class="detail-banner-icon">🏊</div>
+        <div>
+          <h2>${selectedCourse.TenKhoaHoc}</h2>
+          <p>${selectedCourse.MoTaNoiDung || 'Lộ trình bài bản 15 buổi cùng đội ngũ HLV chuyên nghiệp tại bể bơi Khách sạn Park View Huế.'}</p>
+          <div class="detail-badges">
+            <span>Nhóm: ${selectedCourse.LoaiLop}</span>
+            <span>Học phí: ${formatVND(selectedCourse.HocPhiNiemyet)}</span>
+            <span>${selectedCourse.SoBuoiChuan || 15} buổi chuẩn</span>
+            <span>Tối đa ${selectedCourse.SiSoToiDa} HV/lớp</span>
+          </div>
+        </div>
+      `;
+
+      renderDetailStyles();
+      renderDetailClasses(classesOfCourse);
+      renderRegSummary();
+
+      document.getElementById('catalogView').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (!history.state || history.state.view !== 'detail') {
+        history.pushState(
+          { view: 'detail', maKhoaHoc: selectedCourse?.MaKhoaHoc || '' },
+          '',
+          `#khoahoc-${selectedCourse?.MaKhoaHoc || ''}`
+        );
+      }
+    }
+
+
+        const ADVANCED_SWIM_STYLES = [
+      { id: 'Nâng cao Ếch', emoji: '🐸', desc: 'Hoàn thiện kỹ thuật bơi ếch chuẩn, tăng tốc độ và sức bền dưới nước.' },
+      { id: 'Bơi Trườn sấp (Sải)', emoji: '🏊', desc: 'Kỹ thuật trườn sấp tốc độ nhanh, phát triển chiều cao và thể lực toàn thân.' },
+      { id: 'Bơi Ngửa', emoji: '🌊', desc: 'Tư thế thả lỏng trên mặt nước, dễ thở, hỗ trợ tốt cho cột sống và vai.' },
+      { id: 'Bơi Bướm', emoji: '🦋', desc: 'Kỹ thuật nâng cao đòi hỏi nhịp sóng thân mạnh mẽ và độ dẻo dai cao.' }
+    ];
+
+    function isCourseCoBan(course) {
+      if (!course) return false;
+      return course.CapDo === 'CoBan'
+        || String(course.MaKhoaHoc || '').toUpperCase().startsWith('KH_CB')
+        || String(course.TenKhoaHoc || '').toLowerCase().includes('cơ bản');
+    }
+
+    function renderDetailStyles() {
+      const titleEl = document.getElementById('detailStyleTitle');
+      const gridEl = document.getElementById('detailStyleGrid');
+
+      // KHÓA 1 (CƠ BẢN): Cố định Bơi ếch & Đứng nước, không cho chọn Sải/Ngửa/Bướm
+      if (isCourseCoBan(selectedCourse)) {
+        selectedSwimStyle = 'Bơi Ếch & Đứng nước';
+        if (titleEl) titleEl.textContent = '1. Nội dung Khóa 1 (Cơ bản)';
+        gridEl.innerHTML = `
+          <div class="swim-style-card selected" style="grid-column: 1 / -1; cursor: default;">
+            <div class="swim-style-emoji">🐸</div>
+            <div>
+              <strong>Bơi Ếch & Đứng nước (Nội dung cố định)</strong>
+              <small>Khóa 1 cơ bản tập trung làm quen nước, kỹ thuật bơi ếch chuẩn và đứng nước an toàn. Các kiểu bơi Sải, Ngửa, Bướm áp dụng cho Khóa 2 (Nâng cao).</small>
+            </div>
+          </div>
+        `;
+        if (selectedCourse && document.getElementById('regSummary')) renderRegSummary();
+        return;
+      }
+
+      // KHÓA 2 (NÂNG CAO): Hiện đủ 4 lựa chọn Nâng cao ếch / Sải / Ngửa / Bướm
+      if (!ADVANCED_SWIM_STYLES.some(st => st.id === selectedSwimStyle)) {
+        selectedSwimStyle = ADVANCED_SWIM_STYLES[0].id;
+      }
+      if (titleEl) titleEl.textContent = '1. Chọn nội dung / kiểu bơi nâng cao bạn muốn học *';
+      gridEl.innerHTML = ADVANCED_SWIM_STYLES.map(st => `
+        <div class="swim-style-card ${selectedSwimStyle === st.id ? 'selected' : ''}" onclick="chooseSwimStyle('${st.id}')">
+          <div class="swim-style-emoji">${st.emoji}</div>
+          <div>
+            <strong>${st.id}</strong>
+            <small>${st.desc}</small>
+          </div>
+        </div>
+      `).join('');
+      if (selectedCourse && document.getElementById('regSummary')) renderRegSummary();
+    }
+
+    function chooseSwimStyle(styleName) {
+      if (isCourseCoBan(selectedCourse)) return;
+      selectedSwimStyle = styleName;
+      renderDetailStyles();
+    }
+
+        function renderDetailClasses(classesOfCourse) {
+      const box = document.getElementById('detailClassList');
+      if (!classesOfCourse.length) {
+        box.innerHTML = `
+          <div style="padding:14px; background:#fffbeb; border:1px dashed #f59e0b; border-radius:10px; font-size:13.5px; color:#92400e; line-height:1.6;">
+            <strong>Hiện chưa có lớp cố định cho khóa học này.</strong><br />
+            Hệ thống tạm ẩn phiếu đăng ký trực tuyến. Phụ huynh vui lòng gọi trực tiếp quản lý ở khung bên phải để được tư vấn mở lớp mới hoặc chuyển sang lớp kèm phù hợp!
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = classesOfCourse.map(l => {
+        const isFull = l.TrangThaiLop === 'DaDay' || l.SiSoHienTai >= l.SiSoToiDa;
+        const isSelected = selectedClassId === l.MaLop;
+        const conTrong = Math.max(0, l.SiSoToiDa - l.SiSoHienTai);
+        return `
+          <div class="class-option ${isSelected ? 'selected' : ''} ${isFull ? 'full' : ''}"
+               onclick="${isFull ? '' : `chooseClass('${l.MaLop}')`}">
+            <div>
+              <div class="class-option-title">
+                ${isSelected ? '✅ ' : ''}${l.MaLop} — Lịch ${l.NhomNgayHoc}
+              </div>
+              <div class="class-option-meta">
+                👨‍🏫 <strong>HLV ${l.TenHLV}</strong>${l.ChuyenMon ? ' (' + l.ChuyenMon + ')' : ''}<br />
+                🕒 ${l.LichCaHoc || 'Lịch ca linh hoạt theo thỏa thuận'}
+              </div>
+            </div>
+            <span class="slot-badge ${isFull ? 'full' : ''}">
+              ${isFull ? 'Đã đầy (' + l.SiSoHienTai + '/' + l.SiSoToiDa + ')' : 'Còn ' + conTrong + ' chỗ (' + l.SiSoHienTai + '/' + l.SiSoToiDa + ')'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function chooseClass(maLop) {
+      selectedClassId = maLop;
+      const classesOfCourse = dsLopHoc.filter(l => l.MaKhoaHoc === selectedCourse.MaKhoaHoc);
+      renderDetailClasses(classesOfCourse);
+      renderRegSummary();
+    }
+
+    function renderRegSummary() {
+      const classesOfCourse = dsLopHoc.filter(l => l.MaKhoaHoc === selectedCourse.MaKhoaHoc);
+      const hasOpenClass = classesOfCourse.some(l => l.TrangThaiLop === 'DangMo' && l.SiSoHienTai < l.SiSoToiDa);
+
+      const titleEl = document.getElementById('regCardTitle');
+      const formEl = document.getElementById('formStudentReg');
+      const consultEl = document.getElementById('regConsultBox');
+
+      if (hasOpenClass && selectedClassId) {
+        if (titleEl) titleEl.textContent = 'Đăng ký khóa học';
+        if (formEl) formEl.classList.remove('hidden');
+        if (consultEl) consultEl.classList.add('hidden');
+      } else {
+        if (titleEl) titleEl.textContent = 'Liên hệ tư vấn mở lớp';
+        if (formEl) formEl.classList.add('hidden');
+        if (consultEl) consultEl.classList.remove('hidden');
+      }
+
+      const lopObj = dsLopHoc.find(l => l.MaLop === selectedClassId);
+      const lopText = lopObj
+        ? `${lopObj.MaLop} (${lopObj.NhomNgayHoc} • HLV ${lopObj.TenHLV})`
+        : '<span style="color:#c2410c;font-weight:700;">Chưa có lớp đang mở</span>';
+
+      document.getElementById('regSummary').innerHTML = `
+        <strong>Khóa học:</strong> ${selectedCourse.TenKhoaHoc}<br />
+        <strong>${isCourseCoBan(selectedCourse) ? 'Nội dung học:' : 'Kiểu bơi mong muốn:'}</strong> <span style="color:#0284c7; font-weight:700;">${selectedSwimStyle}</span><br />
+        <strong>Lớp / Lịch học:</strong> ${lopText}<br />
+        <strong>Học phí niêm yết:</strong> <strong>${formatVND(selectedCourse.HocPhiNiemyet)}</strong>
+      `;
+    }
+
+
+        function backToCatalog(fromPopState = false) {
+      if (!fromPopState && history.state && history.state.view === 'detail') {
+        history.back();
+        return;
+      }
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('catalogView').classList.remove('hidden');
+        document.getElementById('breadcrumb').innerHTML = `
+     <a href="index.html">🏠 Trang chủ</a>
+     <span class="sep">&gt;</span>
+     <a onclick="backToCatalog()">Khóa học</a>
+   `;
+
+    }
+
+    // Bắt sự kiện bấm nút Quay lại (←) của trình duyệt
+    window.addEventListener('popstate', function () {
+      const detailEl = document.getElementById('detailView');
+      if (detailEl && !detailEl.classList.contains('hidden')) {
+        backToCatalog(true);
+      }
+    });
+
+    // Gửi phiếu đăng ký xuống SQL Server
+    document.getElementById('formStudentReg').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!selectedCourse) return;
+      if (!selectedClassId) {
+        alert('Khóa học này hiện chưa có lớp đang mở. Vui lòng liên hệ hotline 0911.345.369 để được quản lý tư vấn xếp lớp.');
+        return;
+      }
+
+      const payload = {
+        hoTen: document.getElementById('regHoTen').value.trim(),
+        soDienThoai: document.getElementById('regSDT').value.trim(),
+        namSinh: Number(document.getElementById('regNamSinh').value),
+        tinhTrangSucKhoe: document.getElementById('regSucKhoe').value.trim() || 'Bình thường',
+        maKhoaHoc: selectedCourse.MaKhoaHoc,
+        kieuBoi: selectedSwimStyle,
+        maLopDeXuat: selectedClassId,
+        ghiChu: document.getElementById('regGhiChu').value.trim()
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/hocvien/dangky`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Đăng ký thất bại.');
+
+        alert(data.message);
+        this.reset();
+        document.getElementById('regSucKhoe').value = 'Bình thường';
+        await loadStudentDashboard();
+        backToCatalog();
+      } catch (err) {
+        alert('Lỗi gửi đăng ký: ' + err.message);
+      }
+    });
+
+    renderAuthHeader();
+    loadData();
+        let hvDashboardData = { khoaHocCuaToi: [], khoaHocChuaDangKy: [], hocVien: null, maHV: null };
+    async function loadStudentDashboard() {
+      const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
+      if (!raw) {
+        window.location.replace('login.html');
+        return;
+      }
+      const user = JSON.parse(raw);
+      const username = user.username || user.TenDangNhap || '';
+      const maHV = user.maHV || user.MaHV || '';
+      const displayName = user.fullName || user.hoTen || user.HoTen || user.name || username || 'Học viên';
+
+      // Hiển thị tên & ngày hôm nay
+      document.getElementById('hvWelcomeName').textContent = displayName;
+      document.getElementById('hvProfileName').textContent = displayName;
+      document.getElementById('hvAvatarChar').textContent = displayName.trim().charAt(0).toUpperCase();
+      document.getElementById('hvTodayText').textContent = '📅 ' + new Date().toLocaleDateString('vi-VN', {
+        weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
+      });
+
+      try {
+        const qs = new URLSearchParams({ maHV, username, hoTen: displayName }).toString();
+        const res = await fetch(`${window.location.origin}/api/hocvien/dashboard?${qs}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không tải được dữ liệu học viên');
+        hvDashboardData = data;
+
+        // Phân loại khóa học rõ ràng: Đang học / Chờ xử lý / Đã tốt nghiệp
+        const dsCuaToi = data.khoaHocCuaToi || [];
+        const dsChuaDK = data.khoaHocChuaDangKy || [];
+
+        const tongDaDuyet = dsCuaToi.filter(x => x.TrangThaiDuyet === 'DaDuyet').length;
+        const daTotNghiep = dsCuaToi.filter(
+          x => x.TrangThaiDuyet === 'DaDuyet' && x.TrangThaiKhoaHoc === 'DaTotNghiep'
+        ).length;
+        const dangHoc = dsCuaToi.filter(
+          x => x.TrangThaiDuyet === 'DaDuyet' && x.TrangThaiKhoaHoc !== 'DaTotNghiep'
+        ).length;
+        const choThanhToan = dsCuaToi.filter(x => x.TrangThaiDuyet === 'ChoThanhToan').length;
+        const choDuyet = dsCuaToi.filter(x => x.TrangThaiDuyet === 'ChoDuyet').length;
+        const chuaDK = dsChuaDK.length;
+
+        const tenChuan = data.hocVien?.HoTen || displayName;
+        document.getElementById('hvWelcomeName').textContent = tenChuan;
+        document.getElementById('hvProfileName').textContent = tenChuan;
+        document.getElementById('hvAvatarChar').textContent = tenChuan.trim().charAt(0).toUpperCase();
+
+        // Cập nhật dòng trạng thái dưới avatar
+        if (daTotNghiep > 0 && dangHoc === 0) {
+          document.getElementById('hvProfileSub').textContent =
+            data.maHV ? `Đã tốt nghiệp • ${data.maHV}` : `Đã tốt nghiệp • @${username}`;
+        } else if (tongDaDuyet > 0) {
+          document.getElementById('hvProfileSub').textContent =
+            data.maHV ? `Học viên chính thức • ${data.maHV}` : `Học viên chính thức • @${username}`;
+        } else if (choThanhToan > 0) {
+          document.getElementById('hvProfileSub').textContent = `Đã duyệt • Chờ thanh toán (@${username})`;
+        } else if (choDuyet > 0) {
+          document.getElementById('hvProfileSub').textContent = `Đang chờ duyệt khóa học • @${username}`;
+        } else {
+          document.getElementById('hvProfileSub').textContent = `Tài khoản mới (Chưa ĐK khóa) • @${username}`;
+        }
+
+        // Tự điền sẵn thông tin cá nhân vào form đăng ký khóa học (nếu có)
+        if (data.hocVien) {
+          const elTen = document.getElementById('regHoTen');
+          const elSdt = document.getElementById('regSDT');
+          const elNamSinh = document.getElementById('regNamSinh');
+          const elSucKhoe = document.getElementById('regSucKhoe');
+          if (elTen && !elTen.value) elTen.value = data.hocVien.HoTen || '';
+          if (elSdt && !elSdt.value) elSdt.value = data.hocVien.SoDienThoai || data.hocVien.SDT || '';
+          if (elNamSinh && !elNamSinh.value) elNamSinh.value = data.hocVien.NamSinh || '';
+          if (elSucKhoe && data.hocVien.TinhTrangSucKhoe) elSucKhoe.value = data.hocVien.TinhTrangSucKhoe;
+        }
+
+        // Cập nhật 3 ô KPI (ô 3 đổi thành số khóa Đã tốt nghiệp)
+        document.getElementById('kpiDaDuyet').textContent = dangHoc;
+        document.getElementById('kpiChoDuyet').textContent = choDuyet + choThanhToan;
+        document.getElementById('kpiChuaDK').textContent = daTotNghiep;
+        document.getElementById('navCntMine').textContent = dsCuaToi.length;
+        document.getElementById('navCntOther').textContent = chuaDK;
+
+        renderMyCourses(dsCuaToi);
+        renderHvProfile(data.hocVien, username, data.maHV);
+        renderMySchedule();
+
+        // Truyền danh sách khóa CHƯA ĐĂNG KÝ vào lưới khóa học bên dưới
+        if (typeof allCourses !== 'undefined' && typeof renderCourses === 'function') {
+          allCourses = dsChuaDK;
+          renderCourses();
+        }
+      } catch (err) {
+        console.error('Lỗi tải dashboard học viên:', err);
+      }
+    }
+
+
+
+          function renderMyCourses(list) {
+      const box = document.getElementById('myCoursesContainer');
+      if (!list.length) {
+        box.innerHTML = `
+          <div style="grid-column:1/-1;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:24px;text-align:center;color:#64748b;">
+            Bạn chưa đăng ký khóa học nào. Hãy chọn một khóa phù hợp ở mục <b>Các khóa học khác</b> bên dưới nhé!
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(item => {
+        const st = item.TrangThaiDuyet;
+        const isDaDuyet = st === 'DaDuyet';
+        const isChoThanhToan = st === 'ChoThanhToan';
+        const isTuChoi = ['TuChoi', 'DaHuy', 'Huy'].includes(st);
+        const ttKhoa = String(item.TrangThaiKhoaHoc || '').trim();
+        const isTotNghiep = isDaDuyet && ttKhoa === 'DaTotNghiep';
+
+        let badge = `<span class="hv-badge hv-badge-wait">⏳ Chờ duyệt</span>`;
+        if (isDaDuyet) {
+          if (isTotNghiep) {
+            badge = `<span class="hv-badge hv-badge-ok">🎓 Đã tốt nghiệp</span>`;
+          } else if (ttKhoa === 'HocBoSung') {
+            badge = `<span class="hv-badge" style="background:#ede9fe;color:#6d28d9;">🔄 Học bổ sung (0đ)</span>`;
+          } else if (ttKhoa === 'ChoDanhGia') {
+            badge = `<span class="hv-badge hv-badge-wait">📝 Chờ đánh giá</span>`;
+          } else {
+            badge = `<span class="hv-badge" style="background:#e0f2fe;color:#0369a1;">✅ Đang học</span>`;
+          }
+        } else if (isChoThanhToan) {
+          badge = `<span class="hv-badge" style="background:#ffedd5;color:#c2410c;">💳 Đã duyệt • Chờ thanh toán</span>`;
+        } else if (isTuChoi) {
+          badge = `<span class="hv-badge hv-badge-no">❌ Đã hủy / Từ chối</span>`;
+        }
+
+        const hocPhi = Number(item.HocPhiThucThu || item.HocPhiNiemyet || item.HocPhi || item.TongTien || 0);
+        const safeTen = String(item.TenKhoaHoc || item.MaKhoaHoc || '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'");
+
+        const ngayTN = item.NgayTotNghiep
+          ? new Date(item.NgayTotNghiep).toLocaleDateString('vi-VN')
+          : '';
+
+        let actionHtml = '';
+        if (isChoThanhToan) {
+          actionHtml = `<button type="button"
+               onclick="moModalThanhToan('${item.MaPhieuDK}', '${safeTen}', ${hocPhi})"
+               style="padding:7px 12px;border:none;border-radius:8px;background:#ea580c;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+               💳 Thanh toán ngay
+             </button>`;
+        } else if (isTotNghiep) {
+          actionHtml = `<span style="font-size:13px;font-weight:700;color:#15803d;">✅ Đã hoàn thành${ngayTN ? ' (' + ngayTN + ')' : ''}</span>`;
+        } else if (isDaDuyet) {
+          actionHtml = `<a href="javascript:void(0)" onclick="openMySchedule()" style="font-size:13px;font-weight:700;color:#0369a1;text-decoration:none;">Lịch học ›</a>`;
+        } else if (isTuChoi) {
+          actionHtml = `<span style="font-size:12.5px;color:#94a3b8;">Đã hủy</span>`;
+        } else {
+          actionHtml = `<span style="font-size:12.5px;color:#94a3b8;">Chờ xếp lịch</span>`;
+        }
+
+        return `
+          <div class="my-course-card" ${isChoThanhToan ? 'style="border-color:#fdba74;background:#fffaf5;"' : ''}>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:700;color:#64748b;">Phiếu #${item.MaPhieuDK}</span>
+                ${badge}
+              </div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">${item.TenKhoaHoc || item.MaKhoaHoc}</div>
+              <div style="font-size:13px;color:#475569;line-height:1.5;">
+                🏊 Loại lớp: <b>${item.LoaiLop || 'Tiêu chuẩn'}</b> • Nhóm: <b>${item.SoLuongNhom || 1} HV</b>
+                ${item.MaLop ? `<br />📌 Lớp: <b>${item.MaLop}</b>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #f1f5f9;">
+              <strong style="color:${isChoThanhToan ? '#dc2626' : '#0284c7'};">${hocPhi ? hocPhi.toLocaleString('vi-VN') + ' đ' : 'Theo học phí khóa'}</strong>
+              ${actionHtml}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+
+    function renderHvProfile(hv, username, maHV) {
+      document.getElementById('hvProfileDetail').innerHTML = `
+        <div><b>Họ và tên:</b> ${hv?.HoTen || 'Chưa cập nhật'}</div>
+        <div><b>Mã học viên:</b> ${maHV || 'Chưa cấp'}</div>
+        <div><b>Tên đăng nhập:</b> ${username}</div>
+        <div><b>Số điện thoại:</b> ${hv?.SoDienThoai || hv?.SDT || 'Chưa cập nhật'}</div>
+        <div><b>Năm sinh / Ngày sinh:</b> ${hv?.NamSinh || hv?.NgaySinh || 'Chưa cập nhật'}</div>
+        <div><b>Tình trạng sức khỏe:</b> ${hv?.TinhTrangSucKhoe || 'Bình thường'}</div>
+      `;
+    }
+
+       function openCourseCatalog() {
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('catalogView').classList.remove('hidden');
+      document.getElementById('topNavCourse')?.classList.add('active');
+      document.getElementById('topNavSchedule')?.classList.remove('active');
+      switchHvView('all');
+    }
+
+    function openMySchedule() {
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('catalogView').classList.remove('hidden');
+      document.getElementById('topNavCourse')?.classList.remove('active');
+      document.getElementById('topNavSchedule')?.classList.add('active');
+      switchHvView('schedule');
+      renderMySchedule();
+    }
+
+        function switchHvView(view) {
+      document.querySelectorAll('.hv-nav-btn[data-view]').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === view);
+      });
+
+      const isSchedule = view === 'schedule';
+      document.getElementById('topNavCourse')?.classList.toggle('active', !isSchedule);
+      document.getElementById('topNavSchedule')?.classList.toggle('active', isSchedule);
+
+      const secMine = document.getElementById('secMyCourses');
+      const secOther = document.getElementById('secOtherCourses');
+      const secProfile = document.getElementById('secProfile');
+      const secSchedule = document.getElementById('secSchedule');
+
+      if (secMine) secMine.style.display = (view === 'all' || view === 'mine') ? 'block' : 'none';
+      if (secOther) secOther.style.display = (view === 'all' || view === 'other') ? 'block' : 'none';
+      if (secProfile) secProfile.style.display = (view === 'profile') ? 'block' : 'none';
+      if (secSchedule) secSchedule.style.display = isSchedule ? 'block' : 'none';
+
+      const labels = {
+        all: 'Tổng quan',
+        mine: 'Khóa học của tôi',
+        other: 'Khóa học khác',
+        schedule: 'Thời khóa biểu',
+        profile: 'Thông tin cá nhân'
+      };
+      const bc = document.getElementById('breadcrumb');
+      if (bc) {
+        bc.innerHTML = `
+          <a href="index.html">🏠 Trang chủ</a>
+          <span class="sep">&gt;</span>
+          <a onclick="openCourseCatalog()">Học viên</a>
+          <span class="sep">&gt;</span>
+          <span>${labels[view] || 'Khóa học'}</span>
+        `;
+      }
+
+      if (isSchedule) renderMySchedule();
+    }
+
+
+            function renderMySchedule() {
+      const box = document.getElementById('hvScheduleContent');
+      if (!box) return;
+
+      const list = hvDashboardData.khoaHocCuaToi || [];
+      const approved = list.filter(
+        x => x.TrangThaiDuyet === 'DaDuyet' && String(x.TrangThaiKhoaHoc || '').trim() !== 'DaTotNghiep'
+      );
+      const graduated = list.filter(
+        x => x.TrangThaiDuyet === 'DaDuyet' && String(x.TrangThaiKhoaHoc || '').trim() === 'DaTotNghiep'
+      );
+      const waitingPay = list.filter(x => x.TrangThaiDuyet === 'ChoThanhToan');
+      const pending = list.filter(x => x.TrangThaiDuyet === 'ChoDuyet');
+
+      if (!approved.length && !waitingPay.length && !pending.length && graduated.length > 0) {
+        box.innerHTML = `
+          <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:14px;padding:24px;text-align:center;color:#15803d;">
+            <div style="font-size:32px;margin-bottom:8px;">🎓</div>
+            <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Chúc mừng bạn đã tốt nghiệp!</div>
+            <div style="font-size:13.5px;color:#166534;">Khóa học của bạn đã hoàn thành nên lịch học cũ đã được đóng. Nếu muốn học lên nâng cao, bạn có thể đăng ký khóa mới nhé!</div>
+          </div>`;
+        return;
+      }
+
+      
+      const CA_TIME_MAP = {
+        CA01: '05:30 - 06:30', CA02: '06:30 - 07:30', CA03: '07:30 - 08:30', CA04: '08:30 - 09:30',
+        CA05: '15:30 - 16:30', CA06: '16:30 - 17:30', CA07: '17:30 - 18:30',
+        CA08: '18:30 - 19:30', CA09: '19:30 - 20:30'
+      };
+
+      const parseDays = (nhomNgay) => {
+        const str = String(nhomNgay || '').toLowerCase();
+        if (str.includes('hàng ngày') || str.includes('hang ngay') || str.includes('cả tuần')) {
+          return [2, 3, 4, 5, 6, 7, 8];
+        }
+        const days = [];
+        const matches = [...str.matchAll(/(?:^|[^\d])([2-7])(?!\d)/g)];
+        matches.forEach(m => {
+          const d = Number(m[1]);
+          if (!days.includes(d)) days.push(d);
+        });
+        if (str.includes('cn') || str.includes('chủ nhật') || str.includes('chu nhat')) {
+          days.push(8);
+        }
+        return days;
+      };
+
+      const parseSessions = (lichCa, maCa) => {
+        const res = new Set();
+        const rawCa = String(maCa || '').toUpperCase();
+        const rawStr = String(lichCa || '');
+
+        ['CA01', 'CA02', 'CA03', 'CA04'].forEach(k => { if (rawCa.includes(k)) res.add('sang'); });
+        ['CA05', 'CA06', 'CA07'].forEach(k => { if (rawCa.includes(k)) res.add('chieu'); });
+        ['CA08', 'CA09'].forEach(k => { if (rawCa.includes(k)) res.add('toi'); });
+
+        const timeMatches = [...rawStr.matchAll(/\b(\d{1,2}):\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b/g)];
+        timeMatches.forEach(m => {
+          const h = Number(m[1]);
+          if (h < 12) res.add('sang');
+          else if (h < 18) res.add('chieu');
+          else res.add('toi');
+        });
+
+        if (!res.size) {
+          const lower = rawStr.toLowerCase();
+          if (lower.includes('sáng')) res.add('sang');
+          if (lower.includes('chiều')) res.add('chieu');
+          if (lower.includes('tối')) res.add('toi');
+        }
+        return [...res];
+      };
+
+      const extractTimeRange = (lichCa, maCa) => {
+        const m = String(lichCa || '').match(/\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/);
+        if (m) return m[0];
+        const code = String(maCa || '').trim().toUpperCase().split(/[,;|]+/)[0];
+        return CA_TIME_MAP[code] || String(lichCa || 'Theo lịch lớp');
+      };
+
+      const myClasses = approved.map(item => {
+        const maLop = item.MaLop || item.MaLopDeXuat || '';
+        const lop = dsLopHoc.find(l => l.MaLop === maLop);
+        const nhomNgay = item.NhomNgayHoc || lop?.NhomNgayHoc || 'Linh hoạt';
+        const lichCa = item.LichCaHoc || lop?.LichCaHoc || 'Chưa cập nhật khung giờ';
+        const maCa = item.MaCa || lop?.MaCa || '';
+        return {
+          maPhieu: item.MaPhieuDK,
+          tenKhoa: item.TenKhoaHoc || item.MaKhoaHoc,
+          maLop: maLop || 'Chờ xếp lớp',
+          nhomNgay,
+          lichCa,
+          khungGio: extractTimeRange(lichCa, maCa),
+          days: parseDays(nhomNgay),
+          sessions: parseSessions(lichCa, maCa),
+          tenHLV: item.TenHLV || lop?.TenHLV || 'Đang phân công HLV'
+        };
+      });
+
+      const weekDays = [
+        { code: 2, label: 'Thứ 2' },
+        { code: 3, label: 'Thứ 3' },
+        { code: 4, label: 'Thứ 4' },
+        { code: 5, label: 'Thứ 5' },
+        { code: 6, label: 'Thứ 6' },
+        { code: 7, label: 'Thứ 7' },
+        { code: 8, label: 'Chủ nhật' }
+      ];
+
+      const periods = [
+        { key: 'sang',  icon: '☀️', label: 'Sáng',  sub: '05:30 - 09:30' },
+        { key: 'chieu', icon: '🌤️', label: 'Chiều', sub: '15:30 - 18:30' },
+        { key: 'toi',   icon: '🌙', label: 'Tối',   sub: '18:30 - 20:30' }
+      ];
+
+      const jsDay = new Date().getDay();
+      const todayCode = jsDay === 0 ? 8 : jsDay + 1;
+
+      const fixedClasses = myClasses.filter(c => c.days.length > 0 && c.sessions.length > 0);
+      const flexibleClasses = myClasses.filter(c => c.days.length === 0 || c.sessions.length === 0);
+
+      const renderCards = myClasses.map(c => `
+        <div style="border:1px solid #bae6fd;border-left:4px solid #0284c7;background:#f0f9ff;border-radius:12px;padding:12px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+            <strong style="color:#0f4c81;font-size:15px;">${c.maLop} — ${c.tenKhoa}</strong>
+            <span class="hv-badge hv-badge-ok">Đang theo học</span>
+          </div>
+          <div style="font-size:13.5px;color:#334155;line-height:1.65;">
+            📆 <b>Lịch ngày:</b> ${c.nhomNgay} &nbsp;|&nbsp; 🕒 <b>Ca học:</b> ${c.lichCa}<br />
+            👨‍🏫 <b>Huấn luyện viên:</b> ${c.tenHLV} &nbsp;|&nbsp; 📍 <b>Địa điểm:</b> Bể bơi KS Park View Huế
+          </div>
+        </div>
+      `).join('');
+
+      const headerCols = weekDays.map(d => {
+        const isToday = d.code === todayCode;
+        return `
+          <th style="padding:11px 8px;text-align:center;min-width:112px;border-left:1px solid #e2e8f0;${isToday ? 'background:#e0f2fe;color:#0369a1;' : 'color:#334155;'}">
+            <div>${d.label}</div>
+            ${isToday ? '<span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:10.5px;font-weight:700;">Hôm nay</span>' : ''}
+          </th>
+        `;
+      }).join('');
+
+      const rows = periods.map(p => {
+        const cells = weekDays.map(d => {
+          const isToday = d.code === todayCode;
+          const matched = fixedClasses.filter(c => c.days.includes(d.code) && c.sessions.includes(p.key));
+          const content = matched.length
+            ? matched.map(c => `
+                <div style="background:linear-gradient(135deg,#e0f2fe,#f0f9ff);border:1px solid #7dd3fc;border-left:3.5px solid #0284c7;border-radius:9px;padding:8px;text-align:left;margin-bottom:5px;">
+                  <div style="font-size:11.5px;font-weight:800;color:#0369a1;margin-bottom:3px;">🕒 ${c.khungGio}</div>
+                  <div style="font-size:12.5px;font-weight:800;color:#0f172a;">${c.maLop}</div>
+                  <div style="font-size:11.5px;color:#334155;line-height:1.35;margin:2px 0;">${c.tenKhoa}</div>
+                  <div style="font-size:11px;color:#0369a1;font-weight:600;">HLV ${c.tenHLV}</div>
+                </div>
+              `).join('')
+            : '<div style="color:#cbd5e1;text-align:center;font-size:14px;">—</div>';
+
+          return `
+            <td style="padding:10px 7px;vertical-align:top;border-left:1px solid #e2e8f0;${isToday ? 'background:#f8fcff;' : ''}">
+              ${content}
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr style="border-top:1px solid #e2e8f0;">
+            <td style="padding:12px 10px;background:#f8fafc;white-space:nowrap;vertical-align:middle;width:116px;">
+              <div style="font-weight:800;color:#0f172a;font-size:13.5px;">${p.icon} ${p.label}</div>
+              <div style="font-size:11.5px;color:#64748b;margin-top:2px;">${p.sub}</div>
+            </td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      const flexibleHtml = flexibleClasses.length ? `
+        <div style="margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 16px;font-size:13.5px;color:#92400e;">
+          <strong>🕒 Lớp lịch linh hoạt (thỏa thuận với HLV):</strong>
+          <ul style="margin:6px 0 0 18px;line-height:1.6;">
+            ${flexibleClasses.map(c => `<li><b>${c.maLop} — ${c.tenKhoa}</b> (${c.nhomNgay} • ${c.lichCa} • HLV ${c.tenHLV})</li>`).join('')}
+          </ul>
+        </div>
+      ` : '';
+
+            const waitingPayHtml = waitingPay.length ? `
+        <div style="margin-bottom:14px;background:#fff7ed;border:1px solid #fdba74;border-left:4px solid #ea580c;border-radius:12px;padding:14px 16px;">
+          <div style="font-weight:800;color:#c2410c;font-size:14.5px;margin-bottom:8px;">
+            💳 Phiếu đã được duyệt — Vui lòng thanh toán để kích hoạt lịch học
+          </div>
+          <div style="display:grid;gap:8px;">
+            ${waitingPay.map(item => {
+              const hocPhi = Number(item.HocPhiThucThu || item.HocPhiNiemyet || 0);
+              const safeTen = String(item.TenKhoaHoc || item.MaKhoaHoc || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:13.5px;color:#334155;">
+                    <b>#${item.MaPhieuDK} — ${item.TenKhoaHoc || item.MaKhoaHoc}</b>
+                    ${item.MaLop ? ` • Lớp dự kiến: <b>${item.MaLop}</b>` : ''}
+                    ${hocPhi > 0 ? ` • Học phí: <b style="color:#dc2626;">${hocPhi.toLocaleString('vi-VN')} đ</b>` : ''}
+                  </div>
+                  <button type="button"
+                    onclick="moModalThanhToan('${item.MaPhieuDK}', '${safeTen}', ${hocPhi})"
+                    style="padding:7px 14px;border:none;border-radius:8px;background:#ea580c;color:#fff;font-weight:700;cursor:pointer;">
+                    💳 Thanh toán ngay
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const pendingHtml = pending.length ? `
+        <div style="margin-bottom:14px;background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:12px 16px;font-size:13.5px;color:#854d0e;">
+          ⏳ Bạn đang có <b>${pending.length}</b> phiếu đăng ký chờ quản lý duyệt.
+        </div>
+      ` : '';
+
+      if (!myClasses.length) {
+        box.innerHTML = `
+          ${waitingPayHtml}
+          ${pendingHtml}
+          ${!waitingPay.length && !pending.length
+            ? '<div style="padding:20px;text-align:center;color:#64748b;">Bạn chưa có lớp học chính thức nào để hiển thị thời khóa biểu.</div>'
+            : ''}
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        ${waitingPayHtml}
+        ${pendingHtml}
+        <div style="display:grid;gap:10px;margin-bottom:16px;">${renderCards}</div>
+        <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:14px;background:#fff;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead style="background:#f8fafc;">
+              <tr>
+                <th style="padding:11px 10px;text-align:left;color:#475569;">Buổi</th>
+                ${headerCols}
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        ${flexibleHtml}
+      `;
+
+    }
+
+    const TT_BANK_CODE = 'VCB';
+    const TT_ACCOUNT_NO = '9865686159';
+    const TT_ACCOUNT_NAME = 'HOANG PHI HUNG';
+    const ttState = { amount: 0, noiDung: '' };
+
+    function boDauTiengViet(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9 ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    function taoCuPhapThanhToan(maPhieuDK, maLop, hoTen) {
+      const maPhieuClean = boDauTiengViet(maPhieuDK).replace(/\s+/g, '');
+      const maLopClean = boDauTiengViet(maLop).replace(/\s+/g, '');
+      const tenClean = boDauTiengViet(hoTen);
+
+      return ['HOCPHI', maPhieuClean, maLopClean, tenClean]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 50)
+        .trim();
+    }
+
+    function chuyenTabThanhToan(tab) {
+      const isQr = tab === 'qr';
+      document.getElementById('ttPanelQr').style.display = isQr ? 'block' : 'none';
+      document.getElementById('ttPanelStk').style.display = isQr ? 'none' : 'block';
+
+      const btnQr = document.getElementById('ttTabBtnQr');
+      const btnStk = document.getElementById('ttTabBtnStk');
+      btnQr.style.background = isQr ? '#fff' : 'transparent';
+      btnQr.style.color = isQr ? '#0284c7' : '#475569';
+      btnQr.style.boxShadow = isQr ? '0 1px 3px rgba(0,0,0,0.08)' : 'none';
+
+      btnStk.style.background = !isQr ? '#fff' : 'transparent';
+      btnStk.style.color = !isQr ? '#0284c7' : '#475569';
+      btnStk.style.boxShadow = !isQr ? '0 1px 3px rgba(0,0,0,0.08)' : 'none';
+    }
+
+    function xuLyLoiAnhQR(img) {
+      if (img.dataset.fallbackDone) return;
+      img.dataset.fallbackDone = '1';
+      img.src = '/images/qr-vietcombank.jpg';
+      const note = document.getElementById('ttQrNote');
+      if (note) {
+        note.innerText = 'Đang dùng ảnh QR tĩnh — vui lòng nhập đúng số tiền và cú pháp bên dưới khi chuyển khoản.';
+      }
+    }
+
+    function moModalThanhToan(maPhieuDK, tenKhoaHoc, soTien) {
+      const list = (typeof hvDashboardData !== 'undefined' && hvDashboardData?.khoaHocCuaToi) || [];
+      const hv = (typeof hvDashboardData !== 'undefined' && hvDashboardData?.hocVien) || {};
+      const phieu = list.find(x => x.MaPhieuDK === maPhieuDK) || {};
+
+      const maLop = phieu.MaLop || phieu.MaLopDeXuat || '';
+      const hoTen = hv.HoTen || phieu.TenHocVien || '';
+      const amount = Math.max(0, Math.round(Number(soTien) || 0));
+      const noiDung = taoCuPhapThanhToan(maPhieuDK, maLop, hoTen);
+
+      ttState.amount = amount;
+      ttState.noiDung = noiDung;
+
+      const amountText = amount.toLocaleString('vi-VN') + ' đ';
+      document.getElementById('ttTenKhoa').innerText =
+        `Phiếu #${maPhieuDK}${maLop ? ' • Lớp ' + maLop : ''} — ${tenKhoaHoc}`;
+      document.getElementById('ttSoTienStk').innerText = amountText;
+      document.getElementById('ttSoTienBadge').innerText = amountText;
+      document.getElementById('ttNoiDung').innerText = noiDung;
+
+      const note = document.getElementById('ttQrNote');
+      if (note) {
+        note.innerText = 'Mở app ngân hàng quét mã — số tiền & cú pháp thường sẽ tự điền sẵn.';
+      }
+
+      const qrImg = document.getElementById('ttQrImg');
+      delete qrImg.dataset.fallbackDone;
+      qrImg.src = `https://img.vietqr.io/image/${TT_BANK_CODE}-${TT_ACCOUNT_NO}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent(TT_ACCOUNT_NAME)}`;
+
+      chuyenTabThanhToan('qr');
+      document.getElementById('modalThanhToanHV').style.display = 'flex';
+    }
+
+    function dongModalThanhToan() {
+      const modal = document.getElementById('modalThanhToanHV');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function copyTextTT(text, btn, defaultLabel) {
+      if (!text) return;
+      const done = () => {
+        if (!btn) return;
+        btn.innerText = '✓ Đã copy';
+        setTimeout(() => { btn.innerText = defaultLabel || 'Copy'; }, 1500);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      if (cb) cb();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') dongModalThanhToan();
+    });
+
+    document.addEventListener('DOMContentLoaded', loadStudentDashboard);
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trung Tâm Dạy Bơi Kình Ngư Huế — Bể Bơi KS Park View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-top: #041a2f;
+      --navy-hero: #062b3b;
+      --cyan: #0ca4c7;
+      --cyan-bright: #06b6d4;
+      --orange: #f57c1f;
+      --text-dark: #0f2942;
+      --text-muted: #5b7083;
+      --bg-soft: #f8fbfe;
+      --border: #e2edf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      color: var(--text-dark);
+      background: #fff;
+      line-height: 1.55;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== 1. TOP UTILITY BAR ===== */
+    .topbar {
+      background: var(--navy-top);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 0;
+    }
+    .topbar-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===== 2. MAIN NAVBAR & MEGA MENU ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+    .nav-inner {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      position: relative;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #e0f2fe;
+    }
+    .brand-text strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 800;
+      color: #005b8f;
+      line-height: 1.1;
+      letter-spacing: -0.3px;
+    }
+    .brand-text span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      list-style: none;
+    }
+    .nav-links > li { position: relative; }
+    .nav-links > li > a,
+    .nav-dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      padding: 25px 0;
+      position: relative;
+      white-space: nowrap;
+      background: none;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color .2s;
+    }
+    .nav-links > li > a:hover,
+    .nav-links > li > a.active,
+    .nav-dropdown:hover .nav-dropdown-trigger,
+    .nav-dropdown.open .nav-dropdown-trigger {
+      color: #0284c7;
+    }
+    .nav-links > li > a.active::after,
+    .nav-dropdown:hover .nav-dropdown-trigger::after,
+    .nav-dropdown.open .nav-dropdown-trigger::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: #0284c7;
+      border-radius: 3px 3px 0 0;
+    }
+    .nav-chevron {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.2s ease;
+    }
+    .nav-dropdown:hover .nav-chevron,
+    .nav-dropdown.open .nav-chevron {
+      transform: rotate(180deg);
+    }
+
+    .mega-menu {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: 680px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(4, 26, 47, 0.22);
+      border: 1px solid #e2edf5;
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+      z-index: 300;
+    }
+    .nav-dropdown:hover .mega-menu,
+    .nav-dropdown.open .mega-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(4px);
+    }
+    .mega-left {
+      background: linear-gradient(160deg, #062a3d 0%, #031926 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 225px;
+    }
+    .mega-left h4 { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #ffffff; }
+    .mega-left p { font-size: 13px; color: #94a3b8; line-height: 1.55; }
+    .mega-right {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      align-content: center;
+    }
+    .mega-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .mega-item:hover { background: #f0f9ff; transform: translateX(2px); }
+    .mega-num { font-size: 13px; font-weight: 800; color: #06b6d4; flex-shrink: 0; }
+    .mega-label { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.3; }
+    .mega-item:hover .mega-label { color: #0369a1; }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .btn-outline-nav {
+      padding: 9px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1e293b;
+      background: #fff;
+      white-space: nowrap;
+      transition: all .2s;
+    }
+    .btn-outline-nav:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: #f0f9ff;
+    }
+    .btn-cta-orange {
+      padding: 10px 19px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #f97316, #fb923c);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(245, 124, 31, 0.28);
+      transition: filter .2s, transform .15s;
+    }
+    .btn-cta-orange:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    /* ===== 3. HERO BANNER CLB BƠI KÌNH NGƯ HUẾ ===== */
+    .kn-hero {
+      position: relative;
+      min-height: 540px;
+      display: flex;
+      align-items: center;
+      background-image:
+        linear-gradient(100deg, rgba(10, 37, 64, 0.86) 0%, rgba(15, 76, 129, 0.65) 52%, rgba(2, 132, 199, 0.22) 100%),
+        url('/images/tap-the-kinhngu.jpg');
+      background-size: cover;
+      background-position: center 35%;
+      color: #ffffff;
+      padding: 64px 24px 115px;
+      overflow: hidden;
+    }
+    .kn-hero-wave {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 76px;
+      display: block;
+      pointer-events: none;
+    }
+    .kn-hero-inner {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .kn-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      backdrop-filter: blur(6px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .kn-hero-title {
+      font-size: clamp(30px, 4.4vw, 48px);
+      font-weight: 900;
+      line-height: 1.16;
+      margin: 0 0 14px;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.35);
+    }
+    .kn-hero-title span { color: #38bdf8; }
+    .kn-hero-sub {
+      font-size: 16px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      max-width: 560px;
+      margin: 0 0 24px;
+    }
+    .kn-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+    .kn-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+      transition: 0.18s;
+    }
+    .kn-btn-primary:hover { background: #fbbf24; transform: translateY(-2px); }
+    .kn-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(6px);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      transition: 0.18s;
+    }
+    .kn-btn-outline:hover { background: rgba(255, 255, 255, 0.25); }
+    .kn-hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+    }
+    .kn-hero-stat strong { display: block; font-size: 22px; font-weight: 800; color: #7dd3fc; }
+    .kn-hero-stat span { font-size: 13px; color: #e2e8f0; }
+    .kn-hero-card {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 20px 22px;
+      color: #f8fafc;
+    }
+    .kn-hero-card h4 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .kn-hero-card ul {
+      list-style: none;
+      display: grid;
+      gap: 9px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ===== TIÊU ĐỀ SECTION CHUNG ===== */
+    .section { padding: 74px 0; background: #ffffff; }
+    .section-soft { background: var(--bg-soft); }
+    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 36px; }
+    .sec-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .sec-title {
+      font-size: clamp(27px, 3.5vw, 39px);
+      font-weight: 900;
+      color: var(--text-dark);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .sec-sub { font-size: 15px; color: var(--text-muted); }
+    .sec-bar {
+      width: 52px;
+      height: 4px;
+      border-radius: 999px;
+      background: #0284c7;
+      margin: 18px auto 0;
+    }
+
+    /* ===== 4. CHƯƠNG TRÌNH ĐÀO TẠO & BẢNG HỌC PHÍ ===== */
+    .program-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .program-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .program-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: var(--cyan);
+    }
+    .program-card.adv::before { background: var(--orange); }
+    .program-card h3 { font-size: 20px; font-weight: 800; color: var(--navy-hero); margin-bottom: 10px; }
+    .program-card p { color: var(--text-muted); font-size: 14.5px; margin-bottom: 16px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 18px;
+    }
+    .price-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .price-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+      box-shadow: 0 14px 30px rgba(12, 164, 199, 0.13);
+    }
+    .price-type { font-size: 12.5px; font-weight: 700; color: var(--cyan); text-transform: uppercase; margin-bottom: 6px; }
+    .price-name { font-size: 18px; font-weight: 800; color: var(--navy-hero); margin-bottom: 8px; }
+    .price-amount { font-size: 24px; font-weight: 900; color: var(--orange); margin-bottom: 6px; }
+    .price-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .price-btn {
+      display: block;
+      text-align: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 13.5px;
+      transition: all .2s;
+    }
+    .price-card:hover .price-btn { background: var(--cyan); color: #fff; }
+
+    /* ===== 5. LỊCH 9 SUẤT HỌC ===== */
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .sched-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
+    }
+    .sched-card h3 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-hero);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slot-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .slot-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .slot-list strong { color: var(--navy-hero); }
+    .slot-list span { color: var(--cyan); font-weight: 700; }
+
+    /* ===== 6. KHÔNG GIAN BỂ BƠI 4 SAO ===== */
+    .pool-section {
+      padding: 76px 20px;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+    .pool-container { max-width: 1200px; margin: 0 auto; }
+    .pool-heading { text-align: center; margin-bottom: 40px; }
+    .pool-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 12px;
+    }
+    .pool-heading h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .pool-heading h2 span {
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pool-heading p {
+      margin: 0 auto;
+      max-width: 680px;
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .pool-bento {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .pool-col-left, .pool-col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .pool-photo-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: zoom-in;
+      background: #0f172a;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.6s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+    .pool-photo-card.is-visible { opacity: 1; transform: translateY(0); }
+    .pool-photo-card:hover { box-shadow: 0 20px 40px rgba(2, 132, 199, 0.18); }
+    .pool-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pool-photo-card:hover img { transform: scale(1.06); }
+    .pool-photo-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 45%, rgba(11, 37, 69, 0.86) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px 20px;
+      color: #ffffff;
+    }
+    .pool-tag {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(11, 37, 69, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .pool-zoom-hint {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .pool-photo-card:hover .pool-zoom-hint { opacity: 1; transform: scale(1); }
+    .pool-photo-overlay h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 800; color: #ffffff; }
+    .pool-photo-overlay p { margin: 0; font-size: 13px; color: #e2e8f0; line-height: 1.45; }
+    .pool-main-photo { height: 325px; }
+    .pool-features {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      flex: 1;
+    }
+    .pool-feat-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+    }
+    .pool-feat-item:hover { border-color: #38bdf8; background: #f0f9ff; transform: translateY(-2px); }
+    .pool-feat-ico { font-size: 20px; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+    .pool-feat-item strong { display: block; font-size: 13.5px; color: #0f172a; margin-bottom: 2px; }
+    .pool-feat-item span { font-size: 12.5px; color: #475569; line-height: 1.4; }
+    .pool-portrait-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      flex: 1;
+    }
+    .pool-portrait-card { min-height: 365px; }
+    .pool-info-bar {
+      background: linear-gradient(135deg, #0b2545 0%, #0369a1 100%);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pool-info-text strong { display: block; font-size: 14px; color: #fde68a; margin-bottom: 3px; }
+    .pool-info-text span { font-size: 12.8px; color: #e0f2fe; }
+    .pool-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .pool-cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(234, 88, 12, 0.35); }
+
+    .pool-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .pool-lightbox.open { display: flex; animation: poolFadeIn 0.22s ease; }
+    @keyframes poolFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .pool-lightbox-inner {
+      position: relative;
+      max-width: 920px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pool-lightbox-inner img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      object-fit: contain;
+    }
+    .pool-lightbox-cap {
+      margin-top: 12px;
+      color: #f8fafc;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .pool-lightbox-close {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(15, 23, 42, 0.7);
+      color: #ffffff;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pool-lightbox-close:hover { background: #ef4444; border-color: #ef4444; }
+
+    /* ===== 7. ĐỘI NGŨ HUẤN LUYỆN VIÊN ===== */
+    .hlv-section {
+      position: relative;
+      padding: 76px 20px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 55%, #ffffff 100%);
+      overflow: hidden;
+    }
+    .hlv-bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.22), rgba(2, 132, 199, 0.04));
+      pointer-events: none;
+      animation: hlvFloatBubble 9s ease-in-out infinite;
+    }
+    .hlv-bubble.b1 { width: 220px; height: 220px; top: -60px; left: -50px; animation-delay: 0s; }
+    .hlv-bubble.b2 { width: 160px; height: 160px; bottom: 20px; right: -40px; animation-delay: 2.5s; }
+    .hlv-bubble.b3 { width: 90px; height: 90px; top: 38%; right: 12%; animation-delay: 4.5s; }
+    @keyframes hlvFloatBubble {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-22px) scale(1.06); }
+    }
+    .hlv-container { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; }
+    .hlv-heading { text-align: center; margin-bottom: 44px; }
+    .hlv-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 12px;
+    }
+    .hlv-heading h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .hlv-heading h2 span {
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hlv-heading p {
+      margin: 0 auto;
+      max-width: 680px;
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .hlv-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .hlv-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      opacity: 0;
+      transform: translateY(36px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.35s ease,
+                  border-color 0.35s ease,
+                  opacity 0.6s ease;
+    }
+    .hlv-card.is-visible { opacity: 1; transform: translateY(0); }
+    .hlv-card:hover {
+      transform: translateY(-10px);
+      border-color: #38bdf8;
+      box-shadow: 0 22px 44px rgba(2, 132, 199, 0.16);
+    }
+    .hlv-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #f59e0b);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+      z-index: 3;
+    }
+    .hlv-card:hover::before { transform: scaleX(1); }
+    .hlv-top {
+      position: relative;
+      background: linear-gradient(135deg, #0b2545 0%, #0369a1 100%);
+      padding: 24px 20px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      overflow: hidden;
+    }
+    .hlv-top::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -120%;
+      width: 70%; height: 100%;
+      background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      transition: left 0.7s ease;
+    }
+    .hlv-card:hover .hlv-top::after { left: 140%; }
+    .hlv-avatar-wrap {
+      width: 84px;
+      height: 98px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+      background: #e0f2fe;
+    }
+    .hlv-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      transition: transform 0.45s ease;
+    }
+    .hlv-card:hover .hlv-avatar-wrap img { transform: scale(1.08); }
+    .hlv-meta { min-width: 0; color: #fff; }
+    .hlv-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fde68a;
+      margin-bottom: 7px;
+      backdrop-filter: blur(4px);
+    }
+    .hlv-name { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; color: #ffffff; }
+    .hlv-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+    .hlv-subtitle {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0369a1;
+      background: #f0f9ff;
+      border-left: 3.5px solid #0284c7;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 0 0 16px;
+    }
+    .hlv-list {
+      list-style: none;
+      margin: 0 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+    .hlv-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13.8px;
+      line-height: 1.55;
+      color: #334155;
+    }
+    .hlv-list li .hlv-ico { flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+    .hlv-footer {
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hlv-exp-tag {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+    .hlv-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hlv-cta:hover { transform: translateX(3px); box-shadow: 0 6px 16px rgba(234, 88, 12, 0.32); }
+
+    /* ===== 8. TIÊU CHUẨN TUYỂN CHỌN HLV ===== */
+    .std-section { padding: 52px 20px 64px; background: #ffffff; }
+    .std-container, .rv-container, .faq-container { max-width: 1200px; margin: 0 auto; }
+    .sec-head-center { text-align: center; margin-bottom: 36px; }
+    .sec-pill-soft {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
+    }
+    .sec-head-center h2 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .sec-head-center h2 span {
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sec-head-center p {
+      margin: 0 auto;
+      max-width: 680px;
+      font-size: 14.8px;
+      color: #475569;
+      line-height: 1.6;
+    }
+    .std-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+    .std-card {
+      flex: 1 1 300px;
+      max-width: 370px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 24px 22px;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+    }
+    .std-card:hover {
+      transform: translateY(-6px);
+      background: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 16px 32px rgba(2, 132, 199, 0.12);
+    }
+    .std-ico {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: #e0f2fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 25px;
+    }
+    .std-card h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 800; color: #0f172a; }
+    .std-card p { margin: 0; font-size: 13.8px; color: #475569; line-height: 1.55; }
+
+    /* ===== 9. ƯU ĐÃI & ĐỊA ĐIỂM ===== */
+    .promo-banner {
+      background: linear-gradient(135deg, #041a2f 0%, #0a4766 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 38px 40px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .promo-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .promo-list li { font-size: 15px; color: #e2e8f0; display: flex; align-items: flex-start; gap: 10px; }
+    .contact-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .contact-box h4 { font-size: 17px; margin-bottom: 12px; color: #fff; }
+    .contact-box p { font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+
+    /* ===== 10. CẢM NHẬN TỪ HỌC VIÊN ===== */
+    .rv-section {
+      padding: 72px 20px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+    }
+    .rv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .rv-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 26px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .rv-card:hover {
+      transform: translateY(-6px);
+      border-color: #38bdf8;
+      box-shadow: 0 18px 36px rgba(2, 132, 199, 0.13);
+    }
+    .rv-quote { font-size: 46px; line-height: 1; font-family: Georgia, serif; color: #bae6fd; margin-bottom: 4px; user-select: none; }
+    .rv-text { margin: 0 0 16px; font-size: 14.3px; font-style: italic; color: #334155; line-height: 1.65; flex: 1; }
+    .rv-stars { color: #f59e0b; font-size: 16px; letter-spacing: 2px; margin-bottom: 14px; }
+    .rv-author { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+    .rv-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #0b2545);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rv-author strong { display: block; font-size: 14.5px; color: #0f172a; }
+    .rv-author span { font-size: 12.5px; color: #64748b; }
+
+    /* ===== 11. CÂU HỎI THƯỜNG GẶP (FAQ) ===== */
+    .faq-section { padding: 72px 20px; background: #ffffff; }
+    .faq-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 40px 36px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.35fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .faq-left h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 2.8vw, 32px);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .faq-left > p { margin: 0 0 24px; font-size: 14.5px; color: #475569; line-height: 1.6; }
+    .faq-cta-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+    }
+    .faq-cta-card h4 { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #0f172a; }
+    .faq-cta-card p { margin: 0 0 16px; font-size: 13.5px; color: #64748b; line-height: 1.5; }
+    .faq-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .faq-cta-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(234, 88, 12, 0.28); }
+    .faq-list { display: flex; flex-direction: column; gap: 12px; }
+    .faq-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .faq-item.open { border-color: #38bdf8; box-shadow: 0 10px 24px rgba(2, 132, 199, 0.08); }
+    .faq-q {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 17px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .faq-q:hover { color: #0284c7; }
+    .faq-chevron {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f0f9ff;
+      color: #0284c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      transition: transform 0.3s ease, background 0.25s ease;
+    }
+    .faq-item.open .faq-chevron { transform: rotate(180deg); background: #0284c7; color: #ffffff; }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+    .faq-a-inner {
+      padding: 12px 20px 18px;
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.65;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* ===== FOOTER ===== */
+    footer { background: var(--navy-top); color: #94a3b8; padding: 32px 0; font-size: 13.5px; }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1040px) {
+      .nav-links { display: none; }
+      .program-grid, .schedule-grid, .promo-banner { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 992px) {
+      .hlv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pool-bento { grid-template-columns: 1fr; }
+      .pool-portrait-card { min-height: 300px; }
+      .rv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .faq-wrap { grid-template-columns: 1fr; padding: 28px 20px; }
+    }
+    @media (max-width: 900px) {
+      .kn-hero { min-height: auto; padding: 44px 18px 90px; }
+      .kn-hero-inner { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .hlv-grid, .rv-grid { grid-template-columns: 1fr; }
+      .promo-banner { padding: 26px 20px; }
+    }
+    @media (max-width: 600px) {
+      .pool-main-photo { height: 240px; }
+      .pool-features, .pool-portrait-pair { grid-template-columns: 1fr; }
+      .pool-portrait-card { height: 320px; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP BAR -->
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-left">
+        <span>🌊 Bể bơi Khách sạn Park View — 09 Ngô Quyền &amp; 02 Trần Cao Vạn, TP. Huế</span>
+      </div>
+      <div class="topbar-right">
+        <span>📞 Hotline đăng ký: <strong>0911.345.369 – 0935.152.267</strong> (Mr. Thuận)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. NAVBAR CÓ MEGA-MENU DẪN SANG TRANG KỸ THUẬT BƠI -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="logo.jpg" alt="Logo Kình Ngư Huế" onerror="this.style.display='none'" />
+        <div class="brand-text">
+          <strong>Kình Ngư Huế</strong>
+          <span>Bể bơi KS Park View</span>
+        </div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">Trang chủ</a></li>
+
+        <li class="nav-dropdown" id="techDropdown">
+          <button type="button" class="nav-dropdown-trigger" onclick="toggleTechDropdown(event)">
+            Kỹ thuật bơi
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="mega-menu">
+            <div class="mega-left">
+              <h4>Kỹ thuật bơi</h4>
+              <p>Khám phá thư viện video và mô hình động học từ nền tảng đến nâng cao.</p>
+            </div>
+            <div class="mega-right">
+              <a class="mega-item" href="kythuat.html?style=all">
+                <span class="mega-num">01</span>
+                <span class="mega-label">Tất cả kỹ thuật</span>
+              </a>
+              <a class="mega-item" href="kythuat.html?style=ech">
+                <span class="mega-num">02</span>
+                <span class="mega-label">Kỹ thuật bơi ếch</span>
+              </a>
+              <a class="mega-item" href="kythuat.html?style=sai">
+                <span class="mega-num">03</span>
+                <span class="mega-label">Kỹ thuật bơi sải</span>
+              </a>
+              <a class="mega-item" href="kythuat.html?style=ngua">
+                <span class="mega-num">04</span>
+                <span class="mega-label">Kỹ thuật bơi ngửa</span>
+              </a>
+              <a class="mega-item" href="kythuat.html?style=buom">
+                <span class="mega-num">05</span>
+                <span class="mega-label">Kỹ thuật bơi bướm</span>
+              </a>
+              <a class="mega-item" href="kythuat.html?style=dungnuoc">
+                <span class="mega-num">06</span>
+                <span class="mega-label">Kỹ năng đứng nước</span>
+              </a>
+            </div>
+          </div>
+        </li>
+
+        <li><a href="#khoahoc">Khóa học &amp; Học phí</a></li>
+        <li><a href="#lichhoc">Lịch 9 suất</a></li>
+        <li><a href="#uudai">Ưu đãi &amp; Địa điểm</a></li>
+      </ul>
+
+      <div class="nav-actions" id="navActions">
+        <a href="login.html" class="btn-outline-nav">Đăng nhập</a>
+        <a href="hocvien.html" class="btn-cta-orange">Đăng ký học ngay ›</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. HERO BANNER -->
+  <section class="kn-hero">
+    <div class="kn-hero-inner">
+      <div>
+        <div class="kn-hero-badge">🏊 Khai giảng liên tục • Bể bơi KS Park View Huế</div>
+        <h1 class="kn-hero-title">
+          Trung Tâm Dạy Bơi<br />
+          <span>Kình Ngư Huế — 100% Biết Bơi</span>
+        </h1>
+        <p class="kn-hero-sub">
+          Đào tạo bơi lội bài bản từ cơ bản đến nâng cao tại <strong>Bể bơi 4 sao Khách sạn Park View</strong>. Khóa học 12 – 15 buổi chuẩn kỹ thuật, HLV xuống nước kèm sát, đã bao gồm vé vào bể và cấp Giấy chứng nhận cuối khóa.
+        </p>
+
+        <div class="kn-hero-actions">
+          <a href="hocvien.html" class="kn-btn-primary">🎓 Chọn Khóa &amp; Đăng Ký Ngay ›</a>
+          <a href="kythuat.html" class="kn-btn-outline">📘 Xem Cẩm Nang Kỹ Thuật</a>
+        </div>
+
+        <div class="kn-hero-stats">
+          <div class="kn-hero-stat">
+            <strong>100% biết bơi</strong>
+            <span>Cam kết đầu ra chuẩn kỹ thuật</span>
+          </div>
+          <div class="kn-hero-stat">
+            <strong>Bao gồm vé bể</strong>
+            <span>Cấp Giấy chứng nhận cuối khóa</span>
+          </div>
+          <div class="kn-hero-stat">
+            <strong>0911.345.369</strong>
+            <span>Hotline / Zalo tư vấn</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="kn-hero-card">
+        <h4>✨ CLB Bơi Kình Ngư Huế</h4>
+        <ul>
+          <li>✅ Bể bơi chuẩn 4 sao tại KS Park View — 09 Ngô Quyền &amp; 02 Trần Cao Vân, TP. Huế.</li>
+          <li>✅ Đội ngũ HLV xuống nước kèm sát từng động tác (Trẻ em, Người lớn, Kèm 1:1 / 1:2 / 1:3).</li>
+          <li>✅ Ưu đãi nhóm Trẻ em: từ 2 bé tặng kính/mũ bơi, từ 3 bé giảm 100.000₫/bé.</li>
+          <li>📞 Tư vấn nhanh: <strong>0911.345.369</strong> — <strong>0935.152.267</strong> (Mr. Thuận)</li>
+        </ul>
+      </div>
+    </div>
+
+    <svg class="kn-hero-wave" viewBox="0 0 1440 90" preserveAspectRatio="none">
+      <path fill="#ffffff" d="M0,45 C320,95 680,10 1060,55 C1240,76 1360,58 1440,42 L1440,90 L0,90 Z"></path>
+    </svg>
+  </section>
+
+  <!-- 4. CHƯƠNG TRÌNH ĐÀO TẠO & BẢNG HỌC PHÍ -->
+  <section class="section" id="khoahoc">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-badge">Chương trình đào tạo</span>
+        <h2 class="sec-title">2 Cấp Độ Chuẩn &amp; 5 Hình Thức Lớp Học</h2>
+        <p class="sec-sub">Mỗi loại lớp đều có đủ Khóa 1 (Cơ bản) và Khóa 2 (Nâng cao). Học phí trọn gói đã bao gồm tiền vé vào bể.</p>
+        <div class="sec-bar"></div>
+      </div>
+
+      <div class="program-grid">
+        <div class="program-card">
+          <h3>Khóa 1 — Cơ bản (Cho người mới bắt đầu)</h3>
+          <p>Làm quen nước, thở nước an toàn và nắm vững kỹ thuật nền tảng. Cam kết 100% học viên biết bơi và đứng nước tự tin.</p>
+          <div class="pill-row">
+            <span class="pill">🐸 Bơi Ếch cơ bản</span>
+            <span class="pill">🛟 Đứng nước an toàn</span>
+            <span class="pill">⏱️ 12 – 15 buổi</span>
+          </div>
+        </div>
+
+        <div class="program-card adv">
+          <h3>Khóa 2 — Nâng cao (Hoàn thiện kỹ thuật)</h3>
+          <p>Dành cho học viên đã biết bơi, muốn chỉnh dáng chuẩn, tăng tốc độ, sức bền hoặc chinh phục thêm các kiểu bơi mới.</p>
+          <div class="pill-row">
+            <span class="pill">🐸 Nâng cao Ếch</span>
+            <span class="pill">🏊 Trườn sấp (Sải)</span>
+            <span class="pill">🌊 Bơi Ngửa</span>
+            <span class="pill">🦋 Bơi Bướm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pricing-grid" id="homePricingGrid">
+        <div class="price-card">
+          <div>
+            <div class="price-type">Từ 06 tuổi trở lên</div>
+            <div class="price-name">Lớp Trẻ em</div>
+            <div class="price-amount">1.600.000 đ</div>
+            <div class="price-meta">Sĩ số 5 – 6 học viên/lớp<br>Khóa Cơ bản &amp; Nâng cao</div>
+          </div>
+          <a href="hocvien.html" class="price-btn">Xem lớp &amp; Đăng ký ›</a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="price-type">Học viên lớn tuổi</div>
+            <div class="price-name">Lớp Người lớn</div>
+            <div class="price-amount">1.600.000 đ</div>
+            <div class="price-meta">Sĩ số 5 – 7 học viên/lớp<br>Khóa Cơ bản &amp; Nâng cao</div>
+          </div>
+          <a href="hocvien.html" class="price-btn">Xem lớp &amp; Đăng ký ›</a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="price-type">Kèm riêng 1 thầy 1 trò</div>
+            <div class="price-name">Lớp Kèm 1:1</div>
+            <div class="price-amount">5.000.000 đ</div>
+            <div class="price-meta">1 học viên/lớp • Lịch linh hoạt<br>Khóa Cơ bản &amp; Nâng cao</div>
+          </div>
+          <a href="hocvien.html" class="price-btn">Xem lớp &amp; Đăng ký ›</a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="price-type">Kèm nhóm nhỏ</div>
+            <div class="price-name">Lớp Kèm 1:2</div>
+            <div class="price-amount">3.000.000 đ</div>
+            <div class="price-meta">2 học viên/lớp • 3tr/1 HV<br>Khóa Cơ bản &amp; Nâng cao</div>
+          </div>
+          <a href="hocvien.html" class="price-btn">Xem lớp &amp; Đăng ký ›</a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="price-type">Kèm nhóm 3 người</div>
+            <div class="price-name">Lớp Kèm 1:3</div>
+            <div class="price-amount">2.500.000 đ</div>
+            <div class="price-meta">3 học viên/lớp • 2.5tr/1 HV<br>Khóa Cơ bản &amp; Nâng cao</div>
+          </div>
+          <a href="hocvien.html" class="price-btn">Xem lớp &amp; Đăng ký ›</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. LỊCH 9 SUẤT HỌC TRONG NGÀY -->
+  <section class="section section-soft" id="lichhoc">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-badge">Thời gian linh hoạt</span>
+        <h2 class="sec-title">9 Suất Học Mỗi Ngày (Sáng – Chiều – Tối)</h2>
+        <p class="sec-sub">Khai giảng lớp liên tục, dễ dàng sắp xếp khung giờ học và hỗ trợ điều phối học bù khi bận.</p>
+        <div class="sec-bar"></div>
+      </div>
+
+      <div class="schedule-grid">
+        <div class="sched-card">
+          <h3>☀️ Buổi Sáng (4 suất)</h3>
+          <ul class="slot-list">
+            <li><strong>Suất 1</strong><span>05:30 – 06:30</span></li>
+            <li><strong>Suất 2</strong><span>06:30 – 07:30</span></li>
+            <li><strong>Suất 3</strong><span>07:30 – 08:30</span></li>
+            <li><strong>Suất 4</strong><span>08:30 – 09:30</span></li>
+          </ul>
+        </div>
+
+        <div class="sched-card">
+          <h3>🌤️ Buổi Chiều (3 suất)</h3>
+          <ul class="slot-list">
+            <li><strong>Suất 5</strong><span>15:30 – 16:30</span></li>
+            <li><strong>Suất 6</strong><span>16:30 – 17:30</span></li>
+            <li><strong>Suất 7</strong><span>17:30 – 18:30</span></li>
+          </ul>
+        </div>
+
+        <div class="sched-card">
+          <h3>🌙 Buổi Tối (2 suất)</h3>
+          <ul class="slot-list">
+            <li><strong>Suất 8</strong><span>18:30 – 19:30</span></li>
+            <li><strong>Suất 9</strong><span>19:30 – 20:30</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. KHÔNG GIAN BỂ BƠI 4 SAO KS PARK VIEW -->
+  <section id="khonggian-beboi" class="pool-section">
+    <div class="pool-container">
+      <div class="pool-heading">
+        <span class="pool-pill">🏨 TIỆN ÍCH CHUẨN KHÁCH SẠN 4 SAO</span>
+        <h2>Không Gian <span>Bể Bơi KS Park View</span> Huế</h2>
+        <p>Học bơi trong không gian xanh mát, nước lọc tuần hoàn an toàn cho da và mắt trẻ nhỏ, tích hợp khu vực ghế nghỉ thư giãn cho phụ huynh chờ đón.</p>
+      </div>
+
+      <div class="pool-bento">
+        <div class="pool-col-left">
+          <div class="pool-photo-card pool-main-photo" data-delay="0"
+               onclick="openPoolLightbox(this)"
+               data-caption="Toàn cảnh bể bơi KS Park View — Khu bơi chính rộng rãi & bể tròn nông riêng cho trẻ nhỏ làm quen nước">
+            <img src="images/beboi-toancanh.jpg" alt="Toàn cảnh bể bơi Khách sạn Park View Huế từ trên cao"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='images/beboi-toancanh.png';}" />
+            <span class="pool-tag">★ Toàn cảnh từ trên cao</span>
+            <span class="pool-zoom-hint">🔍</span>
+            <div class="pool-photo-overlay">
+              <h3>Bể bơi ngoài trời xanh mát chuẩn 4 sao</h3>
+              <p>Phân tách rõ khu bơi chính và bể tròn cạn an toàn cho các bé mới tập làm quen nước.</p>
+            </div>
+          </div>
+
+          <div class="pool-features">
+            <div class="pool-feat-item">
+              <span class="pool-feat-ico">💧</span>
+              <div>
+                <strong>Nước lọc tuần hoàn sạch trong</strong>
+                <span>Xử lý chuẩn khách sạn, không gây cay mắt hay khô da bé.</span>
+              </div>
+            </div>
+            <div class="pool-feat-item">
+              <span class="pool-feat-ico">🛟</span>
+              <div>
+                <strong>Bể cạn riêng &amp; phao cứu hộ</strong>
+                <span>Bố trí đầy đủ phao cứu sinh quanh thành bể, giám sát 100%.</span>
+              </div>
+            </div>
+            <div class="pool-feat-item">
+              <span class="pool-feat-ico">⛱️</span>
+              <div>
+                <strong>Ghế nghỉ &amp; dù che phụ huynh</strong>
+                <span>Không gian ngồi chờ thoáng mát, quan sát trọn quá trình con học.</span>
+              </div>
+            </div>
+            <div class="pool-feat-item">
+              <span class="pool-feat-ico">🎟️</span>
+              <div>
+                <strong>Học phí đã bao gồm vé bể</strong>
+                <span>Không phát sinh phụ phí vào cổng trong suốt khóa học 12–15 buổi.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pool-col-right">
+          <div class="pool-portrait-pair">
+            <div class="pool-photo-card pool-portrait-card" data-delay="140"
+                 onclick="openPoolLightbox(this)"
+                 data-caption="Khuôn viên bể bơi trong lòng Khách sạn Park View Huế với hệ thống dù che & phao cứu hộ quanh bể">
+              <img src="images/beboi-khachsan.png" alt="Khuôn viên bể bơi Khách sạn Park View Huế"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='images/beboi-khachsan.jpg';}" />
+              <span class="pool-tag">Khuôn viên KS</span>
+              <span class="pool-zoom-hint">🔍</span>
+              <div class="pool-photo-overlay">
+                <h3>An toàn &amp; Chuyên nghiệp</h3>
+                <p>Trang bị phao cứu hộ, khu bàn ghế có dù che quanh thành bể.</p>
+              </div>
+            </div>
+
+            <div class="pool-photo-card pool-portrait-card" data-delay="260"
+                 onclick="openPoolLightbox(this)"
+                 data-caption="Khu ghế nằm thư giãn bên hồ bơi — Nơi phụ huynh nghỉ ngơi, thưởng thức đồ uống trong lúc chờ bé học">
+              <img src="images/beboi-ghenghi.jpg" alt="Khu ghế nằm thư giãn bên bể bơi KS Park View"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='images/beboi-ghenghi.png';}" />
+              <span class="pool-tag">Khu phụ huynh</span>
+              <span class="pool-zoom-hint">🔍</span>
+              <div class="pool-photo-overlay">
+                <h3>Góc chờ thư giãn</h3>
+                <p>Ghế nằm nghỉ nắng đẹp, thoáng mát ngay sát mặt hồ.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pool-info-bar">
+            <div class="pool-info-text">
+              <strong>📍 KS Park View — 09 Ngô Quyền &amp; 02 Trần Cao Vân, TP. Huế</strong>
+              <span>Hotline / Zalo: 0911.345.369 – 0935.152.267 (Mr. Thuận)</span>
+            </div>
+            <a href="hocvien.html" class="pool-cta-btn">Đăng ký ngay ›</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIGHTBOX PHÓNG TO ẢNH BỂ BƠI -->
+  <div id="poolLightbox" class="pool-lightbox" onclick="if(event.target === this) closePoolLightbox()">
+    <button type="button" class="pool-lightbox-close" onclick="closePoolLightbox()" aria-label="Đóng">×</button>
+    <div class="pool-lightbox-inner">
+      <img id="poolLightboxImg" src="" alt="Ảnh bể bơi phóng to" />
+      <div id="poolLightboxCap" class="pool-lightbox-cap"></div>
+    </div>
+  </div>
+
+  <!-- 7. ĐỘI NGŨ HUẤN LUYỆN VIÊN -->
+  <section id="doingu-hlv" class="hlv-section">
+    <div class="hlv-bubble b1"></div>
+    <div class="hlv-bubble b2"></div>
+    <div class="hlv-bubble b3"></div>
+
+    <div class="hlv-container">
+      <div class="hlv-heading">
+        <span class="hlv-pill">🏊 ĐỘI NGŨ CHUYÊN MÔN TẠI KS PARK VIEW HUẾ</span>
+        <h2>Đội Ngũ <span>Huấn Luyện Viên</span> Giàu Kinh Nghiệm</h2>
+        <p>100% huấn luyện viên trực tiếp xuống nước kèm sát từng động tác, nắm vững tâm lý học viên và cam kết đầu ra chuẩn kỹ thuật.</p>
+      </div>
+
+      <div class="hlv-grid">
+        <article class="hlv-card" data-delay="0">
+          <div class="hlv-top">
+            <div class="hlv-avatar-wrap">
+              <img src="images/gv01.png" alt="HLV Trần Anh Tuấn"
+                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv01.jpg';}" />
+            </div>
+            <div class="hlv-meta">
+              <span class="hlv-badge">HLV TRẺ EM • ★ 4.9/5</span>
+              <h3 class="hlv-name">Trần Anh Tuấn</h3>
+            </div>
+          </div>
+          <div class="hlv-body">
+            <p class="hlv-subtitle">Chuyên Bơi cơ bản &amp; Xử lý tâm lý sợ nước</p>
+            <ul class="hlv-list">
+              <li><span class="hlv-ico">🎓</span><span>Cử nhân Giáo dục Thể chất – Đại học Huế; Chứng chỉ HLV Bơi lội &amp; Cứu hộ đuối nước Quốc gia.</span></li>
+              <li><span class="hlv-ico">⏱️</span><span>Hơn 7 năm kinh nghiệm giảng dạy bơi lội cho trẻ em từ 6–14 tuổi.</span></li>
+              <li><span class="hlv-ico">🏆</span><span>Đào tạo thành công hơn 500 học viên nhí biết bơi chuẩn kỹ thuật và đứng nước an toàn.</span></li>
+              <li><span class="hlv-ico">💙</span><span>Phong cách gần gũi, kiên nhẫn — chuyên kèm các bé nhát nước, sợ úp mặt xuống bể.</span></li>
+            </ul>
+            <div class="hlv-footer">
+              <span class="hlv-exp-tag">7+ năm KN • 500+ bé</span>
+              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="hlv-card" data-delay="150">
+          <div class="hlv-top">
+            <div class="hlv-avatar-wrap">
+              <img src="images/gv02.png" alt="HLV Lê Thùy Linh"
+                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv02.jpg';}" />
+            </div>
+            <div class="hlv-meta">
+              <span class="hlv-badge">HLV NÂNG CAO • ★ 4.8/5</span>
+              <h3 class="hlv-name">Lê Thùy Linh</h3>
+            </div>
+          </div>
+          <div class="hlv-body">
+            <p class="hlv-subtitle">Chuyên Bơi Người lớn &amp; 4 kiểu bơi nâng cao</p>
+            <ul class="hlv-list">
+              <li><span class="hlv-ico">🥈</span><span>Cựu VĐV Đội tuyển Bơi tỉnh Thừa Thiên Huế; Huy chương Bạc giải Bơi vô địch trẻ toàn quốc.</span></li>
+              <li><span class="hlv-ico">🏊</span><span>6 năm kinh nghiệm huấn luyện bơi Ếch, Sải, Ngửa, Bướm và chỉnh sửa kỹ thuật chuyên sâu.</span></li>
+              <li><span class="hlv-ico">✅</span><span>Tỷ lệ 98% học viên hoàn thành chuẩn kỹ thuật và tốt nghiệp trong 12–15 buổi.</span></li>
+              <li><span class="hlv-ico">📘</span><span>Giáo trình riêng cho người lớn bận rộn, người chưa từng xuống nước sâu.</span></li>
+            </ul>
+            <div class="hlv-footer">
+              <span class="hlv-exp-tag">6+ năm KN • 98% đạt</span>
+              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="hlv-card" data-delay="300">
+          <div class="hlv-top">
+            <div class="hlv-avatar-wrap">
+              <img src="images/gv03.png" alt="HLV Phạm Hải Nam"
+                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv03.jpg';}" />
+            </div>
+            <div class="hlv-meta">
+              <span class="hlv-badge">HLV KÈM 1:1 • ★ 5.0/5</span>
+              <h3 class="hlv-name">Phạm Hải Nam</h3>
+            </div>
+          </div>
+          <div class="hlv-body">
+            <p class="hlv-subtitle">Huấn luyện cá nhân hóa &amp; Cấp tốc</p>
+            <ul class="hlv-list">
+              <li><span class="hlv-ico">🎓</span><span>Tốt nghiệp ĐH Thể dục Thể thao Đà Nẵng (chuyên ngành Bơi lội); Trọng tài bơi lội cấp tỉnh.</span></li>
+              <li><span class="hlv-ico">🎯</span><span>Hơn 8 năm kinh nghiệm kèm riêng 1:1, 1:2 theo lộ trình cá nhân hóa từng học viên.</span></li>
+              <li><span class="hlv-ico">⚡</span><span>Chuyên dạy bơi cấp tốc cho người đi công tác, du lịch hoặc ôn thi thể chất trường học.</span></li>
+              <li><span class="hlv-ico">💪</span><span>Cam kết theo sát 100% dưới nước, tối ưu nhịp thở và sức bền chỉ sau 10–12 buổi.</span></li>
+            </ul>
+            <div class="hlv-footer">
+              <span class="hlv-exp-tag">8+ năm KN • Kèm 1:1</span>
+              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. TIÊU CHUẨN TUYỂN CHỌN HLV -->
+  <section id="tieuchuan-hlv" class="std-section">
+    <div class="std-container">
+      <div class="sec-head-center">
+        <span class="sec-pill-soft">🏅 QUY CHUẨN CHẤT LƯỢNG ĐỘI NGŨ</span>
+        <h2>Tiêu Chuẩn Tuyển Chọn HLV Tại <span>Kình Ngư Huế</span></h2>
+        <p>100% huấn luyện viên trước khi đứng lớp tại bể bơi KS Park View đều vượt qua 5 tiêu chuẩn khắt khe về chuyên môn, an toàn cứu hộ và tâm lý sư phạm.</p>
+      </div>
+
+      <div class="std-grid">
+        <div class="std-card">
+          <div class="std-ico">🎓</div>
+          <h3>Trình độ chuyên môn</h3>
+          <p>Tốt nghiệp Đại học Sư phạm Huế (GDTC) hoặc ĐH TDTT Đà Nẵng, sở hữu chứng chỉ HLV Bơi lội hợp lệ.</p>
+        </div>
+        <div class="std-card">
+          <div class="std-ico">🏥</div>
+          <h3>Chứng chỉ Cứu hộ &amp; Sơ cấp cứu</h3>
+          <p>Bắt buộc có chứng chỉ Cứu hộ đuối nước &amp; Sơ cấp cứu (First Aid), xử lý nhanh mọi tình huống dưới nước.</p>
+        </div>
+        <div class="std-card">
+          <div class="std-ico">🧠</div>
+          <h3>Kỹ năng tâm lý sư phạm</h3>
+          <p>Thấu hiểu tâm lý từng lứa tuổi, có phương pháp tiếp cận nhẹ nhàng giúp trẻ nhát nước và người lớn sợ nước vượt qua rào cản.</p>
+        </div>
+        <div class="std-card">
+          <div class="std-ico">🏊</div>
+          <h3>Kỹ năng bơi thực tế</h3>
+          <p>Thành thạo chuẩn kỹ thuật cả 4 kiểu bơi (Ếch, Sải, Ngửa, Bướm), đứng nước sâu và bơi cứu hộ thực chiến.</p>
+        </div>
+        <div class="std-card">
+          <div class="std-ico">❤️</div>
+          <h3>Phẩm chất đạo đức</h3>
+          <p>Tận tâm, kiên nhẫn, xuống nước kèm sát 100% buổi học, đặt sự an toàn và tiến bộ của học viên lên hàng đầu.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8.5. BANNER DẪN SANG TRANG CẨM NANG KỸ THUẬT BƠI -->
+  <section style="padding:12px 20px 56px; background:#ffffff;">
+    <div class="container">
+      <div style="background:linear-gradient(135deg,#041a2f 0%,#0369a1 100%); border-radius:22px; padding:32px 36px; color:#fff; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; box-shadow:0 16px 36px rgba(4,26,47,.16);">
+        <div style="max-width:680px;">
+          <span style="display:inline-block; padding:5px 12px; border-radius:999px; background:rgba(56,189,248,.2); color:#7dd3fc; font-size:12px; font-weight:800; margin-bottom:10px;">
+            🧬 HỌC LIỆU ĐỘC QUYỀN • MIỄN PHÍ
+          </span>
+          <h2 style="margin:0 0 8px; font-size:clamp(22px,2.5vw,28px); font-weight:800; color:#fff;">
+            Khám Phá Cẩm Nang Kỹ Thuật &amp; Phân Tích Động Học Bơi Lội
+          </h2>
+          <p style="margin:0; color:#e0f2fe; font-size:14.5px; line-height:1.6;">
+            Xem thư viện video chuẩn thực tế, tương tác mô hình 4 trụ cột động học (Đầu – Tay – Thân – Chân) và hướng dẫn chi tiết 5 kỹ thuật bơi sinh tồn cốt lõi.
+          </p>
+        </div>
+        <a href="kythuat.html" style="display:inline-flex; align-items:center; gap:8px; padding:14px 24px; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff; font-size:15px; font-weight:800; white-space:nowrap; box-shadow:0 10px 22px rgba(234,88,12,.32);">
+          🏊 Mở Cẩm Nang Kỹ Thuật ›
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. ƯU ĐÃI & ĐỊA ĐIỂM -->
+  <section class="section section-soft" id="uudai">
+    <div class="container">
+      <div class="promo-banner">
+        <div>
+          <span class="sec-badge" style="background:rgba(245,124,31,.2); color:#fdba74;">Ưu đãi &amp; Cam kết</span>
+          <h2 style="font-size:28px; font-weight:800; margin-top:4px; color:#fff;">Ưu Đãi Đăng Ký Nhóm &amp; Quyền Lợi Học Viên</h2>
+          <ul class="promo-list">
+            <li>🎁 <span>Đăng ký nhóm từ <strong>02 học viên</strong> trở lên được <strong>tặng kính hoặc mũ bơi</strong> (áp dụng cho trẻ em).</span></li>
+            <li>💰 <span>Đăng ký nhóm từ <strong>03 học viên</strong> trở lên được <strong>giảm 100.000đ / học viên</strong> (áp dụng cho trẻ em).</span></li>
+            <li>🎟️ <span>Mức học phí đã bao gồm toàn bộ tiền vé vào bể bơi Khách sạn Park View.</span></li>
+            <li>🏅 <span>Hoàn thành khóa học được cấp <strong>Giấy Chứng nhận</strong>; chưa đạt chuẩn được học bổ sung miễn phí.</span></li>
+          </ul>
+        </div>
+
+        <div class="contact-box">
+          <h4>📍 Địa điểm học &amp; Liên hệ</h4>
+          <p><strong>Bể bơi Khách sạn Park View Huế</strong></p>
+          <p>• Cổng trước: 09 Ngô Quyền, TP. Huế</p>
+          <p>• Cổng sau: 02 Trần Cao Vân (gần Cổng số 3 BV TW Huế)</p>
+          <p style="margin-top:12px;">📞 <strong>0911.345.369 – 0935.152.267</strong> (Mr. Thuận)</p>
+          <p>📘 Fanpage: Trung tâm Dạy bơi Kình Ngư Huế</p>
+          <div style="margin-top:18px;">
+            <a href="hocvien.html" class="btn-cta-orange" style="width:100%; justify-content:center;">Vào trang đăng ký khóa học ›</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. CẢM NHẬN TỪ HỌC VIÊN -->
+  <section id="danhgia-hocvien" class="rv-section">
+    <div class="rv-container">
+      <div class="sec-head-center">
+        <span class="sec-pill-soft">💬 ĐÁNH GIÁ THỰC TẾ</span>
+        <h2>Cảm Nhận Từ <span>Học Viên &amp; Phụ Huynh</span></h2>
+        <p>Hơn 1.000+ học viên tại Huế đã tự tin làm chủ làn nước sau 12–15 buổi học tại Bể bơi Khách sạn Park View.</p>
+      </div>
+      <div class="rv-grid" id="rvGrid"></div>
+    </div>
+  </section>
+
+  <!-- 11. CÂU HỎI THƯỜNG GẶP (FAQ) -->
+  <section id="faq" class="faq-section">
+    <div class="faq-container">
+      <div class="faq-wrap">
+        <div class="faq-left">
+          <span class="sec-pill-soft">❓ FAQ</span>
+          <h2>Câu Hỏi Thường Gặp Về Kình Ngư Huế</h2>
+          <p>Giải đáp nhanh các thắc mắc phổ biến nhất của phụ huynh và học viên trước khi đăng ký. Nếu cần hỏi riêng theo lịch của bạn, liên hệ trực tiếp ban quản lý nhé.</p>
+
+          <div class="faq-cta-card">
+            <h4>Bạn cần tư vấn trực tiếp?</h4>
+            <p>Liên hệ <strong>Mr. Thuận (0911.345.369 – 0935.152.267)</strong> để được chọn ca học phù hợp trong 9 suất/ngày.</p>
+            <a href="hocvien.html" class="faq-cta-btn">🏊 Đăng ký khóa học ngay ›</a>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item open">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Học phí đã bao gồm vé vào bể bơi KS Park View chưa?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a" style="max-height:220px;">
+              <div class="faq-a-inner">
+                <strong>Đã bao gồm 100% vé vào bể</strong> trong suốt lộ trình khóa học (12–15 buổi). Học viên và phụ huynh không phải đóng thêm bất kỳ phụ phí vào cổng nào tại Khách sạn Park View.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Sau 15 buổi mà vẫn chưa biết bơi thì sao?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Trung tâm <strong>cam kết 100% đầu ra chuẩn kỹ thuật</strong>. Nếu hết 15 buổi chính khóa mà học viên chưa bơi đúng kỹ thuật hoặc chưa đứng nước vững, trung tâm sẽ sắp xếp <strong>học bổ sung hoàn toàn miễn phí</strong> cho đến khi đạt chuẩn.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Nếu bận việc hoặc trời mưa có được bảo lưu, học bù không?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                <strong>Có.</strong> Với lịch 9 suất linh hoạt từ sáng đến tối mỗi ngày, khi bạn báo nghỉ trước hoặc gặp thời tiết xấu, hệ thống sẽ điều phối sắp xếp buổi <strong>học bù sang ca phù hợp</strong> mà không bị trừ mất buổi học.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Bé rất nhát nước hoặc người lớn chưa từng xuống bể có học được không?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Hoàn toàn được. 100% HLV đều <strong>xuống nước kèm sát từng động tác</strong>, bắt đầu từ bài tập thở – nổi nước tại khu bể cạn an toàn trước khi sang bể chính nên hầu hết học viên hết sợ nước chỉ sau 2–3 buổi đầu.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Học xong có được cấp Giấy chứng nhận hoàn thành khóa học không?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                <strong>Có.</strong> Sau khi vượt qua bài kiểm tra đánh giá cuối khóa của HLV, học viên sẽ được cấp <strong>Giấy Chứng nhận biết bơi</strong> của Trung tâm Dạy bơi Kình Ngư Huế.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" onclick="toggleFaq(this)">
+              <span>Đăng ký nhóm bạn hoặc anh chị em có ưu đãi gì không?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Với các khóa Trẻ em: đăng ký nhóm <strong>từ 2 bé</strong> được tặng ngay <strong>kính hoặc mũ bơi</strong>; nhóm <strong>từ 3 bé trở lên</strong> được <strong>giảm trực tiếp 100.000đ/bé</strong> khi đăng ký trên hệ thống.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. FOOTER -->
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 <strong>Trung tâm Dạy bơi Kình Ngư Huế</strong> — Bể bơi Khách sạn Park View.</div>
+      <div>
+        <a href="kythuat.html" style="color:#cbd5e1; margin-right:16px;">Cẩm nang Kỹ thuật</a>
+        <a href="hocvien.html" style="color:#cbd5e1; margin-right:16px;">Khóa học</a>
+        <a href="login.html" style="color:#cbd5e1;">Cổng Quản lý / Đăng nhập</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function toggleTechDropdown(e) {
+      e.stopPropagation();
+      document.getElementById('techDropdown')?.classList.toggle('open');
+    }
+    document.addEventListener('click', function (e) {
+      const dd = document.getElementById('techDropdown');
+      if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+    });
+
+    function resolveRoleTarget(roleRaw) {
+      const r = String(roleRaw || '').trim().toLowerCase();
+      if (r === 'quanly' || r === 'admin' || r === 'quản lý') {
+        return { page: 'quanly.html', label: 'Trang Quản lý' };
+      }
+      if (r === 'giaovien' || r === 'hlv' || r === 'huanluyenvien' || r === 'huấn luyện viên') {
+        return { page: 'giaovien.html', label: 'Trang Huấn luyện viên' };
+      }
+      return { page: 'hocvien.html', label: 'Trang Học viên' };
+    }
+
+    function getLoggedUser() {
+      try {
+        const raw = localStorage.getItem('user') || localStorage.getItem('currentUser');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          const name = obj?.HoTen || obj?.hoTen || obj?.name || obj?.TenDangNhap || obj?.tenDangNhap || obj?.username;
+          if (name) return { name, role: obj?.VaiTro || obj?.vaiTro || obj?.role || '' };
+        }
+      } catch {}
+      const name = localStorage.getItem('tenDangNhap') || localStorage.getItem('username');
+      if (name) return { name, role: localStorage.getItem('vaiTro') || localStorage.getItem('role') || '' };
+      return null;
+    }
+
+    function logoutFromHome() {
+      localStorage.clear();
+      window.location.reload();
+    }
+
+    function initHomeAuth() {
+      const user = getLoggedUser();
+      document.querySelectorAll('a[href="hocvien.html"]').forEach(link => {
+        if (!user) {
+          link.setAttribute('href', 'login.html');
+        } else {
+          const target = resolveRoleTarget(user.role);
+          if (target.page !== 'hocvien.html') {
+            link.setAttribute('href', target.page);
+          }
+        }
+      });
+
+      const navActions = document.getElementById('navActions');
+      if (user && navActions) {
+        const { page, label } = resolveRoleTarget(user.role);
+        navActions.innerHTML = `
+          <a href="${page}" class="btn-outline-nav">👤 ${user.name}</a>
+          <a href="${page}" class="btn-cta-orange">${label} ›</a>
+          <button type="button" onclick="logoutFromHome()" class="btn-outline-nav" style="cursor:pointer;color:#dc2626;border-color:#fecaca;background:#fef2f2;">Đăng xuất</button>
+        `;
+      }
+    }
+
+    // Hiệu ứng trượt lên nối tiếp nhau cho thẻ HLV & ảnh bể bơi
+    function initScrollReveal(selector) {
+      const cards = document.querySelectorAll(selector);
+      if (!cards.length) return;
+      if (!('IntersectionObserver' in window)) {
+        cards.forEach(c => c.classList.add('is-visible'));
+        return;
+      }
+      const obs = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const delay = Number(entry.target.dataset.delay || 0);
+            setTimeout(() => entry.target.classList.add('is-visible'), delay);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      cards.forEach(c => obs.observe(c));
+    }
+
+    function openPoolLightbox(cardEl) {
+      const img = cardEl.querySelector('img');
+      const lb = document.getElementById('poolLightbox');
+      const lbImg = document.getElementById('poolLightboxImg');
+      const lbCap = document.getElementById('poolLightboxCap');
+      if (!img || !lb) return;
+      lbImg.src = img.src;
+      lbCap.textContent = cardEl.dataset.caption || img.alt || '';
+      lb.classList.add('open');
+    }
+
+    function closePoolLightbox() {
+      document.getElementById('poolLightbox')?.classList.remove('open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePoolLightbox();
+    });
+
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      const panel = item.querySelector('.faq-a');
+      const isOpen = item.classList.contains('open');
+
+      document.querySelectorAll('#faq .faq-item.open').forEach(el => {
+        el.classList.remove('open');
+        el.querySelector('.faq-a').style.maxHeight = null;
+      });
+
+      if (!isOpen) {
+        item.classList.add('open');
+        panel.style.maxHeight = panel.scrollHeight + 'px';
+      }
+    }
+
+    async function loadHomeReviews() {
+      const grid = document.getElementById('rvGrid');
+      if (!grid) return;
+
+      const fallback = [
+        {
+          TenHV: 'Chị Nguyễn Minh Thảo',
+          VaiTro: 'Phụ huynh bé 8 tuổi • Lớp Cơ bản Trẻ em',
+          TenGV: 'Trần Anh Tuấn',
+          SoSao: 5,
+          NhanXet: 'Bé nhà mình ban đầu rất sợ nước, không dám úp mặt xuống bể. Nhờ thầy Tuấn xuống nước kèm sát, kiên nhẫn động viên mà đến buổi thứ 7 bé đã bơi ếch và đứng nước tự tin rồi!'
+        },
+        {
+          TenHV: 'Anh Lê Quốc Bảo',
+          VaiTro: 'Nhân viên văn phòng • Lớp Người lớn',
+          TenGV: 'Lê Thùy Linh',
+          SoSao: 5,
+          NhanXet: 'Bể bơi KS Park View nước rất sạch và thoáng. Cô Linh sửa nhịp thở với động tác bơi sải cực kỳ dễ hiểu, mình bận đi làm đăng ký ca tối mà sau 12 buổi đã bơi đều tay.'
+        },
+        {
+          TenHV: 'Bạn Trần Ngọc Hân',
+          VaiTro: 'Sinh viên ĐH Huế • Lớp Kèm 1:1',
+          TenGV: 'Phạm Hải Nam',
+          SoSao: 5,
+          NhanXet: 'Mình cần học cấp tốc để đi du lịch biển nên chọn kèm 1:1 với thầy Nam. Thầy theo sát 100%, chỉnh kỹ từng cú đạp chân nên mới 10 buổi là mình đã tự tin ra vùng nước sâu.'
+        }
+      ];
+
+      let list = [];
+      try {
+        const res = await fetch('/api/public/danh-gia');
+        if (res.ok) {
+          const dbRows = await res.json();
+          const defaultNames = ['Chị Hoàng Lan Anh', 'Anh Nguyễn Đức Huy', 'Chị Trần Thu Hà', 'Bạn Võ Minh Quân', 'Anh Phạm Tấn Đạt', 'Chị Lê Bảo Ngọc'];
+          list = dbRows.slice(0, 3).map((r, idx) => ({
+            TenHV: r.TenHV || defaultNames[idx % defaultNames.length],
+            VaiTro: (r.TenKhoaHoc ? r.TenKhoaHoc + ' • ' : '') + (r.TenGV ? 'HLV ' + r.TenGV : 'Học viên Kình Ngư Huế'),
+            SoSao: Number(r.SoSao || 5),
+            NhanXet: r.NhanXet
+          }));
+        }
+      } catch {}
+
+      while (list.length < 3) list.push(fallback[list.length]);
+
+      grid.innerHTML = list.map(item => {
+        const initials = item.TenHV.trim().split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
+        const stars = '★'.repeat(Math.min(5, Math.max(1, item.SoSao))) + '☆'.repeat(5 - Math.min(5, Math.max(1, item.SoSao)));
+        return `
+          <article class="rv-card">
+            <div class="rv-quote">“</div>
+            <p class="rv-text">${item.NhanXet}</p>
+            <div class="rv-stars">${stars}</div>
+            <div class="rv-author">
+              <div class="rv-avatar">${initials}</div>
+              <div>
+                <strong>${item.TenHV}</strong>
+                <span>${item.VaiTro || ('Học viên • HLV ' + (item.TenGV || 'Kình Ngư Huế'))}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    initHomeAuth();
+    initScrollReveal('.hlv-card');
+    initScrollReveal('.pool-photo-card');
+    loadHomeReviews();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kình Ngư — Cổng Giáo viên / Huấn luyện viên</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; min-height: 100vh; display: flex; }
+.btn-view-home {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #e0f2fe;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-view-home-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-view-home-arrow {
+  font-size: 14px;
+  opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+
+.btn-view-home:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+
+.btn-view-home:hover .btn-view-home-arrow {
+  transform: translate(2px, -2px);
+}
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px; background: linear-gradient(180deg, #0c4a6e 0%, #0369a1 100%);
+      color: #fff; display: flex; flex-direction: column; padding: 20px 14px;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; border-bottom: 1px solid rgba(255,255,255,0.18); }
+    .brand img { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; background: #fff; }
+    .brand h2 { font-size: 16px; line-height: 1.25; }
+    .brand span { font-size: 12px; opacity: 0.85; display: block; font-weight: 400; }
+
+    .gv-box {
+      margin: 14px 4px; padding: 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.12); font-size: 13px;
+    }
+    .gv-box strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .gv-box small { opacity: 0.85; display: block; }
+
+    .nav { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      border: none; background: transparent; color: rgba(255,255,255,0.88);
+      padding: 11px 12px; border-radius: 10px; cursor: pointer; font-size: 14px;
+      font-weight: 600; text-align: left; transition: 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .nav-btn.active { background: #fff; color: #0369a1; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .nav-pill {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.22); color: #fff;
+    }
+    .nav-btn.active .nav-pill { background: #e0f2fe; color: #0369a1; }
+
+    .logout-btn {
+      border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1);
+      color: #fff; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600;
+    }
+    .logout-btn:hover { background: rgba(239,68,68,0.85); border-color: transparent; }
+
+    /* Main content */
+    .main { margin-left: 260px; flex: 1; padding: 24px 28px; max-width: calc(100% - 260px); }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .header-bar h1 { font-size: 22px; color: #0f172a; }
+    .header-bar p { font-size: 13px; color: #64748b; margin-top: 2px; }
+
+    /* Stat cards */
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: #fff; border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05); border-top: 4px solid #0284c7;
+    }
+    .stat-card.orange { border-top-color: #f59e0b; }
+    .stat-card.purple { border-top-color: #7c3aed; }
+    .stat-card.green { border-top-color: #16a34a; }
+    .stat-card span { font-size: 13px; color: #64748b; font-weight: 600; }
+    .stat-card strong { display: block; font-size: 28px; margin-top: 6px; color: #0f172a; }
+
+    /* Card & table */
+    .card {
+      background: #fff; border-radius: 14px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.05); margin-bottom: 20px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card-sub { font-size: 13px; color: #64748b; margin-bottom: 14px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: #f8fafc; color: #475569; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 700; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Schedule cell */
+    .tkb-table th, .tkb-table td { border: 1px solid #e2e8f0; vertical-align: top; min-width: 135px; }
+    .tkb-table th:first-child, .tkb-table td:first-child { min-width: 130px; background: #f8fafc; font-weight: 700; }
+    .class-chip {
+      background: #f0f9ff; border-left: 4px solid #0284c7; border-radius: 8px;
+      padding: 8px; margin-bottom: 6px; cursor: pointer; transition: 0.15s;
+    }
+    .class-chip:hover { background: #e0f2fe; transform: translateY(-1px); }
+    .class-chip strong { display: block; color: #0369a1; font-size: 13px; }
+    .class-chip small { display: block; color: #475569; font-size: 11.5px; margin-top: 2px; }
+
+    /* Badges & Buttons */
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .b-blue { background: #e0f2fe; color: #0369a1; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-orange { background: #fef3c7; color: #b45309; }
+    .b-purple { background: #f3e8ff; color: #7e22ce; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-gray { background: #f1f5f9; color: #475569; }
+
+    .btn {
+      border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-purple:hover { background: #6d28d9; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: end; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; background: #fff;
+    }
+
+    .progress-bar { width: 110px; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .progress-fill { height: 100%; background: #0284c7; border-radius: 999px; }
+    .progress-fill.done { background: #16a34a; }
+    .progress-fill.extra { background: #7c3aed; }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5);
+      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 820px;
+      max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    .empty-state { text-align: center; padding: 28px 12px; color: #64748b; font-size: 14px; }
+
+    @media (max-width: 900px) {
+      .sidebar { position: static; width: 100%; height: auto; }
+      body { flex-direction: column; }
+      .main { margin-left: 0; max-width: 100%; padding: 16px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+        /* Thu gọn bảng Đánh giá cuối khóa vừa khít màn hình, bỏ thanh cuộn ngang */
+    .tbl-danhgia {
+      width: 100%;
+      table-layout: fixed;
+    }
+    .tbl-danhgia th,
+    .tbl-danhgia td {
+      padding: 10px 7px;
+      white-space: normal;
+      word-wrap: break-word;
+    }
+    .tbl-danhgia th:nth-child(1), .tbl-danhgia td:nth-child(1) { width: 18%; }
+    .tbl-danhgia th:nth-child(2), .tbl-danhgia td:nth-child(2) { width: 14%; }
+    .tbl-danhgia th:nth-child(3), .tbl-danhgia td:nth-child(3) { width: 12%; }
+    .tbl-danhgia th:nth-child(4), .tbl-danhgia td:nth-child(4) { width: 21%; }
+    .tbl-danhgia th:nth-child(5), .tbl-danhgia td:nth-child(5) { width: 21%; }
+    .tbl-danhgia th:nth-child(6), .tbl-danhgia td:nth-child(6) { width: 14%; text-align: center; }
+
+    .tbl-danhgia .progress-bar {
+      width: 100%;
+      max-width: 95px;
+    }
+    .tbl-danhgia select,
+    .tbl-danhgia input[type="text"] {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100%;
+      font-size: 13px;
+    }
+    .tbl-danhgia .btn {
+      width: 100%;
+      justify-content: center;
+      padding: 7px 8px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="logo.jpg" alt="Kình Ngư" onerror="this.style.display='none'" />
+      <div>
+        <h2>Kình Ngư Swim</h2>
+        <span>Cổng Huấn luyện viên</span>
+      </div>
+    </div>
+<a href="index.html" target="_blank" rel="noopener noreferrer" class="btn-view-home">
+  <span class="btn-view-home-left">
+    <span>🌐</span>
+    <span>Xem trang chủ</span>
+  </span>
+  <span class="btn-view-home-arrow">↗</span>
+</a>
+
+    <div class="gv-box">
+      <strong id="sbHoTen">Đang tải...</strong>
+      <small id="sbMaGV">—</small>
+      <small id="sbChuyenMon">—</small>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" onclick="chuyenTab('lichday', this)">
+        <span>📅 Lịch dạy & Lớp phụ trách</span>
+        <span class="nav-pill" id="pillLop">0</span>
+      </button>
+      <button class="nav-btn" onclick="chuyenTab('diemdanh', this)">
+        <span>✅ Điểm danh & Học bù</span>
+      </button>
+      <button class="nav-btn" onclick="chuyenTab('danhgia', this)">
+        <span>📝 Đánh giá cuối khóa</span>
+        <span class="nav-pill" id="pillDG">0</span>
+      </button>
+      <button class="nav-btn" onclick="chuyenTab('bosung', this)">
+        <span>🔄 Học bổ sung (16+)</span>
+        <span class="nav-pill" id="pillBS">0</span>
+      </button>
+      <button class="nav-btn" onclick="chuyenTab('hoso', this)">
+        <span>👤 Hồ sơ & Mật khẩu</span>
+      </button>
+    </nav>
+
+    <button class="logout-btn" onclick="dangXuat()">🚪 Đăng xuất</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="header-bar">
+      <div>
+        <h1 id="pageTitle">Lịch giảng dạy & Lớp phụ trách</h1>
+        <p id="pageSub">Theo dõi thời khóa biểu T2–T7 và tiến độ từng học viên</p>
+      </div>
+      <button class="btn btn-outline" onclick="taiToanBoDuLieu()">🔄 Làm mới dữ liệu</button>
+    </div>
+
+    <!-- 4 THẺ THỐNG KÊ -->
+    <div class="stats">
+      <div class="stat-card">
+        <span>Lớp đang phụ trách</span>
+        <strong id="stSoLop">0</strong>
+      </div>
+      <div class="stat-card green">
+        <span>Số lượng học viên</span>
+        <strong id="stDangHoc">0</strong>
+      </div>
+      <div class="stat-card orange">
+        <span>Chờ đánh giá (≥15 buổi)</span>
+        <strong id="stChoDG">0</strong>
+      </div>
+      <div class="stat-card purple">
+        <span>Đang học bổ sung miễn phí</span>
+        <strong id="stBoSung">0</strong>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: LỊCH DẠY & LỚP PHỤ TRÁCH ==================== -->
+    <section id="tab-lichday" class="tab-section active">
+      <div class="card">
+        <div class="card-title">
+          <span>🗓️ Thời khóa biểu giảng dạy (Thứ 2 – Thứ 7)</span>
+          <small style="color:#64748b;font-weight:500;">Bấm vào từng ô lớp để xem danh sách học viên & sức khỏe</small>
+        </div>
+        <div id="lopLinhHoatBox" style="margin-bottom:12px;display:none;"></div>
+        <div class="table-wrap">
+          <table class="tkb-table">
+            <thead>
+              <tr>
+                <th>Ca học</th>
+                <th>Thứ 2</th>
+                <th>Thứ 3</th>
+                <th>Thứ 4</th>
+                <th>Thứ 5</th>
+                <th>Thứ 6</th>
+                <th>Thứ 7</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyTKB">
+              <tr><td colspan="7" class="empty-state">Đang tải thời khóa biểu...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Danh sách lớp phụ trách</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã lớp</th>
+                <th>Khóa học</th>
+                <th>Lịch ngày</th>
+                <th>Ca học</th>
+                <th>Sĩ số</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDSLop"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ĐIỂM DANH HẰNG NGÀY & HỌC BÙ ==================== -->
+    <section id="tab-diemdanh" class="tab-section">
+      <div class="card">
+        <div class="card-title">⚙️ Chọn buổi điểm danh</div>
+        <div class="card-sub">Khi điểm danh, hệ thống tự động lưu ngày, ca thực tế, HLV xác nhận, cộng dồn buổi và tự chuyển sang <b>Chờ đánh giá</b> khi đủ 15 buổi.</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Ngày điểm danh</label>
+            <input type="date" id="ddNgay" onchange="taiDanhSachDiemDanh()" />
+          </div>
+          <div class="field">
+            <label>Lớp phụ trách</label>
+            <select id="ddMaLop" onchange="chonLopDiemDanh()"></select>
+          </div>
+          <div class="field">
+            <label>Ca học thực tế</label>
+            <select id="ddMaCa" onchange="taiDanhSachDiemDanh()"></select>
+          </div>
+          <div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="taiDanhSachDiemDanh()">🔍 Tải danh sách buổi học</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng A: Học viên chính thức -->
+      <div class="card">
+        <div class="card-title">
+          <span>🏊 Danh sách học viên chính thức của lớp</span>
+          <span class="badge b-blue" id="badgeCountCT">0 học viên</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Học viên</th>
+                <th>Sức khỏe</th>
+                <th>Tiến độ</th>
+                <th>Trạng thái khóa</th>
+                <th>Điểm danh buổi này</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDDChinhThuc">
+              <tr><td colspan="5" class="empty-state">Chọn lớp và ca học để điểm danh.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bảng B: Học viên học bù đúng ngày & ca -->
+      <div class="card" style="border-left: 4px solid #f59e0b;">
+        <div class="card-title">
+          <span>🔁 Học viên được xếp Học bù (đúng ngày & ca đang chọn)</span>
+          <span class="badge b-orange" id="badgeCountHB">0 phiếu học bù</span>
+        </div>
+        <div class="card-sub">Điểm danh tại đây sẽ đồng thời cộng dồn tiến độ buổi học và đổi trạng thái phiếu học bù từ <b>Đã xếp lịch</b> sang <b>Đã điểm danh</b>.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã phiếu bù</th>
+                <th>Học viên & Lớp gốc</th>
+                <th>Sức khỏe</th>
+                <th>Ca / Lớp bù</th>
+                <th>Tiến độ</th>
+                <th>Trạng thái phiếu bù</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDDHocBu">
+              <tr><td colspan="7" class="empty-state">Không có học viên học bù trong ngày và ca này.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Lịch sử điểm danh trong ngày -->
+      <div class="card">
+        <div class="card-title">🕒 Lịch sử điểm danh bạn đã xác nhận trong ngày</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã ĐD</th>
+                <th>Phiếu ĐK</th>
+                <th>Học viên</th>
+                <th>Lớp</th>
+                <th>Ca thực tế</th>
+                <th>Tổng buổi sau ĐD</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLichSuDD">
+              <tr><td colspan="7" class="empty-state">Chưa có lượt điểm danh nào trong ngày chọn.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+        <!-- ==================== TAB 3: ĐÁNH GIÁ CHUYÊN MÔN & TỐT NGHIỆP ==================== -->
+    <section id="tab-danhgia" class="tab-section">
+      <div class="card">
+        <div class="card-title">📝 Đánh giá chuyên môn &amp; Xét tốt nghiệp (Hỗ trợ tốt nghiệp sớm / cấp tốc)</div>
+        <div class="card-sub">
+          Học viên học cấp tốc hoặc biết bơi sớm có thể đánh giá <b>Đạt</b> ngay bất kỳ lúc nào (không cần đủ 15 buổi) để gửi Quản lý chốt tốt nghiệp. Kết quả <b>Chưa đạt</b> (chuyển Học bổ sung miễn phí) áp dụng khi học viên đã đủ 15 buổi chuẩn.
+        </div>
+
+        <div class="form-grid" style="margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:10px;">
+          <div class="field">
+            <label>Lọc danh sách</label>
+            <select id="dgLocTrangThai" onchange="renderBangDanhGia()">
+              <option value="ALL">Tất cả học viên (Đang học &amp; Chờ đánh giá)</option>
+              <option value="CHODANHGIA">Chỉ học viên chờ đánh giá / đủ 15 buổi</option>
+              <option value="SOM">Học viên đang học (&lt; 15 buổi — xét tốt nghiệp sớm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tìm nhanh học viên / lớp</label>
+            <input id="dgTimKiem" type="text" placeholder="Nhập tên học viên hoặc mã lớp..." oninput="renderBangDanhGia()" />
+          </div>
+        </div>
+
+                <div class="table-wrap">
+          <table class="tbl-danhgia">
+            <thead>
+              <tr>
+                <th>Học viên &amp; Phiếu ĐK</th>
+                <th>Lớp / Khóa học</th>
+                <th>Tiến độ</th>
+                <th>Kết quả chuyên môn</th>
+                <th>Nhận xét của HLV</th>
+                <th>Lưu đánh giá</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyChoDanhGia">
+              <tr><td colspan="6" class="empty-state">Đang tải danh sách học viên...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ==================== TAB 4: HỌC BỔ SUNG MIỄN PHÍ (16+) ==================== -->
+    <section id="tab-bosung" class="tab-section">
+      <div class="card">
+        <div class="card-title">🔄 Điểm danh Học bổ sung miễn phí (Từ buổi thứ 16 trở đi)</div>
+        <div class="card-sub">Tiếp tục điểm danh các buổi phụ đạo cho học viên chưa đạt sau 15 buổi; khi học viên đã bơi tốt, bấm <b>Đánh giá Đạt</b> để gửi Quản lý chốt tốt nghiệp.</div>
+        <div class="form-grid" style="margin-bottom:16px;background:#f8fafc;padding:12px;border-radius:10px;">
+          <div class="field">
+            <label>Ngày phụ đạo</label>
+            <input type="date" id="bsNgay" />
+          </div>
+          <div class="field">
+            <label>Ca phụ đạo thực tế</label>
+            <select id="bsMaCa"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Học viên & Phiếu</th>
+                <th>Lớp / Khóa học</th>
+                <th>Số buổi đã học</th>
+                <th>Buổi gần nhất</th>
+                <th>Đánh giá hiện tại</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHocBoSung">
+              <tr><td colspan="6" class="empty-state">Hiện không có học viên nào đang học bổ sung.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU ==================== -->
+    <section id="tab-hoso" class="tab-section">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:18px;">
+        <div class="card">
+          <div class="card-title">👤 Thông tin cá nhân & Chuyên môn</div>
+          <div class="card-sub">Cập nhật họ tên, số điện thoại liên hệ và mô tả chuyên môn giảng dạy.</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field">
+              <label>Mã giáo viên / Tên đăng nhập</label>
+              <input id="hsMaGV" type="text" disabled style="background:#f1f5f9;" />
+            </div>
+            <div class="field">
+              <label>Họ và tên *</label>
+              <input id="hsHoTen" type="text" />
+            </div>
+            <div class="field">
+              <label>Số điện thoại</label>
+              <input id="hsSDT" type="text" />
+            </div>
+            <div class="field">
+              <label>Chuyên môn giảng dạy</label>
+              <textarea id="hsChuyenMon" rows="3" placeholder="VD: Bơi ếch, bơi sải trẻ em, kèm 1:1..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="luuHoSoGV()">💾 Lưu thông tin cá nhân</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔐 Đổi mật khẩu tài khoản</div>
+          <div class="card-sub">Đổi mật khẩu đăng nhập do trung tâm cấp.</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field">
+              <label>Mật khẩu hiện tại *</label>
+              <input id="mkCu" type="password" placeholder="Nhập mật khẩu đang dùng" />
+            </div>
+            <div class="field">
+              <label>Mật khẩu mới *</label>
+              <input id="mkMoi" type="password" placeholder="Ít nhất 4 ký tự" />
+            </div>
+            <div class="field">
+              <label>Nhập lại mật khẩu mới *</label>
+              <input id="mkXacNhan" type="password" placeholder="Nhập lại mật khẩu mới" />
+            </div>
+            <button class="btn btn-green" onclick="doiMatKhauGV()">🔑 Xác nhận đổi mật khẩu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL XEM DANH SÁCH HỌC VIÊN CỦA LỚP -->
+  <div id="modalLopHV" class="modal-backdrop" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <h3 id="mlTitle" style="font-size:18px;color:#0f172a;">Danh sách học viên</h3>
+          <p id="mlSub" style="font-size:13px;color:#64748b;margin-top:2px;"></p>
+        </div>
+        <button class="btn btn-outline" onclick="document.getElementById('modalLopHV').style.display='none'">✕ Đóng</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Học viên</th>
+              <th>Năm sinh / SĐT</th>
+              <th>Tình trạng sức khỏe</th>
+              <th>Tiến độ</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyModalHV"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button id="btnChuyenQuaDD" class="btn btn-primary">✅ Điểm danh lớp này ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let gvHienTai = null;
+    let dsLopGV = [];
+    let dsCaHoc = [];
+
+    function homNayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function docPhienDangNhap() {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('maGV') || urlParams.get('maTK')) {
+        return { maGV: urlParams.get('maGV') || '', maTK: urlParams.get('maTK') || '', tenDangNhap: '' };
+      }
+      const keys = ['user', 'currentUser', 'taiKhoan', 'loggedInUser', 'gvUser', 'userInfo'];
+      for (const k of keys) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          const obj = JSON.parse(raw);
+          if (obj && (obj.MaGV || obj.maGV || obj.MaTK || obj.maTK || obj.TenDangNhap || obj.tenDangNhap)) {
+            return {
+              maGV: obj.MaGV || obj.maGV || '',
+              maTK: obj.MaTK || obj.maTK || '',
+              tenDangNhap: obj.TenDangNhap || obj.tenDangNhap || ''
+            };
+          }
+        } catch (_) {}
+      }
+      return {
+        maGV: localStorage.getItem('maGV') || localStorage.getItem('MaGV') || '',
+        maTK: localStorage.getItem('maTK') || localStorage.getItem('MaTK') || '',
+        tenDangNhap: localStorage.getItem('tenDangNhap') || ''
+      };
+    }
+
+    function badgeTrangThai(tt) {
+      const map = {
+        DangHoc: '<span class="badge b-blue">Đang học</span>',
+        ChoDanhGia: '<span class="badge b-orange">Chờ đánh giá</span>',
+        HocBoSung: '<span class="badge b-purple">Học bổ sung</span>',
+        DaTotNghiep: '<span class="badge b-green">Đã tốt nghiệp</span>'
+      };
+      return map[tt] || `<span class="badge b-gray">${tt || '—'}</span>`;
+    }
+
+    function badgeSucKhoe(sk) {
+      const text = (sk || 'Bình thường').trim();
+      const bt = text.toLowerCase() === 'bình thường' || text.toLowerCase() === 'binh thuong';
+      return bt
+        ? `<span class="badge b-green">✓ ${text}</span>`
+        : `<span class="badge b-red">⚠ ${text}</span>`;
+    }
+
+    function renderTienDo(daHoc, chuan) {
+      const d = Number(daHoc || 0);
+      const c = Number(chuan || 15);
+      const pct = Math.min(100, Math.round((d / c) * 100));
+      const cls = d > c ? 'extra' : (d >= c ? 'done' : '');
+      return `
+        <div><strong>${d}/${c} buổi</strong> ${d > c ? `<span class="badge b-purple">+${d - c} phụ đạo</span>` : ''}</div>
+        <div class="progress-bar"><div class="progress-fill ${cls}" style="width:${pct}%"></div></div>
+      `;
+    }
+
+    function chuyenTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+
+      const titles = {
+        lichday: ['Lịch giảng dạy & Lớp phụ trách', 'Theo dõi thời khóa biểu T2–T7 và tiến độ từng học viên'],
+        diemdanh: ['Điểm danh hằng ngày & Học bù', 'Xác nhận buổi học chính thức và học viên xếp lịch học bù đúng ngày & ca'],
+        danhgia: ['Đánh giá chuyên môn & Tốt nghiệp', 'Xét Đạt sớm cho học viên cấp tốc hoặc đánh giá cuối khóa sau 15 buổi'],
+        bosung: ['Điểm danh Học bổ sung miễn phí', 'Phụ đạo từ buổi thứ 16 trở đi cho đến khi học viên đạt chuẩn đầu ra'],
+        hoso: ['Hồ sơ cá nhân & Mật khẩu', 'Quản lý thông tin giáo viên, chuyên môn và mật khẩu tài khoản']
+      };
+      document.getElementById('pageTitle').textContent = titles[tabId][0];
+      document.getElementById('pageSub').textContent = titles[tabId][1];
+
+      if (tabId === 'diemdanh') taiDanhSachDiemDanh();
+      if (tabId === 'danhgia') taiChoDanhGia();
+      if (tabId === 'bosung') taiHocBoSung();
+    }
+
+    async function khoiTao() {
+      const phien = docPhienDangNhap();
+      if (!phien.maGV && !phien.maTK && !phien.tenDangNhap) {
+        alert('Vui lòng đăng nhập bằng tài khoản Giáo viên trước khi truy cập!');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const qs = new URLSearchParams(phien).toString();
+      const res = await fetch(`${API_BASE}/giaovien/ho-so?${qs}`);
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Không tìm thấy tài khoản giáo viên. Vui lòng đăng nhập lại!');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      gvHienTai = data.giaoVien;
+      dsCaHoc = data.dsCaHoc || [];
+      dienThongTinGV();
+
+      const today = homNayISO();
+      document.getElementById('ddNgay').value = today;
+      document.getElementById('bsNgay').value = today;
+
+      const caOpts = dsCaHoc.map(c => `<option value="${c.MaCa}">${c.MaCa} (${c.GioBatDau} - ${c.GioKetThuc})</option>`).join('');
+      document.getElementById('ddMaCa').innerHTML = caOpts;
+      document.getElementById('bsMaCa').innerHTML = caOpts;
+
+      await taiToanBoDuLieu();
+    }
+
+    function dienThongTinGV() {
+      document.getElementById('sbHoTen').textContent = gvHienTai.HoTen;
+      document.getElementById('sbMaGV').textContent = `Mã GV: ${gvHienTai.MaGV} • TK: ${gvHienTai.TenDangNhap}`;
+      document.getElementById('sbChuyenMon').textContent = gvHienTai.ChuyenMon || 'Huấn luyện viên bơi lội';
+
+      document.getElementById('hsMaGV').value = `${gvHienTai.MaGV} (${gvHienTai.TenDangNhap})`;
+      document.getElementById('hsHoTen').value = gvHienTai.HoTen || '';
+      document.getElementById('hsSDT').value = gvHienTai.SoDienThoai || '';
+      document.getElementById('hsChuyenMon').value = gvHienTai.ChuyenMon || '';
+    }
+
+    async function taiToanBoDuLieu() {
+      await Promise.all([taiLichDay(), taiChoDanhGia(), taiHocBoSung()]);
+      await taiDanhSachDiemDanh();
+    }
+
+    // ==================== 1. LỊCH DẠY & LỚP PHỤ TRÁCH ====================
+    async function taiLichDay() {
+      const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/lich-day`);
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi tải lịch dạy: ' + data.error);
+
+      dsLopGV = data.lopHoc || [];
+      const tk = data.thongKe || {};
+      document.getElementById('stSoLop').textContent = dsLopGV.length;
+      document.getElementById('stDangHoc').textContent = tk.DangHoc || 0;
+      document.getElementById('stChoDG').textContent = tk.ChoDanhGia || 0;
+      document.getElementById('stBoSung').textContent = tk.HocBoSung || 0;
+      document.getElementById('pillLop').textContent = dsLopGV.length;
+      document.getElementById('pillDG').textContent = tk.ChoDanhGia || 0;
+      document.getElementById('pillBS').textContent = tk.HocBoSung || 0;
+
+      // Dropdown lớp ở tab Điểm danh
+      const selLop = document.getElementById('ddMaLop');
+      const curLop = selLop.value;
+      selLop.innerHTML = dsLopGV.length
+        ? dsLopGV.map(l => `<option value="${l.MaLop}">${l.MaLop} • ${l.TenKhoaHoc} (${l.NhomNgayHoc})</option>`).join('')
+        : '<option value="">-- Bạn chưa được phân công lớp --</option>';
+      if (curLop && dsLopGV.some(l => l.MaLop === curLop)) selLop.value = curLop;
+      else if (dsLopGV.length) chonLopDiemDanh(false);
+
+      renderBangTKB(data.caHoc || [], dsLopGV);
+      renderBangDSLop(dsLopGV);
+    }
+
+    function thuocNgay(nhomNgay, thu) {
+      const s = String(nhomNgay || '').toLowerCase();
+      if (s.includes('2') && s.includes('4') && s.includes('6')) return [2, 4, 6].includes(thu);
+      if (s.includes('3') && s.includes('5') && s.includes('7')) return [3, 5, 7].includes(thu);
+      if (s.includes('linh')) return true;
+      return s.includes(String(thu));
+    }
+
+    function renderBangTKB(caList, lopList) {
+      const linhHoat = lopList.filter(l => String(l.NhomNgayHoc || '').toLowerCase().includes('linh'));
+      const lhBox = document.getElementById('lopLinhHoatBox');
+      if (linhHoat.length) {
+        lhBox.style.display = 'block';
+        lhBox.innerHTML = `<div style="background:#fefce8;border:1px solid #fde047;border-radius:10px;padding:10px 12px;font-size:13px;">
+          <b>⚡ Lớp lịch linh hoạt (Kèm riêng / tự sắp xếp T2–T7):</b>
+          ${linhHoat.map(l => `<button class="btn btn-outline" style="margin-left:8px;padding:4px 10px;font-size:12px;" onclick="moModalHocVienLop('${l.MaLop}')">${l.MaLop} - ${l.TenKhoaHoc} (${l.SiSoHienTai}/${l.SiSoToiDa} HV)</button>`).join('')}
+        </div>`;
+      } else {
+        lhBox.style.display = 'none';
+      }
+
+      const tbody = document.getElementById('tbodyTKB');
+      if (!caList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Chưa có danh mục ca học.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = caList.map(ca => {
+        const cols = [2, 3, 4, 5, 6, 7].map(thu => {
+          const matches = lopList.filter(l => {
+            const caArr = String(l.MaCaList || '').split(',').map(x => x.trim());
+            const isLinhHoat = String(l.NhomNgayHoc || '').toLowerCase().includes('linh');
+            return !isLinhHoat && caArr.includes(ca.MaCa) && thuocNgay(l.NhomNgayHoc, thu);
+          });
+          if (!matches.length) return `<td style="color:#cbd5e1;text-align:center;">—</td>`;
+          return `<td>${matches.map(l => `
+            <div class="class-chip" onclick="moModalHocVienLop('${l.MaLop}')">
+              <strong>${l.MaLop} • ${l.TenKhoaHoc}</strong>
+              <small>Sĩ số: ${l.SiSoHienTai}/${l.SiSoToiDa} • ${l.NhomNgayHoc}</small>
+            </div>
+          `).join('')}</td>`;
+        }).join('');
+
+        return `<tr>
+          <td><div>${ca.MaCa}</div><small style="color:#64748b;font-weight:500;">${ca.GioBatDau} - ${ca.GioKetThuc}</small></td>
+          ${cols}
+        </tr>`;
+      }).join('');
+    }
+
+    function renderBangDSLop(lopList) {
+      const tbody = document.getElementById('tbodyDSLop');
+      if (!lopList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Bạn chưa có lớp phụ trách nào.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lopList.map(l => `
+        <tr>
+          <td><strong>${l.MaLop}</strong></td>
+          <td>${l.TenKhoaHoc}</td>
+          <td><span class="badge b-blue">${l.NhomNgayHoc || '—'}</span></td>
+          <td>${l.DanhSachCa || 'Chưa gắn ca'}</td>
+          <td><strong>${l.SiSoHienTai}/${l.SiSoToiDa}</strong> HV</td>
+          <td>${l.TrangThaiLop === 'DangMo' ? '<span class="badge b-green">Đang mở</span>' : `<span class="badge b-gray">${l.TrangThaiLop}</span>`}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="moModalHocVienLop('${l.MaLop}')">👥 Xem học viên</button>
+        </tr>
+      `).join('');
+    }
+
+    async function moModalHocVienLop(maLop) {
+      const lop = dsLopGV.find(l => l.MaLop === maLop);
+      document.getElementById('mlTitle').textContent = `Danh sách học viên — ${maLop}`;
+      document.getElementById('mlSub').textContent = lop ? `${lop.TenKhoaHoc} • Lịch: ${lop.NhomNgayHoc} • Ca: ${lop.DanhSachCa || 'Linh hoạt'}` : '';
+      document.getElementById('tbodyModalHV').innerHTML = '<tr><td colspan="5" class="empty-state">Đang tải...</td></tr>';
+      document.getElementById('btnChuyenQuaDD').onclick = () => {
+        document.getElementById('modalLopHV').style.display = 'none';
+        nhaySangDiemDanh(maLop);
+      };
+      document.getElementById('modalLopHV').style.display = 'flex';
+
+      const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/lop/${maLop}/hocvien`);
+      const list = await res.json();
+      if (!res.ok) return alert(list.error || 'Không tải được danh sách học viên');
+
+      document.getElementById('tbodyModalHV').innerHTML = list.length
+        ? list.map(hv => `
+          <tr>
+            <td><strong>${hv.HoTen}</strong><div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu: ${hv.MaPhieuDK}</div></td>
+            <td>NS: ${hv.NamSinh || '—'}<div style="font-size:12px;color:#64748b;">SĐT: ${hv.SoDienThoai || '—'}</div></td>
+            <td>${badgeSucKhoe(hv.TinhTrangSucKhoe)}</td>
+            <td>${renderTienDo(hv.SoBuoiDaHoc, hv.SoBuoiChuan)}</td>
+            <td>${badgeTrangThai(hv.TrangThaiKhoaHoc)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="empty-state">Lớp này hiện chưa có học viên chính thức.</td></tr>';
+    }
+
+    function nhaySangDiemDanh(maLop) {
+      document.getElementById('ddMaLop').value = maLop;
+      chonLopDiemDanh(false);
+      const navBtns = document.querySelectorAll('.nav-btn');
+      chuyenTab('diemdanh', navBtns[1]);
+    }
+
+    function chonLopDiemDanh(autoReload = true) {
+      const maLop = document.getElementById('ddMaLop').value;
+      const lop = dsLopGV.find(l => l.MaLop === maLop);
+      if (lop && lop.MaCaList) {
+        const caDau = lop.MaCaList.split(',')[0].trim();
+        if (caDau) document.getElementById('ddMaCa').value = caDau;
+      }
+      if (autoReload) taiDanhSachDiemDanh();
+    }
+
+    // ==================== 2. ĐIỂM DANH HẰNG NGÀY & HỌC BÙ ====================
+    async function taiDanhSachDiemDanh() {
+      const maLop = document.getElementById('ddMaLop').value;
+      const ngay = document.getElementById('ddNgay').value;
+      const maCa = document.getElementById('ddMaCa').value;
+      if (!ngay || !gvHienTai) return;
+
+      const qs = new URLSearchParams({ maLop, ngay, maCa }).toString();
+      const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/diem-danh?${qs}`);
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi tải danh sách điểm danh: ' + data.error);
+
+      const ct = data.chinhThuc || [];
+      const hb = data.hocBu || [];
+      const ls = data.lichSuNgay || [];
+
+      document.getElementById('badgeCountCT').textContent = `${ct.length} học viên`;
+      document.getElementById('badgeCountHB').textContent = `${hb.length} phiếu học bù`;
+
+      // A. Học viên chính thức
+      document.getElementById('tbodyDDChinhThuc').innerHTML = ct.length
+        ? ct.map(hv => `
+          <tr>
+            <td><strong>${hv.HoTen}</strong><div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div></td>
+            <td>${badgeSucKhoe(hv.TinhTrangSucKhoe)}</td>
+            <td>${renderTienDo(hv.SoBuoiDaHoc, hv.SoBuoiChuan)}</td>
+            <td>${badgeTrangThai(hv.TrangThaiKhoaHoc)}</td>
+            <td>
+              ${hv.DaDiemDanhCaNay
+                ? '<span class="badge b-green">✓ Đã điểm danh ca này</span>'
+                : `<button class="btn btn-green" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'ChinhThuc')">✅ Điểm danh có mặt</button>`}
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="empty-state">Không có học viên nào đang học ở lớp này.</td></tr>';
+
+      // B. Học viên học bù
+      document.getElementById('tbodyDDHocBu').innerHTML = hb.length
+        ? hb.map(b => `
+          <tr>
+            <td><strong>${b.MaPhieuBu}</strong></td>
+            <td><strong>${b.HoTen}</strong><div style="font-size:12px;color:#64748b;">Phiếu ${b.MaPhieuDK} • Lớp gốc: ${b.MaLopGoc || '—'}</div></td>
+            <td>${badgeSucKhoe(b.TinhTrangSucKhoe)}</td>
+            <td><span class="badge b-orange">${b.CaHocBu}</span> • Lớp bù: <b>${b.MaLopBu || 'Chung'}</b></td>
+            <td>${renderTienDo(b.SoBuoiDaHoc, b.SoBuoiChuan)}</td>
+            <td>${b.TrangThaiBu === 'DaDiemDanh'
+              ? '<span class="badge b-green">Đã điểm danh</span>'
+              : '<span class="badge b-orange">Đã xếp lịch</span>'}</td>
+            <td>
+              ${b.TrangThaiBu === 'DaDiemDanh'
+                ? '<span style="color:#15803d;font-weight:700;font-size:12.5px;">✓ Hoàn tất</span>'
+                : `<button class="btn btn-primary" onclick="xacNhanDiemDanh('${b.MaPhieuDK}', '${b.MaPhieuBu}', 'HocBu', '${b.CaHocBu}')">🔁 Điểm danh học bù</button>`}
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="7" class="empty-state">Không có lịch học bù nào thuộc quyền phụ trách của bạn trong ngày và ca này.</td></tr>';
+
+      // C. Lịch sử điểm danh trong ngày
+      document.getElementById('tbodyLichSuDD').innerHTML = ls.length
+        ? ls.map(x => `
+          <tr>
+            <td>#${x.MaDiemDanh}</td>
+            <td><strong>${x.MaPhieuDK}</strong></td>
+            <td>${x.HoTen}</td>
+            <td>${x.MaLop || '—'}</td>
+            <td><span class="badge b-blue">${x.MaCaThucTe}</span></td>
+            <td><strong>${x.SoBuoiDaHoc} buổi</strong></td>
+            <td>${badgeTrangThai(x.TrangThaiKhoaHoc)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="7" class="empty-state">Chưa có lượt điểm danh nào trong ngày đã chọn.</td></tr>';
+    }
+
+    async function xacNhanDiemDanh(maPhieuDK, maPhieuBu, loai, caOverride = null) {
+      const ngayDiemDanh = loai === 'HocBoSung'
+        ? document.getElementById('bsNgay').value
+        : document.getElementById('ddNgay').value;
+      const maCaThucTe = caOverride || (loai === 'HocBoSung'
+        ? document.getElementById('bsMaCa').value
+        : document.getElementById('ddMaCa').value);
+
+      if (!ngayDiemDanh || !maCaThucTe) {
+        return alert('Vui lòng chọn đầy đủ Ngày và Ca học thực tế!');
+      }
+
+      const res = await fetch(`${API_BASE}/giaovien/diem-danh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          maGV: gvHienTai.MaGV,
+          maPhieuDK,
+          ngayDiemDanh,
+          maCaThucTe,
+          maPhieuBu,
+          loai
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi: ' + (data.error || 'Không thể điểm danh'));
+
+      alert(data.message);
+      await taiToanBoDuLieu();
+    }
+
+    // ==================== 3. ĐÁNH GIÁ CUỐI KHÓA ====================
+       let dsDanhGiaCache = [];
+
+    async function taiChoDanhGia() {
+      const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/cho-danh-gia`);
+      const list = await res.json();
+      if (!res.ok) return;
+
+      dsDanhGiaCache = list || [];
+      const soChoDG = dsDanhGiaCache.filter(hv =>
+        hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15)
+      ).length;
+      document.getElementById('pillDG').textContent = soChoDG;
+
+      renderBangDanhGia();
+    }
+
+    function renderBangDanhGia() {
+      const cheDo = document.getElementById('dgLocTrangThai')?.value || 'ALL';
+      const tuKhoa = (document.getElementById('dgTimKiem')?.value || '').trim().toLowerCase();
+
+      const list = dsDanhGiaCache.filter(hv => {
+        const duBuoi = hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15);
+        if (cheDo === 'CHODANHGIA' && !duBuoi) return false;
+        if (cheDo === 'SOM' && duBuoi) return false;
+        if (tuKhoa) {
+          const text = `${hv.HoTen || ''} ${hv.MaHV || ''} ${hv.MaLop || ''} ${hv.MaPhieuDK || ''}`.toLowerCase();
+          if (!text.includes(tuKhoa)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('tbodyChoDanhGia');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Không có học viên nào khớp bộ lọc.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(hv => {
+        const daBuoi = Number(hv.SoBuoiDaHoc || 0);
+        const chuan = Number(hv.SoBuoiChuan || 15);
+        const duBuoiChuan = daBuoi >= chuan;
+
+        return `
+        <tr>
+          <td>
+            <strong>${hv.HoTen}</strong>
+            <div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div>
+            <div style="margin-top:4px;">${badgeTrangThai(hv.TrangThaiKhoaHoc)}</div>
+          </td>
+          <td><strong>${hv.MaLop}</strong><div style="font-size:12px;color:#64748b;">${hv.TenKhoaHoc}</div></td>
+          <td>${renderTienDo(daBuoi, chuan)}</td>
+          <td>
+            <select id="dg-kq-${hv.MaPhieuDK}" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+              <option value="">-- Chọn kết quả --</option>
+              <option value="Dat" ${hv.DanhGiaHLV === 'Dat' ? 'selected' : ''}>
+                ${duBuoiChuan ? '✅ Đạt chuẩn đầu ra' : '⚡ Đạt (Tốt nghiệp sớm / Cấp tốc)'}
+              </option>
+              <option value="ChuaDat" ${hv.DanhGiaHLV === 'ChuaDat' ? 'selected' : ''} ${duBuoiChuan ? '' : 'disabled'}>
+                ${duBuoiChuan ? '❌ Chưa đạt (Cần học bổ sung)' : `❌ Chưa đạt (cần đủ ${chuan} buổi)`}
+              </option>
+            </select>
+          </td>
+          <td>
+            <input id="dg-nx-${hv.MaPhieuDK}" type="text" value="${(hv.NhanXetHLV || '').replace(/"/g, '&quot;')}"
+              placeholder="${duBuoiChuan ? 'Nhận xét kỹ thuật bơi...' : 'VD: Học cấp tốc, đã bơi tốt sau ' + daBuoi + ' buổi...'}"
+              style="width:100%;min-width:190px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;" />
+          </td>
+          <td>
+            <button class="btn btn-primary" onclick="luuDanhGiaCuoiKhoa('${hv.MaPhieuDK}')">💾 Gửi Quản lý</button>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    async function luuDanhGiaCuoiKhoa(maPhieuDK, kqTrucTiep = null, nxTrucTiep = null) {
+      const danhGiaHLV = kqTrucTiep || document.getElementById(`dg-kq-${maPhieuDK}`)?.value;
+      const nhanXetHLV = nxTrucTiep !== null ? nxTrucTiep : (document.getElementById(`dg-nx-${maPhieuDK}`)?.value || '');
+
+      if (!danhGiaHLV) return alert('Vui lòng chọn kết quả Đạt hoặc Chưa đạt!');
+
+      const res = await fetch(`${API_BASE}/giaovien/danh-gia`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maGV: gvHienTai.MaGV, maPhieuDK, danhGiaHLV, nhanXetHLV })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi: ' + (data.error || 'Không thể lưu đánh giá'));
+
+      alert(data.message);
+      await taiToanBoDuLieu();
+    }
+
+    // ==================== 4. HỌC BỔ SUNG MIỄN PHÍ (16+) ====================
+    async function taiHocBoSung() {
+      const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/hoc-bo-sung`);
+      const list = await res.json();
+      if (!res.ok) return;
+
+      document.getElementById('pillBS').textContent = list.length;
+      const tbody = document.getElementById('tbodyHocBoSung');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Hiện không có học viên nào đang ở diện Học bổ sung miễn phí.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(hv => `
+        <tr>
+          <td><strong>${hv.HoTen}</strong><div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div></td>
+          <td><strong>${hv.MaLop}</strong><div style="font-size:12px;color:#64748b;">${hv.TenKhoaHoc}</div></td>
+          <td>${renderTienDo(hv.SoBuoiDaHoc, hv.SoBuoiChuan)}</td>
+          <td>${hv.NgayHocGanNhat || '—'}</td>
+          <td>${hv.DanhGiaHLV === 'Dat'
+            ? '<span class="badge b-green">✅ Đã Đạt (Chờ QL chốt)</span>'
+            : '<span class="badge b-purple">Đang phụ đạo</span>'}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-purple" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'HocBoSung')">
+              ➕ Điểm danh buổi ${Number(hv.SoBuoiDaHoc || 15) + 1}
+            </button>
+            ${hv.DanhGiaHLV !== 'Dat'
+              ? `<button class="btn btn-green" onclick="danhGiaDatBoSung('${hv.MaPhieuDK}', '${hv.HoTen.replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
+              : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function danhGiaDatBoSung(maPhieuDK, hoTen) {
+      const nx = prompt(`Nhập nhận xét hoàn thành khóa sau học bổ sung cho học viên ${hoTen}:`, 'Đã bơi tốt, đạt chuẩn đầu ra sau các buổi học bổ sung.');
+      if (nx === null) return;
+      luuDanhGiaCuoiKhoa(maPhieuDK, 'Dat', nx);
+    }
+
+    // ==================== 5. HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU ====================
+    async function luuHoSoGV() {
+      const hoTen = document.getElementById('hsHoTen').value.trim();
+      const soDienThoai = document.getElementById('hsSDT').value.trim();
+      const chuyenMon = document.getElementById('hsChuyenMon').value.trim();
+      if (!hoTen) return alert('Họ tên không được để trống!');
+
+      const res = await fetch(`${API_BASE}/giaovien/ho-so`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maGV: gvHienTai.MaGV, hoTen, soDienThoai, chuyenMon })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi: ' + data.error);
+
+      gvHienTai.HoTen = hoTen;
+      gvHienTai.SoDienThoai = soDienThoai;
+      gvHienTai.ChuyenMon = chuyenMon;
+      dienThongTinGV();
+      alert(data.message);
+    }
+
+    async function doiMatKhauGV() {
+      const matKhauCu = document.getElementById('mkCu').value;
+      const matKhauMoi = document.getElementById('mkMoi').value;
+      const mkXacNhan = document.getElementById('mkXacNhan').value;
+      if (!matKhauCu || !matKhauMoi) return alert('Vui lòng nhập đầy đủ mật khẩu cũ và mật khẩu mới.');
+      if (matKhauMoi !== mkXacNhan) return alert('Mật khẩu nhập lại không khớp!');
+
+      const res = await fetch(`${API_BASE}/giaovien/doi-mat-khau`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maTK: gvHienTai.MaTK, matKhauCu, matKhauMoi })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert('Lỗi: ' + data.error);
+
+      document.getElementById('mkCu').value = '';
+      document.getElementById('mkMoi').value = '';
+      document.getElementById('mkXacNhan').value = '';
+      alert(data.message);
+    }
+
+    function dangXuat() {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    }
+
+    khoiTao();
+  </script>
+</body>
+</html>
