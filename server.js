@@ -519,7 +519,7 @@ app.get('/api/lophoc/:maLop/hocvien', async (req, res) => {
     }
 });
 
-// 6. API Quản lý Doanh thu (lọc theo Ngày, Tháng, hoặc Khoảng ngày)
+// 6. API Quản lý Doanh thu & 3 dòng xuất kho (Bán lẻ / Quà tặng / Hao hụt)
 app.get('/api/doanhthu', async (req, res) => {
     try {
         const todayStr = new Date().toLocaleDateString('en-CA');
@@ -548,14 +548,14 @@ app.get('/api/doanhthu', async (req, res) => {
             .input('denNgay', sql.Date, denNgay)
             .input('maKhoaHoc', sql.VarChar(20), maKhoaHoc)
             .query(`
-                -- 1. KPI tổng quan
+                -- 1. KPI tổng quan Học phí
                 SELECT
-                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'DaDuyet' THEN p.HocPhiThucThu ELSE 0 END), 0) AS DoanhThuThucThu,
-                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'ChoDuyet' THEN p.HocPhiThucThu ELSE 0 END), 0) AS DoanhThuChoDuyet,
+                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'DaDuyet' THEN p.HocPhiThucThu ELSE 0 END), 0) AS DoanhThuHocPhi,
+                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet IN (N'ChoDuyet', N'ChoThanhToan') THEN p.HocPhiThucThu ELSE 0 END), 0) AS DoanhThuChoDuyet,
                     ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'DaDuyet' AND kh.HocPhiNiemyet > p.HocPhiThucThu
                                     THEN kh.HocPhiNiemyet - p.HocPhiThucThu ELSE 0 END), 0) AS TongUuDai,
                     ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'DaDuyet' THEN 1 ELSE 0 END), 0) AS SoPhieuDaDuyet,
-                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet = N'ChoDuyet' THEN 1 ELSE 0 END), 0) AS SoPhieuChoDuyet
+                    ISNULL(SUM(CASE WHEN p.TrangThaiDuyet IN (N'ChoDuyet', N'ChoThanhToan') THEN 1 ELSE 0 END), 0) AS SoPhieuChoDuyet
                 FROM dbo.PHIEU_DANG_KY p
                 JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
                 WHERE (@maKhoaHoc IS NULL OR p.MaKhoaHoc = @maKhoaHoc)
@@ -566,7 +566,7 @@ app.get('/api/doanhthu', async (req, res) => {
                    OR (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
                   );
 
-                -- 2. Doanh thu thực thu theo ngày
+                -- 2. Doanh thu Học phí theo ngày
                 SELECT
                     CONVERT(VARCHAR(10), CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE), 23) AS Ngay,
                     COUNT(*) AS SoPhieu,
@@ -585,7 +585,7 @@ app.get('/api/doanhthu', async (req, res) => {
                 GROUP BY CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE)
                 ORDER BY Ngay ASC;
 
-                -- 3. Doanh thu thực thu theo 12 tháng trong năm
+                -- 3. Doanh thu Học phí theo 12 tháng trong năm
                 SELECT
                     MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) AS Thang,
                     COUNT(*) AS SoPhieu,
@@ -651,35 +651,224 @@ app.get('/api/doanhthu', async (req, res) => {
                    OR (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
                   )
                 ORDER BY COALESCE(p.NgayDuyet, p.NgayDangKy) DESC, p.MaPhieuDK DESC;
+
+                -- 6. Tổng hợp 3 dòng xuất kho (Bán lẻ / Quà tặng Marketing / Hao hụt kho) trong kỳ lọc
+                ;WITH DongXuat AS (
+                    SELECT
+                        px.MaPX AS MaChungTu,
+                        px.NgayXuat,
+                        px.LoaiXuat,
+                        ct.SoLuong,
+                        CASE WHEN px.LoaiXuat = 'BanLe' THEN ct.SoLuong * ct.DonGiaXuat ELSE 0 END AS DoanhThuThu,
+                        ct.SoLuong * COALESCE(NULLIF(ct.GiaVon, 0), dc.GiaNhap, 0) AS GiaTriVon
+                    FROM dbo.PHIEU_XUAT_KHO px
+                    JOIN dbo.CHI_TIET_XUAT_KHO ct ON px.MaPX = ct.MaPX
+                    JOIN dbo.DUNG_CU_KHO dc       ON ct.MaDungCu = dc.MaDungCu
+                    WHERE (
+                        (@kieuLoc = 'ngay'   AND CAST(px.NgayXuat AS DATE) = @ngay)
+                     OR (@kieuLoc = 'thang'  AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
+                    )
+                    UNION ALL
+                    SELECT
+                        'PQ' + CAST(pq.MaPhatQua AS VARCHAR(15)) AS MaChungTu,
+                        pq.NgayPhat AS NgayXuat,
+                        'TangUuDai' AS LoaiXuat,
+                        pq.SoLuongPhat AS SoLuong,
+                        CAST(0 AS DECIMAL(18, 0)) AS DoanhThuThu,
+                        pq.SoLuongPhat * ISNULL(dc.GiaNhap, 0) AS GiaTriVon
+                    FROM dbo.PHAT_QUA_TANG pq
+                    JOIN dbo.DUNG_CU_KHO dc ON pq.MaDungCu = dc.MaDungCu
+                    WHERE pq.TrangThai = N'DaPhat'
+                      AND (
+                        (@kieuLoc = 'ngay'   AND CAST(pq.NgayPhat AS DATE) = @ngay)
+                     OR (@kieuLoc = 'thang'  AND MONTH(pq.NgayPhat) = @thang AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'khoang' AND CAST(pq.NgayPhat AS DATE) BETWEEN @tuNgay AND @denNgay)
+                      )
+                )
+                SELECT
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'BanLe'     THEN DoanhThuThu ELSE 0 END), 0) AS DoanhThuBanLe,
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'BanLe'     THEN GiaTriVon   ELSE 0 END), 0) AS GiaVonBanLe,
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'BanLe'     THEN SoLuong     ELSE 0 END), 0) AS SoMonBanLe,
+                    COUNT(DISTINCT CASE WHEN LoaiXuat = 'BanLe' THEN MaChungTu   END)            AS SoPhieuBanLe,
+
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'TangUuDai' THEN GiaTriVon   ELSE 0 END), 0) AS ChiPhiQuaTang,
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'TangUuDai' THEN SoLuong     ELSE 0 END), 0) AS SoMonQuaTang,
+                    COUNT(DISTINCT CASE WHEN LoaiXuat = 'TangUuDai' THEN MaChungTu END)          AS SoPhieuQuaTang,
+
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'HaoHut'    THEN GiaTriVon   ELSE 0 END), 0) AS TonThatHaoHut,
+                    ISNULL(SUM(CASE WHEN LoaiXuat = 'HaoHut'    THEN SoLuong     ELSE 0 END), 0) AS SoMonHaoHut,
+                    COUNT(DISTINCT CASE WHEN LoaiXuat = 'HaoHut' THEN MaChungTu  END)            AS SoPhieuHaoHut
+                FROM DongXuat;
+
+                -- 7. Doanh thu Bán lẻ theo ngày (để vẽ biểu đồ cột chồng với Học phí)
+                SELECT
+                    CONVERT(VARCHAR(10), CAST(px.NgayXuat AS DATE), 23) AS Ngay,
+                    ISNULL(SUM(ct.SoLuong * ct.DonGiaXuat), 0) AS DoanhThuBanLe
+                FROM dbo.PHIEU_XUAT_KHO px
+                JOIN dbo.CHI_TIET_XUAT_KHO ct ON px.MaPX = ct.MaPX
+                WHERE px.LoaiXuat = 'BanLe'
+                  AND (
+                      (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
+                   OR (@kieuLoc <> 'khoang' AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                  )
+                GROUP BY CAST(px.NgayXuat AS DATE)
+                ORDER BY Ngay ASC;
+
+                -- 8. Doanh thu Bán lẻ theo 12 tháng trong năm
+                SELECT
+                    MONTH(px.NgayXuat) AS Thang,
+                    ISNULL(SUM(ct.SoLuong * ct.DonGiaXuat), 0) AS DoanhThuBanLe
+                FROM dbo.PHIEU_XUAT_KHO px
+                JOIN dbo.CHI_TIET_XUAT_KHO ct ON px.MaPX = ct.MaPX
+                WHERE px.LoaiXuat = 'BanLe'
+                  AND YEAR(px.NgayXuat) = @nam
+                GROUP BY MONTH(px.NgayXuat)
+                ORDER BY Thang ASC;
+
+                -- 9. Sổ chi tiết 3 dòng xuất kho (Bán lẻ / Quà tặng / Hao hụt)
+                SELECT * FROM (
+                    SELECT
+                        px.MaPX AS MaChungTu,
+                        CONVERT(VARCHAR(10), CAST(px.NgayXuat AS DATE), 23) AS NgayXuat,
+                        px.NgayXuat AS SortTime,
+                        px.LoaiXuat,
+                        N'Phiếu xuất kho' AS Nguon,
+                        ct.MaDungCu,
+                        dc.TenDungCu,
+                        dc.DonViTinh,
+                        ct.SoLuong,
+                        COALESCE(NULLIF(ct.GiaVon, 0), dc.GiaNhap, 0) AS DonGiaVon,
+                        ct.SoLuong * COALESCE(NULLIF(ct.GiaVon, 0), dc.GiaNhap, 0) AS GiaTriVon,
+                        CASE WHEN px.LoaiXuat = 'BanLe' THEN ct.DonGiaXuat ELSE 0 END AS DonGiaBan,
+                        CASE WHEN px.LoaiXuat = 'BanLe' THEN ct.SoLuong * ct.DonGiaXuat ELSE 0 END AS DoanhThuThu,
+                        px.MaPDK,
+                        px.GhiChu,
+                        ISNULL(ql.HoTen, px.MaQL) AS NguoiThucHien
+                    FROM dbo.PHIEU_XUAT_KHO px
+                    JOIN dbo.CHI_TIET_XUAT_KHO ct ON px.MaPX = ct.MaPX
+                    JOIN dbo.DUNG_CU_KHO dc       ON ct.MaDungCu = dc.MaDungCu
+                    LEFT JOIN dbo.QUAN_LY ql      ON px.MaQL = ql.MaQL
+                    WHERE (
+                        (@kieuLoc = 'ngay'   AND CAST(px.NgayXuat AS DATE) = @ngay)
+                     OR (@kieuLoc = 'thang'  AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
+                    )
+                    UNION ALL
+                    SELECT
+                        'PQ' + CAST(pq.MaPhatQua AS VARCHAR(15)) AS MaChungTu,
+                        CONVERT(VARCHAR(10), CAST(pq.NgayPhat AS DATE), 23) AS NgayXuat,
+                        pq.NgayPhat AS SortTime,
+                        'TangUuDai' AS LoaiXuat,
+                        N'Quà ưu đãi nhóm' AS Nguon,
+                        pq.MaDungCu,
+                        dc.TenDungCu,
+                        dc.DonViTinh,
+                        pq.SoLuongPhat AS SoLuong,
+                        ISNULL(dc.GiaNhap, 0) AS DonGiaVon,
+                        pq.SoLuongPhat * ISNULL(dc.GiaNhap, 0) AS GiaTriVon,
+                        CAST(0 AS DECIMAL(18, 0)) AS DonGiaBan,
+                        CAST(0 AS DECIMAL(18, 0)) AS DoanhThuThu,
+                        pq.MaPhieuDK AS MaPDK,
+                        CASE
+                            WHEN pq.GhiChu IS NULL OR LTRIM(RTRIM(pq.GhiChu)) = N''
+                                THEN N'Tặng HV ' + ISNULL(hv.HoTen, N'') + N' (' + pq.MaPhieuDK + N')'
+                            ELSE pq.GhiChu + N' — ' + ISNULL(hv.HoTen, N'')
+                        END AS GhiChu,
+                        ISNULL(ql.HoTen, pq.MaQL) AS NguoiThucHien
+                    FROM dbo.PHAT_QUA_TANG pq
+                    JOIN dbo.DUNG_CU_KHO dc       ON pq.MaDungCu = dc.MaDungCu
+                    LEFT JOIN dbo.PHIEU_DANG_KY p ON pq.MaPhieuDK = p.MaPhieuDK
+                    LEFT JOIN dbo.HOC_VIEN hv     ON p.MaHV = hv.MaHV
+                    LEFT JOIN dbo.QUAN_LY ql      ON pq.MaQL = ql.MaQL
+                    WHERE pq.TrangThai = N'DaPhat'
+                      AND (
+                        (@kieuLoc = 'ngay'   AND CAST(pq.NgayPhat AS DATE) = @ngay)
+                     OR (@kieuLoc = 'thang'  AND MONTH(pq.NgayPhat) = @thang AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'khoang' AND CAST(pq.NgayPhat AS DATE) BETWEEN @tuNgay AND @denNgay)
+                      )
+                ) AS AllXuat
+                ORDER BY SortTime DESC, MaChungTu DESC;
             `);
 
-        const mapThang = new Map(result.recordsets[2].map(r => [r.Thang, r]));
+        const hpTongQuan = result.recordsets[0][0] || {};
+        const khoTongQuan = result.recordsets[5][0] || {
+            DoanhThuBanLe: 0, GiaVonBanLe: 0, SoMonBanLe: 0, SoPhieuBanLe: 0,
+            ChiPhiQuaTang: 0, SoMonQuaTang: 0, SoPhieuQuaTang: 0,
+            TonThatHaoHut: 0, SoMonHaoHut: 0, SoPhieuHaoHut: 0
+        };
+        khoTongQuan.LaiGopBanLe = Number(khoTongQuan.DoanhThuBanLe || 0) - Number(khoTongQuan.GiaVonBanLe || 0);
+
+        const doanhThuHocPhi = Number(hpTongQuan.DoanhThuHocPhi || 0);
+        const doanhThuBanLe = maKhoaHoc ? 0 : Number(khoTongQuan.DoanhThuBanLe || 0);
+
+        const tongQuan = {
+            ...hpTongQuan,
+            DoanhThuHocPhi: doanhThuHocPhi,
+            DoanhThuBanLe: Number(khoTongQuan.DoanhThuBanLe || 0),
+            DoanhThuThucThu: doanhThuHocPhi + doanhThuBanLe
+        };
+
+        // Gộp Học phí + Bán lẻ theo ngày (giữ cả ngày chỉ có bán lẻ)
+        const mapNgay = new Map();
+        for (const r of result.recordsets[1] || []) {
+            mapNgay.set(r.Ngay, {
+                Ngay: r.Ngay,
+                SoPhieu: r.SoPhieu,
+                DoanhThuHocPhi: Number(r.DoanhThu || 0),
+                DoanhThuBanLe: 0,
+                DoanhThu: Number(r.DoanhThu || 0),
+                UuDai: Number(r.UuDai || 0)
+            });
+        }
+        if (!maKhoaHoc) {
+            for (const b of result.recordsets[6] || []) {
+                const cur = mapNgay.get(b.Ngay) || {
+                    Ngay: b.Ngay, SoPhieu: 0, DoanhThuHocPhi: 0, DoanhThuBanLe: 0, DoanhThu: 0, UuDai: 0
+                };
+                cur.DoanhThuBanLe = Number(b.DoanhThuBanLe || 0);
+                cur.DoanhThu = cur.DoanhThuHocPhi + cur.DoanhThuBanLe;
+                mapNgay.set(b.Ngay, cur);
+            }
+        }
+        const theoNgay = [...mapNgay.values()].sort((a, b) => a.Ngay.localeCompare(b.Ngay));
+
+        // Gộp Học phí + Bán lẻ theo 12 tháng
+        const mapThangHP = new Map((result.recordsets[2] || []).map(r => [r.Thang, r]));
+        const mapThangBL = new Map((result.recordsets[7] || []).map(r => [r.Thang, Number(r.DoanhThuBanLe || 0)]));
         const theoThangDayDu = Array.from({ length: 12 }, (_, idx) => {
             const m = idx + 1;
-            const row = mapThang.get(m);
+            const row = mapThangHP.get(m);
+            const dtHP = row ? Number(row.DoanhThu || 0) : 0;
+            const dtBL = maKhoaHoc ? 0 : (mapThangBL.get(m) || 0);
             return {
                 Thang: m,
                 Nhan: `Tháng ${m}`,
                 Nam: nam,
                 SoPhieu: row ? row.SoPhieu : 0,
-                DoanhThu: row ? Number(row.DoanhThu) : 0,
-                UuDai: row ? Number(row.UuDai) : 0
+                DoanhThuHocPhi: dtHP,
+                DoanhThuBanLe: dtBL,
+                DoanhThu: dtHP + dtBL,
+                UuDai: row ? Number(row.UuDai || 0) : 0
             };
         });
 
         res.json({
             boLoc: { kieuLoc, ngay, thang, nam, tuNgay, denNgay, maKhoaHoc: maKhoaHoc || 'ALL' },
-            tongQuan: result.recordsets[0][0],
-            theoNgay: result.recordsets[1],
+            tongQuan,
+            khoTongQuan,
+            theoNgay,
             theoThang: theoThangDayDu,
             theoKhoaHoc: result.recordsets[3],
-            chiTiet: result.recordsets[4]
+            chiTiet: result.recordsets[4],
+            chiTietXuatKho: result.recordsets[8] || []
         });
     } catch (err) {
         console.error('Lỗi lấy báo cáo doanh thu:', err);
         res.status(500).json({ error: err.message });
     }
 });
+
 // 7. API lấy danh sách Huấn luyện viên (để chọn khi mở lớp mới)
 app.get('/api/giaovien', async (req, res) => {
     try {
@@ -2564,7 +2753,7 @@ async function khoTransaction() {
     return new sql.Transaction();
 }
 
-// 1. Tổng hợp kho (kèm phân loại LoaiDungCu & GiaBan)
+// 1. Tổng hợp kho (kèm LoaiDungCu, GiaBan & GiaNhap)
 app.get('/api/kho/tonghop', async (req, res) => {
     try {
         const pool = await poolPromise;
@@ -2572,7 +2761,8 @@ app.get('/api/kho/tonghop', async (req, res) => {
         const dcRes = await pool.request().query(`
             SELECT MaDungCu, TenDungCu, DonViTinh, SoLuongTon,
                    ISNULL(LoaiDungCu, N'TangUuDai') AS LoaiDungCu,
-                   ISNULL(GiaBan, 0) AS GiaBan
+                   ISNULL(GiaBan, 0) AS GiaBan,
+                   ISNULL(GiaNhap, 0) AS GiaNhap
             FROM dbo.DUNG_CU_KHO
             ORDER BY
                 CASE ISNULL(LoaiDungCu, N'TangUuDai')
@@ -2626,12 +2816,13 @@ app.get('/api/kho/tonghop', async (req, res) => {
     }
 });
 
-// 2. Thêm dụng cụ mới (kèm phân loại & giá bán)
+// 2. Thêm dụng cụ mới (kèm phân loại, giá bán & giá nhập/vốn)
 app.post('/api/kho/dungcu', async (req, res) => {
     try {
-        const { tenDungCu, donViTinh, soLuongTon, loaiDungCu, giaBan } = req.body;
+        const { tenDungCu, donViTinh, soLuongTon, loaiDungCu, giaBan, giaNhap } = req.body;
         const loai = ['HoTroHocBoi', 'TangUuDai', 'KinhDoanh'].includes(loaiDungCu) ? loaiDungCu : 'TangUuDai';
         const gia = loai === 'KinhDoanh' ? Math.max(0, Number(giaBan) || 0) : 0;
+        const von = Math.max(0, Number(giaNhap) || 0);
 
         if (!tenDungCu || !tenDungCu.trim()) {
             return res.status(400).json({ error: 'Vui lòng nhập tên dụng cụ.' });
@@ -2663,9 +2854,10 @@ app.post('/api/kho/dungcu', async (req, res) => {
             .input('ton', sql.Int, Math.max(0, Number(soLuongTon) || 0))
             .input('loai', sql.NVarChar(30), loai)
             .input('gia', sql.Decimal(18, 0), gia)
+            .input('von', sql.Decimal(18, 0), von)
             .query(`
-                INSERT INTO dbo.DUNG_CU_KHO (MaDungCu, TenDungCu, DonViTinh, SoLuongTon, LoaiDungCu, GiaBan)
-                VALUES (@ma, @ten, @dv, @ton, @loai, @gia)
+                INSERT INTO dbo.DUNG_CU_KHO (MaDungCu, TenDungCu, DonViTinh, SoLuongTon, LoaiDungCu, GiaBan, GiaNhap)
+                VALUES (@ma, @ten, @dv, @ton, @loai, @gia, @von)
             `);
 
         res.json({ message: `Đã thêm dụng cụ "${tenDungCu.trim()}" (${maMoi}) vào kho!`, maDungCu: maMoi });
@@ -2674,11 +2866,11 @@ app.post('/api/kho/dungcu', async (req, res) => {
     }
 });
 
-// 3. Cập nhật dụng cụ / Nhập kho / Xuất bán (kinh doanh)
+// 3. Cập nhật dụng cụ / Nhập kho / Xuất bán nhanh (tự sinh phiếu BanLe để cộng Doanh thu)
 app.put('/api/kho/dungcu/:maDungCu', async (req, res) => {
     try {
         const { maDungCu } = req.params;
-        const { nhapThem, xuatBan, tenDungCu, donViTinh, soLuongTon, loaiDungCu, giaBan } = req.body;
+        const { nhapThem, xuatBan, tenDungCu, donViTinh, soLuongTon, loaiDungCu, giaBan, giaNhap, maQL } = req.body;
         const pool = await poolPromise;
 
         // Nhập bổ sung tồn kho
@@ -2694,33 +2886,81 @@ app.put('/api/kho/dungcu/:maDungCu', async (req, res) => {
             return res.json({ message: `Đã nhập thêm ${sl} vào kho cho mã ${maDungCu}.` });
         }
 
-        // Xuất bán nhanh (dành cho dụng cụ kinh doanh)
+        // Xuất bán nhanh -> Tự tạo PHIEU_XUAT_KHO (BanLe) + CHI_TIET_XUAT_KHO để ghi nhận Doanh thu
         if (xuatBan !== undefined) {
             const sl = Number(xuatBan);
             if (!Number.isInteger(sl) || sl <= 0) {
                 return res.status(400).json({ error: 'Số lượng xuất bán phải là số nguyên dương.' });
             }
-            const curRes = await pool.request()
-                .input('ma', sql.VarChar(20), maDungCu)
-                .query('SELECT TenDungCu, SoLuongTon, GiaBan, LoaiDungCu FROM dbo.DUNG_CU_KHO WHERE MaDungCu = @ma');
-            if (!curRes.recordset.length) {
-                return res.status(404).json({ error: 'Không tìm thấy dụng cụ.' });
+
+            const tx = new sql.Transaction(pool);
+            let started = false;
+            try {
+                await tx.begin();
+                started = true;
+
+                const curRes = await new sql.Request(tx)
+                    .input('ma', sql.VarChar(20), maDungCu)
+                    .query(`
+                        SELECT TenDungCu, SoLuongTon, ISNULL(GiaBan, 0) AS GiaBan, ISNULL(GiaNhap, 0) AS GiaNhap, LoaiDungCu
+                        FROM dbo.DUNG_CU_KHO WITH (UPDLOCK, ROWLOCK)
+                        WHERE MaDungCu = @ma
+                    `);
+
+                if (!curRes.recordset.length) throw new Error('Không tìm thấy dụng cụ.');
+                const item = curRes.recordset[0];
+                if (item.SoLuongTon < sl) throw new Error(`Tồn kho không đủ (hiện còn ${item.SoLuongTon}).`);
+
+                const maPX = await sinhMaTiepTheo(tx, 'PHIEU_XUAT_KHO', 'MaPX', 'PX');
+                const donGiaXuat = Number(item.GiaBan || 0);
+                const giaVon = Number(item.GiaNhap || 0);
+                const thanhTien = sl * donGiaXuat;
+
+                await new sql.Request(tx)
+                    .input('MaPX', sql.VarChar(20), maPX)
+                    .input('MaQL', sql.VarChar(20), maQL || 'QL01')
+                    .input('TongTien', sql.Decimal(18, 0), thanhTien)
+                    .input('GhiChu', sql.NVarChar(255), `Xuất bán nhanh tại quầy: ${item.TenDungCu}`)
+                    .query(`
+                        INSERT INTO dbo.PHIEU_XUAT_KHO (MaPX, NgayXuat, MaQL, LoaiXuat, MaPDK, TongTien, GhiChu)
+                        VALUES (@MaPX, GETDATE(), @MaQL, 'BanLe', NULL, @TongTien, @GhiChu)
+                    `);
+
+                await new sql.Request(tx)
+                    .input('MaPX', sql.VarChar(20), maPX)
+                    .input('MaDungCu', sql.VarChar(20), maDungCu)
+                    .input('SoLuong', sql.Int, sl)
+                    .input('DonGiaXuat', sql.Decimal(18, 0), donGiaXuat)
+                    .input('GiaVon', sql.Decimal(18, 0), giaVon)
+                    .query(`
+                        INSERT INTO dbo.CHI_TIET_XUAT_KHO (MaPX, MaDungCu, SoLuong, DonGiaXuat, GiaVon)
+                        VALUES (@MaPX, @MaDungCu, @SoLuong, @DonGiaXuat, @GiaVon)
+                    `);
+
+                // Nếu CSDL không có Trigger trừ kho trên CHI_TIET_XUAT_KHO thì tự trừ tay
+                const trgRes = await new sql.Request(tx).query(`
+                    SELECT COUNT(*) AS Cnt FROM sys.triggers
+                    WHERE parent_id = OBJECT_ID('dbo.CHI_TIET_XUAT_KHO') AND is_disabled = 0
+                `);
+                if (Number(trgRes.recordset[0]?.Cnt || 0) === 0) {
+                    await new sql.Request(tx)
+                        .input('ma', sql.VarChar(20), maDungCu)
+                        .input('sl', sql.Int, sl)
+                        .query('UPDATE dbo.DUNG_CU_KHO SET SoLuongTon = SoLuongTon - @sl WHERE MaDungCu = @ma');
+                }
+
+                await tx.commit();
+                started = false;
+                return res.json({
+                    message: `Đã lập phiếu xuất bán ${maPX} (${sl} "${item.TenDungCu}"). Doanh thu bán lẻ: +${thanhTien.toLocaleString('vi-VN')} đ.`
+                });
+            } catch (txErr) {
+                if (started) try { await tx.rollback(); } catch {}
+                return res.status(400).json({ error: txErr.message });
             }
-            const item = curRes.recordset[0];
-            if (item.SoLuongTon < sl) {
-                return res.status(400).json({ error: `Tồn kho không đủ (hiện còn ${item.SoLuongTon}).` });
-            }
-            await pool.request()
-                .input('ma', sql.VarChar(20), maDungCu)
-                .input('sl', sql.Int, sl)
-                .query('UPDATE dbo.DUNG_CU_KHO SET SoLuongTon = SoLuongTon - @sl WHERE MaDungCu = @ma');
-            const thanhTien = sl * Number(item.GiaBan || 0);
-            return res.json({
-                message: `Đã xuất bán ${sl} "${item.TenDungCu}". Thành tiền: ${thanhTien.toLocaleString('vi-VN')} đ.`
-            });
         }
 
-               // Sửa thông tin dụng cụ (giữ nguyên LoaiDungCu & GiaBan nếu form không gửi lên)
+        // Sửa thông tin dụng cụ
         if (!tenDungCu || !tenDungCu.trim()) {
             return res.status(400).json({ error: 'Vui lòng nhập tên dụng cụ.' });
         }
@@ -2734,6 +2974,9 @@ app.put('/api/kho/dungcu/:maDungCu', async (req, res) => {
         const giaParam = (giaBan !== undefined && giaBan !== null && giaBan !== '')
             ? Math.max(0, Number(giaBan) || 0)
             : null;
+        const vonParam = (giaNhap !== undefined && giaNhap !== null && giaNhap !== '')
+            ? Math.max(0, Number(giaNhap) || 0)
+            : null;
 
         await pool.request()
             .input('ma', sql.VarChar(20), maDungCu)
@@ -2742,6 +2985,7 @@ app.put('/api/kho/dungcu/:maDungCu', async (req, res) => {
             .input('ton', sql.Int, ton)
             .input('loai', sql.NVarChar(30), loaiParam)
             .input('gia', sql.Decimal(18, 0), giaParam)
+            .input('von', sql.Decimal(18, 0), vonParam)
             .query(`
                 UPDATE dbo.DUNG_CU_KHO
                 SET TenDungCu  = @ten,
@@ -2751,12 +2995,12 @@ app.put('/api/kho/dungcu/:maDungCu', async (req, res) => {
                     GiaBan     = CASE
                                      WHEN ISNULL(@loai, LoaiDungCu) = N'KinhDoanh' THEN ISNULL(@gia, GiaBan)
                                      ELSE 0
-                                 END
+                                 END,
+                    GiaNhap    = ISNULL(@von, GiaNhap)
                 WHERE MaDungCu = @ma
             `);
 
         res.json({ message: `Đã cập nhật dụng cụ ${maDungCu}.` });
-
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
@@ -3448,16 +3692,19 @@ app.get('/api/quanly/kho/tonghop', async (req, res) => {
   }
 });
 
-// 2. Lập phiếu NHẬP KHO (Trigger SQL tự động cộng tồn kho)
+// 2. Lập phiếu NHẬP KHO (tự cập nhật GiaNhap + kiểm tra Trigger cộng tồn)
 app.post('/api/quanly/kho/nhap', async (req, res) => {
   const { maQL, nhaCungCap, ghiChu, chiTiet } = req.body;
   if (!Array.isArray(chiTiet) || chiTiet.length === 0) {
     return res.status(400).json({ error: 'Vui lòng chọn ít nhất 1 dụng cụ nhập kho.' });
   }
 
-  const tx = new sql.Transaction(pool);
+  const dbPool = await poolPromise;
+  const tx = new sql.Transaction(dbPool);
+  let started = false;
   try {
     await tx.begin();
+    started = true;
     const maPN = await sinhMaTiepTheo(tx, 'PHIEU_NHAP_KHO', 'MaPN', 'PN');
     const tongTien = chiTiet.reduce((s, i) => s + Number(i.soLuong) * Number(i.donGiaNhap), 0);
 
@@ -3472,27 +3719,51 @@ app.post('/api/quanly/kho/nhap', async (req, res) => {
         VALUES (@MaPN, GETDATE(), @MaQL, @NhaCungCap, @TongTien, @GhiChu)
       `);
 
+    const trgRes = await new sql.Request(tx).query(`
+      SELECT COUNT(*) AS Cnt FROM sys.triggers
+      WHERE parent_id = OBJECT_ID('dbo.CHI_TIET_NHAP_KHO') AND is_disabled = 0
+    `);
+    const coTriggerNhap = Number(trgRes.recordset[0]?.Cnt || 0) > 0;
+
     for (const item of chiTiet) {
+      const maDC = item.maDungCu || item.maDC;
+      const sl = Number(item.soLuong);
+      const giaNhap = Math.max(0, Number(item.donGiaNhap) || 0);
+
       await new sql.Request(tx)
         .input('MaPN', sql.VarChar(20), maPN)
-        .input('MaDungCu', sql.VarChar(20), item.maDungCu || item.maDC)
-        .input('SoLuong', sql.Int, Number(item.soLuong))
-        .input('DonGiaNhap', sql.Decimal(18, 0), Number(item.donGiaNhap))
+        .input('MaDungCu', sql.VarChar(20), maDC)
+        .input('SoLuong', sql.Int, sl)
+        .input('DonGiaNhap', sql.Decimal(18, 0), giaNhap)
         .query(`
           INSERT INTO CHI_TIET_NHAP_KHO (MaPN, MaDungCu, SoLuong, DonGiaNhap)
           VALUES (@MaPN, @MaDungCu, @SoLuong, @DonGiaNhap)
         `);
+
+      // Cập nhật giá nhập mới nhất (và cộng tồn nếu máy không có Trigger)
+      await new sql.Request(tx)
+        .input('MaDungCu', sql.VarChar(20), maDC)
+        .input('SoLuong', sql.Int, sl)
+        .input('GiaNhap', sql.Decimal(18, 0), giaNhap)
+        .input('CongTon', sql.Int, coTriggerNhap ? 0 : sl)
+        .query(`
+          UPDATE dbo.DUNG_CU_KHO
+          SET SoLuongTon = SoLuongTon + @CongTon,
+              GiaNhap    = CASE WHEN @GiaNhap > 0 THEN @GiaNhap ELSE GiaNhap END
+          WHERE MaDungCu = @MaDungCu
+        `);
     }
 
     await tx.commit();
+    started = false;
     res.json({ success: true, maPN, message: `Đã lập phiếu nhập ${maPN} thành công!` });
   } catch (err) {
-    await tx.rollback();
+    if (started) try { await tx.rollback(); } catch {}
     res.status(400).json({ error: err.message });
   }
 });
 
-// 3. Lập phiếu XUẤT KHO: BanLe / TangUuDai / HaoHut (Trigger SQL tự kiểm tra & trừ tồn)
+// 3. Lập phiếu XUẤT KHO: BanLe / TangUuDai / HaoHut (lưu cứng GiaVon & tự kiểm tra Trigger)
 app.post('/api/quanly/kho/xuat', async (req, res) => {
   const { maQL, loaiXuat, maPDK, ghiChu, chiTiet } = req.body;
   if (!['BanLe', 'TangUuDai', 'HaoHut'].includes(loaiXuat)) {
@@ -3501,18 +3772,47 @@ app.post('/api/quanly/kho/xuat', async (req, res) => {
   if (!Array.isArray(chiTiet) || chiTiet.length === 0) {
     return res.status(400).json({ error: 'Vui lòng chọn ít nhất 1 dụng cụ xuất kho.' });
   }
+  if (loaiXuat === 'HaoHut' && (!ghiChu || !ghiChu.trim())) {
+    return res.status(400).json({ error: 'Với phiếu Hao hụt, vui lòng nhập rõ lý do (rách mũ, trầy kính, hỏng phao, mất kiểm kê...).' });
+  }
 
-  const tx = new sql.Transaction(pool);
+  const dbPool = await poolPromise;
+  const tx = new sql.Transaction(dbPool);
+  let started = false;
   try {
     await tx.begin();
+    started = true;
+
     const maPX = await sinhMaTiepTheo(tx, 'PHIEU_XUAT_KHO', 'MaPX', 'PX');
 
-    const danhSachChuan = chiTiet.map(i => ({
-      maDungCu: i.maDungCu || i.maDC,
-      soLuong: Number(i.soLuong),
-      donGiaXuat: loaiXuat === 'BanLe' ? Number(i.donGiaXuat) : 0
-    }));
+    // Chụp giá vốn (GiaNhap) & kiểm tra tồn kho thực tế từng món
+    const danhSachChuan = [];
+    for (const i of chiTiet) {
+      const maDC = i.maDungCu || i.maDC;
+      const sl = Number(i.soLuong);
+      const dcRes = await new sql.Request(tx)
+        .input('MaDC', sql.VarChar(20), maDC)
+        .query(`
+          SELECT TenDungCu, SoLuongTon, ISNULL(GiaNhap, 0) AS GiaNhap, ISNULL(GiaBan, 0) AS GiaBan
+          FROM dbo.DUNG_CU_KHO WITH (UPDLOCK, ROWLOCK)
+          WHERE MaDungCu = @MaDC
+        `);
+      if (!dcRes.recordset.length) throw new Error(`Không tìm thấy dụng cụ ${maDC}.`);
+      const dc = dcRes.recordset[0];
+      if (dc.SoLuongTon < sl) {
+        throw new Error(`Dụng cụ "${dc.TenDungCu}" chỉ còn tồn ${dc.SoLuongTon}, không đủ xuất ${sl}.`);
+      }
+
+      danhSachChuan.push({
+        maDungCu: maDC,
+        soLuong: sl,
+        donGiaXuat: loaiXuat === 'BanLe' ? (Number(i.donGiaXuat) || Number(dc.GiaBan || 0)) : 0,
+        giaVon: Number(dc.GiaNhap || 0)
+      });
+    }
+
     const tongTien = danhSachChuan.reduce((s, i) => s + i.soLuong * i.donGiaXuat, 0);
+    const tongVon = danhSachChuan.reduce((s, i) => s + i.soLuong * i.giaVon, 0);
 
     await new sql.Request(tx)
       .input('MaPX', sql.VarChar(20), maPX)
@@ -3520,11 +3820,17 @@ app.post('/api/quanly/kho/xuat', async (req, res) => {
       .input('LoaiXuat', sql.VarChar(30), loaiXuat)
       .input('MaPDK', sql.VarChar(20), maPDK || null)
       .input('TongTien', sql.Decimal(18, 0), tongTien)
-      .input('GhiChu', sql.NVarChar(255), ghiChu || '')
+      .input('GhiChu', sql.NVarChar(255), (ghiChu || '').trim())
       .query(`
         INSERT INTO PHIEU_XUAT_KHO (MaPX, NgayXuat, MaQL, LoaiXuat, MaPDK, TongTien, GhiChu)
         VALUES (@MaPX, GETDATE(), @MaQL, @LoaiXuat, @MaPDK, @TongTien, @GhiChu)
       `);
+
+    const trgRes = await new sql.Request(tx).query(`
+      SELECT COUNT(*) AS Cnt FROM sys.triggers
+      WHERE parent_id = OBJECT_ID('dbo.CHI_TIET_XUAT_KHO') AND is_disabled = 0
+    `);
+    const coTriggerXuat = Number(trgRes.recordset[0]?.Cnt || 0) > 0;
 
     for (const item of danhSachChuan) {
       await new sql.Request(tx)
@@ -3532,16 +3838,32 @@ app.post('/api/quanly/kho/xuat', async (req, res) => {
         .input('MaDungCu', sql.VarChar(20), item.maDungCu)
         .input('SoLuong', sql.Int, item.soLuong)
         .input('DonGiaXuat', sql.Decimal(18, 0), item.donGiaXuat)
+        .input('GiaVon', sql.Decimal(18, 0), item.giaVon)
         .query(`
-          INSERT INTO CHI_TIET_XUAT_KHO (MaPX, MaDungCu, SoLuong, DonGiaXuat)
-          VALUES (@MaPX, @MaDungCu, @SoLuong, @DonGiaXuat)
+          INSERT INTO CHI_TIET_XUAT_KHO (MaPX, MaDungCu, SoLuong, DonGiaXuat, GiaVon)
+          VALUES (@MaPX, @MaDungCu, @SoLuong, @DonGiaXuat, @GiaVon)
         `);
+
+      if (!coTriggerXuat) {
+        await new sql.Request(tx)
+          .input('MaDungCu', sql.VarChar(20), item.maDungCu)
+          .input('SoLuong', sql.Int, item.soLuong)
+          .query(`UPDATE dbo.DUNG_CU_KHO SET SoLuongTon = SoLuongTon - @SoLuong WHERE MaDungCu = @MaDungCu`);
+      }
     }
 
     await tx.commit();
-    res.json({ success: true, maPX, tongTien, message: `Đã lập phiếu xuất ${maPX} (${loaiXuat})!` });
+    started = false;
+
+    const nhanLoai = loaiXuat === 'BanLe'
+      ? `Bán lẻ — Doanh thu: +${tongTien.toLocaleString('vi-VN')} đ`
+      : (loaiXuat === 'TangUuDai'
+        ? `Quà tặng Marketing — Chi phí vốn: ${tongVon.toLocaleString('vi-VN')} đ`
+        : `Hao hụt kho — Tổn thất vốn: ${tongVon.toLocaleString('vi-VN')} đ`);
+
+    res.json({ success: true, maPX, tongTien, tongVon, message: `Đã lập phiếu xuất ${maPX} (${nhanLoai})!` });
   } catch (err) {
-    await tx.rollback();
+    if (started) try { await tx.rollback(); } catch {}
     res.status(400).json({ error: err.message });
   }
 });
