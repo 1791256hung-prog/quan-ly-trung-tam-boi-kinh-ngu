@@ -523,7 +523,7 @@ app.get('/api/lophoc/:maLop/hocvien', async (req, res) => {
 app.get('/api/doanhthu', async (req, res) => {
     try {
         const todayStr = new Date().toLocaleDateString('en-CA');
-        const kieuLoc = ['ngay', 'thang', 'khoang'].includes(req.query.kieuLoc)
+        const kieuLoc = ['ngay', 'thang', 'quy', 'nam', 'khoang'].includes(req.query.kieuLoc)
             ? req.query.kieuLoc
             : 'thang';
 
@@ -534,6 +534,7 @@ app.get('/api/doanhthu', async (req, res) => {
         const refDate = new Date(`${(kieuLoc === 'khoang' ? denNgay : ngay)}T00:00:00`);
         const thang = Number(req.query.thang) || (refDate.getMonth() + 1);
         const nam = Number(req.query.nam) || refDate.getFullYear();
+        const quy = Math.min(4, Math.max(1, Number(req.query.quy) || Math.ceil(thang / 3)));
         const maKhoaHoc = req.query.maKhoaHoc && req.query.maKhoaHoc !== 'ALL'
             ? req.query.maKhoaHoc
             : null;
@@ -543,6 +544,7 @@ app.get('/api/doanhthu', async (req, res) => {
             .input('kieuLoc', sql.VarChar(20), kieuLoc)
             .input('ngay', sql.Date, ngay)
             .input('thang', sql.Int, thang)
+            .input('quy', sql.Int, quy)
             .input('nam', sql.Int, nam)
             .input('tuNgay', sql.Date, tuNgay)
             .input('denNgay', sql.Date, denNgay)
@@ -563,6 +565,9 @@ app.get('/api/doanhthu', async (req, res) => {
                       (@kieuLoc = 'ngay'   AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) = @ngay)
                    OR (@kieuLoc = 'thang'  AND MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @thang
                                            AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, COALESCE(p.NgayDuyet, p.NgayDangKy)) = @quy
+                                           AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'nam'    AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
                    OR (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
                   );
 
@@ -579,8 +584,11 @@ app.get('/api/doanhthu', async (req, res) => {
                   AND (@maKhoaHoc IS NULL OR p.MaKhoaHoc = @maKhoaHoc)
                   AND (
                       (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
-                   OR (@kieuLoc <> 'khoang' AND MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @thang
-                                            AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, COALESCE(p.NgayDuyet, p.NgayDangKy)) = @quy
+                                           AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'nam'    AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc IN ('ngay', 'thang') AND MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @thang
+                                                     AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
                   )
                 GROUP BY CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE)
                 ORDER BY Ngay ASC;
@@ -615,6 +623,9 @@ app.get('/api/doanhthu', async (req, res) => {
                       (@kieuLoc = 'ngay'   AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) = @ngay)
                    OR (@kieuLoc = 'thang'  AND MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @thang
                                            AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, COALESCE(p.NgayDuyet, p.NgayDangKy)) = @quy
+                                           AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'nam'    AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
                    OR (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
                   )
                 GROUP BY kh.MaKhoaHoc, kh.TenKhoaHoc, kh.LoaiLop
@@ -648,6 +659,9 @@ app.get('/api/doanhthu', async (req, res) => {
                       (@kieuLoc = 'ngay'   AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) = @ngay)
                    OR (@kieuLoc = 'thang'  AND MONTH(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @thang
                                            AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, COALESCE(p.NgayDuyet, p.NgayDangKy)) = @quy
+                                           AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
+                   OR (@kieuLoc = 'nam'    AND YEAR(COALESCE(p.NgayDuyet, p.NgayDangKy)) = @nam)
                    OR (@kieuLoc = 'khoang' AND CAST(COALESCE(p.NgayDuyet, p.NgayDangKy) AS DATE) BETWEEN @tuNgay AND @denNgay)
                   )
                 ORDER BY COALESCE(p.NgayDuyet, p.NgayDangKy) DESC, p.MaPhieuDK DESC;
@@ -667,6 +681,8 @@ app.get('/api/doanhthu', async (req, res) => {
                     WHERE (
                         (@kieuLoc = 'ngay'   AND CAST(px.NgayXuat AS DATE) = @ngay)
                      OR (@kieuLoc = 'thang'  AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, px.NgayXuat) = @quy AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'nam'    AND YEAR(px.NgayXuat) = @nam)
                      OR (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
                     )
                     UNION ALL
@@ -683,6 +699,8 @@ app.get('/api/doanhthu', async (req, res) => {
                       AND (
                         (@kieuLoc = 'ngay'   AND CAST(pq.NgayPhat AS DATE) = @ngay)
                      OR (@kieuLoc = 'thang'  AND MONTH(pq.NgayPhat) = @thang AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, pq.NgayPhat) = @quy AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'nam'    AND YEAR(pq.NgayPhat) = @nam)
                      OR (@kieuLoc = 'khoang' AND CAST(pq.NgayPhat AS DATE) BETWEEN @tuNgay AND @denNgay)
                       )
                 )
@@ -710,7 +728,9 @@ app.get('/api/doanhthu', async (req, res) => {
                 WHERE px.LoaiXuat = 'BanLe'
                   AND (
                       (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
-                   OR (@kieuLoc <> 'khoang' AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                   OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, px.NgayXuat) = @quy AND YEAR(px.NgayXuat) = @nam)
+                   OR (@kieuLoc = 'nam'    AND YEAR(px.NgayXuat) = @nam)
+                   OR (@kieuLoc IN ('ngay', 'thang') AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
                   )
                 GROUP BY CAST(px.NgayXuat AS DATE)
                 ORDER BY Ngay ASC;
@@ -752,6 +772,8 @@ app.get('/api/doanhthu', async (req, res) => {
                     WHERE (
                         (@kieuLoc = 'ngay'   AND CAST(px.NgayXuat AS DATE) = @ngay)
                      OR (@kieuLoc = 'thang'  AND MONTH(px.NgayXuat) = @thang AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, px.NgayXuat) = @quy AND YEAR(px.NgayXuat) = @nam)
+                     OR (@kieuLoc = 'nam'    AND YEAR(px.NgayXuat) = @nam)
                      OR (@kieuLoc = 'khoang' AND CAST(px.NgayXuat AS DATE) BETWEEN @tuNgay AND @denNgay)
                     )
                     UNION ALL
@@ -785,6 +807,8 @@ app.get('/api/doanhthu', async (req, res) => {
                       AND (
                         (@kieuLoc = 'ngay'   AND CAST(pq.NgayPhat AS DATE) = @ngay)
                      OR (@kieuLoc = 'thang'  AND MONTH(pq.NgayPhat) = @thang AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'quy'    AND DATEPART(QUARTER, pq.NgayPhat) = @quy AND YEAR(pq.NgayPhat) = @nam)
+                     OR (@kieuLoc = 'nam'    AND YEAR(pq.NgayPhat) = @nam)
                      OR (@kieuLoc = 'khoang' AND CAST(pq.NgayPhat AS DATE) BETWEEN @tuNgay AND @denNgay)
                       )
                 ) AS AllXuat
@@ -854,7 +878,7 @@ app.get('/api/doanhthu', async (req, res) => {
         });
 
         res.json({
-            boLoc: { kieuLoc, ngay, thang, nam, tuNgay, denNgay, maKhoaHoc: maKhoaHoc || 'ALL' },
+            boLoc: { kieuLoc, ngay, thang, quy, nam, tuNgay, denNgay, maKhoaHoc: maKhoaHoc || 'ALL' },
             tongQuan,
             khoTongQuan,
             theoNgay,
@@ -868,6 +892,7 @@ app.get('/api/doanhthu', async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
 
 // 7. API lấy danh sách Huấn luyện viên (để chọn khi mở lớp mới)
 app.get('/api/giaovien', async (req, res) => {
@@ -5107,6 +5132,376 @@ app.get('/api/public/danh-gia', async (req, res) => {
   } catch (err) {
     res.json([]); // Nếu lỗi bảng thì trả mảng rỗng để trang chủ dùng dữ liệu dự phòng
   }
+});
+// =========================================================================
+// ĐÁNH GIÁ HLV & PHẢN HỒI LÊN TRUNG TÂM (3 VAI TRÒ: HỌC VIÊN / QUẢN LÝ / HLV)
+// =========================================================================
+
+// 1. Học viên tải: Map HLV theo phiếu + Danh sách đánh giá đã gửi + Danh sách phản hồi đã gửi
+app.get('/api/hocvien/:maHV/danhgia-phanhoi', async (req, res) => {
+    try {
+        const { maHV } = req.params;
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input('maHV', sql.VarChar(20), maHV)
+            .query(`
+                -- Map MaPhieuDK -> Lop + HLV
+                SELECT
+                    p.MaPhieuDK,
+                    p.MaLop,
+                    l.MaGV,
+                    gv.HoTen AS TenGV
+                FROM dbo.PHIEU_DANG_KY p
+                JOIN dbo.LOP_HOC l    ON p.MaLop = l.MaLop
+                JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+                WHERE p.MaHV = @maHV AND p.MaLop IS NOT NULL;
+
+                -- Các đánh giá HLV học viên đã gửi
+                SELECT
+                    dg.MaDanhGia,
+                    dg.MaPhieuDK,
+                    dg.MaLop,
+                    dg.MaGV,
+                    gv.HoTen AS TenGV,
+                    dg.SoSao,
+                    dg.SaoTanTam,
+                    dg.SaoDeHieu,
+                    dg.SaoAnToan,
+                    dg.NhanXet,
+                    dg.NgayDanhGia,
+                    dg.NgayCapNhat
+                FROM dbo.DANH_GIA_HLV dg
+                JOIN dbo.GIAO_VIEN gv ON dg.MaGV = gv.MaGV
+                WHERE dg.MaHV = @maHV
+                ORDER BY dg.NgayDanhGia DESC;
+
+                -- Các phản hồi riêng tư học viên gửi lên trung tâm
+                SELECT
+                    ph.MaPhanHoi,
+                    ph.MaPhieuDK,
+                    ph.MaLop,
+                    ph.MaGV,
+                    gv.HoTen AS TenGV,
+                    kh.TenKhoaHoc,
+                    ph.LoaiPhanHoi,
+                    ph.TieuDe,
+                    ph.NoiDung,
+                    ph.TrangThai,
+                    ph.PhanHoiQuanLy,
+                    ql.HoTen AS TenQuanLy,
+                    ph.NgayGui,
+                    ph.NgayXuLy
+                FROM dbo.PHAN_HOI_TRUNG_TAM ph
+                LEFT JOIN dbo.GIAO_VIEN gv     ON ph.MaGV = gv.MaGV
+                LEFT JOIN dbo.QUAN_LY ql       ON ph.MaQL = ql.MaQL
+                LEFT JOIN dbo.PHIEU_DANG_KY p  ON ph.MaPhieuDK = p.MaPhieuDK
+                LEFT JOIN dbo.KHOA_HOC kh      ON p.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE ph.MaHV = @maHV
+                ORDER BY ph.NgayGui DESC;
+            `);
+
+        res.json({
+            hlvTheoPhieu: result.recordsets[0] || [],
+            danhGia: result.recordsets[1] || [],
+            phanHoi: result.recordsets[2] || []
+        });
+    } catch (err) {
+        console.error('Lỗi tải đánh giá & phản hồi học viên:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 2. Học viên gửi / cập nhật đánh giá HLV theo MaPhieuDK
+app.post('/api/danhgia-hlv', async (req, res) => {
+    try {
+        const { maPhieuDK, maHV, soSao, saoTanTam, saoDeHieu, saoAnToan, nhanXet } = req.body;
+        const sao = Number(soSao);
+        if (!maPhieuDK || !maHV || !sao || sao < 1 || sao > 5) {
+            return res.status(400).json({ error: 'Vui lòng chọn số sao hợp lệ (từ 1 đến 5).' });
+        }
+
+        const pool = await poolPromise;
+        // Xác thực phiếu thuộc học viên, đã duyệt và đã được xếp lớp có HLV
+        const check = await pool.request()
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .input('maHV', sql.VarChar(20), maHV)
+            .query(`
+                SELECT p.MaPhieuDK, p.MaLop, l.MaGV
+                FROM dbo.PHIEU_DANG_KY p
+                JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
+                WHERE p.MaPhieuDK = @maPhieuDK
+                  AND p.MaHV = @maHV
+                  AND p.TrangThaiDuyet = N'DaDuyet'
+            `);
+
+        if (!check.recordset.length) {
+            return res.status(400).json({ error: 'Chỉ có thể đánh giá HLV cho lớp đã duyệt và đã xếp lịch học.' });
+        }
+
+        const { MaLop, MaGV } = check.recordset[0];
+        await pool.request()
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .input('maHV', sql.VarChar(20), maHV)
+            .input('maLop', sql.VarChar(20), MaLop)
+            .input('maGV', sql.VarChar(20), MaGV)
+            .input('soSao', sql.TinyInt, sao)
+            .input('saoTanTam', sql.TinyInt, saoTanTam ? Number(saoTanTam) : null)
+            .input('saoDeHieu', sql.TinyInt, saoDeHieu ? Number(saoDeHieu) : null)
+            .input('saoAnToan', sql.TinyInt, saoAnToan ? Number(saoAnToan) : null)
+            .input('nhanXet', sql.NVarChar(500), (nhanXet || '').trim() || null)
+            .query(`
+                IF EXISTS (SELECT 1 FROM dbo.DANH_GIA_HLV WHERE MaPhieuDK = @maPhieuDK)
+                BEGIN
+                    UPDATE dbo.DANH_GIA_HLV
+                    SET SoSao       = @soSao,
+                        SaoTanTam   = @saoTanTam,
+                        SaoDeHieu   = @saoDeHieu,
+                        SaoAnToan   = @saoAnToan,
+                        NhanXet     = @nhanXet,
+                        NgayCapNhat = GETDATE()
+                    WHERE MaPhieuDK = @maPhieuDK;
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO dbo.DANH_GIA_HLV
+                        (MaPhieuDK, MaHV, MaLop, MaGV, SoSao, SaoTanTam, SaoDeHieu, SaoAnToan, NhanXet)
+                    VALUES
+                        (@maPhieuDK, @maHV, @maLop, @maGV, @soSao, @saoTanTam, @saoDeHieu, @saoAnToan, @nhanXet);
+                END
+            `);
+
+        res.json({ message: 'Đã lưu đánh giá HLV thành công! Cảm ơn bạn đã góp ý.' });
+    } catch (err) {
+        console.error('Lỗi lưu đánh giá HLV:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 3. Học viên gửi phản hồi / khiếu nại riêng tư lên Trung tâm (HLV không thấy)
+app.post('/api/phanhoi', async (req, res) => {
+    try {
+        const { maHV, maPhieuDK, loaiPhanHoi, tieuDe, noiDung } = req.body;
+        if (!maHV || !loaiPhanHoi || !tieuDe?.trim() || !noiDung?.trim()) {
+            return res.status(400).json({ error: 'Vui lòng nhập đầy đủ loại phản hồi, tiêu đề và nội dung.' });
+        }
+
+        const pool = await poolPromise;
+        let maLop = null;
+        let maGV = null;
+
+        if (maPhieuDK) {
+            const pRes = await pool.request()
+                .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+                .input('maHV', sql.VarChar(20), maHV)
+                .query(`
+                    SELECT p.MaLop, l.MaGV
+                    FROM dbo.PHIEU_DANG_KY p
+                    LEFT JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
+                    WHERE p.MaPhieuDK = @maPhieuDK AND p.MaHV = @maHV
+                `);
+            if (pRes.recordset.length) {
+                maLop = pRes.recordset[0].MaLop;
+                maGV = pRes.recordset[0].MaGV;
+            }
+        }
+
+        await pool.request()
+            .input('maHV', sql.VarChar(20), maHV)
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK || null)
+            .input('maLop', sql.VarChar(20), maLop)
+            .input('maGV', sql.VarChar(20), maGV)
+            .input('loaiPhanHoi', sql.NVarChar(60), loaiPhanHoi.trim())
+            .input('tieuDe', sql.NVarChar(150), tieuDe.trim())
+            .input('noiDung', sql.NVarChar(1000), noiDung.trim())
+            .query(`
+                INSERT INTO dbo.PHAN_HOI_TRUNG_TAM
+                    (MaHV, MaPhieuDK, MaLop, MaGV, LoaiPhanHoi, TieuDe, NoiDung, TrangThai)
+                VALUES
+                    (@maHV, @maPhieuDK, @maLop, @maGV, @loaiPhanHoi, @tieuDe, @noiDung, N'MoiGui')
+            `);
+
+        res.json({ message: 'Đã gửi phản hồi riêng tư tới Quản lý trung tâm.' });
+    } catch (err) {
+        console.error('Lỗi gửi phản hồi trung tâm:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 4. Quản lý xem thống kê & chi tiết đánh giá HLV (có đầy đủ thông tin để kiểm chứng)
+app.get('/api/quanly/danhgia-hlv', async (req, res) => {
+    try {
+        const maGV = req.query.maGV && req.query.maGV !== 'ALL' ? req.query.maGV : null;
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input('maGV', sql.VarChar(20), maGV)
+            .query(`
+                -- Điểm trung bình theo từng HLV
+                SELECT
+                    gv.MaGV,
+                    gv.HoTen,
+                    gv.ChuyenMon,
+                    COUNT(dg.MaDanhGia) AS SoLuotDanhGia,
+                    ISNULL(ROUND(AVG(CAST(dg.SoSao AS FLOAT)), 1), 0) AS DiemTrungBinh,
+                    ISNULL(ROUND(AVG(CAST(dg.SaoTanTam AS FLOAT)), 1), 0) AS TBTanTam,
+                    ISNULL(ROUND(AVG(CAST(dg.SaoDeHieu AS FLOAT)), 1), 0) AS TBDeHieu,
+                    ISNULL(ROUND(AVG(CAST(dg.SaoAnToan AS FLOAT)), 1), 0) AS TBAnToan
+                FROM dbo.GIAO_VIEN gv
+                LEFT JOIN dbo.DANH_GIA_HLV dg ON gv.MaGV = dg.MaGV
+                WHERE (@maGV IS NULL OR gv.MaGV = @maGV)
+                GROUP BY gv.MaGV, gv.HoTen, gv.ChuyenMon
+                ORDER BY DiemTrungBinh DESC, SoLuotDanhGia DESC;
+
+                -- Chi tiết từng lượt đánh giá
+                SELECT
+                    dg.MaDanhGia,
+                    dg.MaPhieuDK,
+                    dg.MaLop,
+                    dg.MaGV,
+                    gv.HoTen AS TenGV,
+                    dg.MaHV,
+                    hv.HoTen AS TenHocVien,
+                    kh.TenKhoaHoc,
+                    dg.SoSao,
+                    dg.SaoTanTam,
+                    dg.SaoDeHieu,
+                    dg.SaoAnToan,
+                    dg.NhanXet,
+                    dg.NgayDanhGia,
+                    dg.NgayCapNhat
+                FROM dbo.DANH_GIA_HLV dg
+                JOIN dbo.GIAO_VIEN gv     ON dg.MaGV = gv.MaGV
+                JOIN dbo.HOC_VIEN hv      ON dg.MaHV = hv.MaHV
+                JOIN dbo.PHIEU_DANG_KY p  ON dg.MaPhieuDK = p.MaPhieuDK
+                JOIN dbo.KHOA_HOC kh      ON p.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE (@maGV IS NULL OR dg.MaGV = @maGV)
+                ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
+            `);
+
+        res.json({
+            thongKeHLV: result.recordsets[0] || [],
+            chiTiet: result.recordsets[1] || []
+        });
+    } catch (err) {
+        console.error('Lỗi lấy đánh giá HLV (quản lý):', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 5. HLV xem đánh giá của riêng mình (ẨN DANH hoàn toàn học viên, không lộ phản hồi nội bộ)
+app.get('/api/giaovien/:maGV/danhgia', async (req, res) => {
+    try {
+        const { maGV } = req.params;
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input('maGV', sql.VarChar(20), maGV)
+            .query(`
+                SELECT
+                    COUNT(*) AS SoLuotDanhGia,
+                    ISNULL(ROUND(AVG(CAST(SoSao AS FLOAT)), 1), 0) AS DiemTrungBinh,
+                    ISNULL(ROUND(AVG(CAST(SaoTanTam AS FLOAT)), 1), 0) AS TBTanTam,
+                    ISNULL(ROUND(AVG(CAST(SaoDeHieu AS FLOAT)), 1), 0) AS TBDeHieu,
+                    ISNULL(ROUND(AVG(CAST(SaoAnToan AS FLOAT)), 1), 0) AS TBAnToan
+                FROM dbo.DANH_GIA_HLV
+                WHERE MaGV = @maGV;
+
+                SELECT
+                    dg.MaLop,
+                    kh.TenKhoaHoc,
+                    dg.SoSao,
+                    dg.SaoTanTam,
+                    dg.SaoDeHieu,
+                    dg.SaoAnToan,
+                    dg.NhanXet,
+                    COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) AS NgayDanhGia
+                FROM dbo.DANH_GIA_HLV dg
+                JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
+                JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE dg.MaGV = @maGV
+                ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
+            `);
+
+        res.json({
+            tongQuan: result.recordsets[0][0] || { SoLuotDanhGia: 0, DiemTrungBinh: 0, TBTanTam: 0, TBDeHieu: 0, TBAnToan: 0 },
+            nhanXetAnDanh: result.recordsets[1] || []
+        });
+    } catch (err) {
+        console.error('Lỗi lấy đánh giá ẩn danh HLV:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 6. Quản lý xem toàn bộ phản hồi / khiếu nại từ học viên
+app.get('/api/quanly/phanhoi', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().query(`
+            SELECT
+                ph.MaPhanHoi,
+                ph.MaHV,
+                hv.HoTen AS TenHocVien,
+                ph.MaPhieuDK,
+                ph.MaLop,
+                ph.MaGV,
+                gv.HoTen AS TenGV,
+                kh.TenKhoaHoc,
+                ph.LoaiPhanHoi,
+                ph.TieuDe,
+                ph.NoiDung,
+                ph.TrangThai,
+                ph.PhanHoiQuanLy,
+                ph.MaQL,
+                ql.HoTen AS TenQuanLy,
+                ph.NgayGui,
+                ph.NgayXuLy
+            FROM dbo.PHAN_HOI_TRUNG_TAM ph
+            JOIN dbo.HOC_VIEN hv          ON ph.MaHV = hv.MaHV
+            LEFT JOIN dbo.GIAO_VIEN gv    ON ph.MaGV = gv.MaGV
+            LEFT JOIN dbo.QUAN_LY ql      ON ph.MaQL = ql.MaQL
+            LEFT JOIN dbo.PHIEU_DANG_KY p ON ph.MaPhieuDK = p.MaPhieuDK
+            LEFT JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
+            ORDER BY
+                CASE ph.TrangThai WHEN N'MoiGui' THEN 1 WHEN N'DangXuLy' THEN 2 ELSE 3 END,
+                ph.NgayGui DESC;
+        `);
+
+        const list = result.recordset || [];
+        const soMoiGui = list.filter(x => x.TrangThai === 'MoiGui').length;
+        res.json({ soMoiGui, danhSach: list });
+    } catch (err) {
+        console.error('Lỗi tải danh sách phản hồi:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 7. Quản lý cập nhật trạng thái và trả lời phản hồi của học viên
+app.put('/api/quanly/phanhoi/:maPhanHoi', async (req, res) => {
+    try {
+        const maPhanHoi = Number(req.params.maPhanHoi);
+        const { trangThai, phanHoiQuanLy, maQL } = req.body;
+        if (!['MoiGui', 'DangXuLy', 'DaXuLy'].includes(trangThai)) {
+            return res.status(400).json({ error: 'Trạng thái không hợp lệ.' });
+        }
+
+        const pool = await poolPromise;
+        await pool.request()
+            .input('maPhanHoi', sql.Int, maPhanHoi)
+            .input('trangThai', sql.NVarChar(30), trangThai)
+            .input('phanHoiQuanLy', sql.NVarChar(1000), (phanHoiQuanLy || '').trim() || null)
+            .input('maQL', sql.VarChar(20), maQL || null)
+            .query(`
+                UPDATE dbo.PHAN_HOI_TRUNG_TAM
+                SET TrangThai     = @trangThai,
+                    PhanHoiQuanLy = @phanHoiQuanLy,
+                    MaQL          = @maQL,
+                    NgayXuLy      = GETDATE()
+                WHERE MaPhanHoi = @maPhanHoi
+            `);
+
+        res.json({ message: 'Đã cập nhật xử lý phản hồi thành công.' });
+    } catch (err) {
+        console.error('Lỗi cập nhật phản hồi:', err);
+        res.status(500).json({ error: err.message });
+    }
 });
 
 app.listen(3000, () => {

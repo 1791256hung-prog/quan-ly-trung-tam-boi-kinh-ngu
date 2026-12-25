@@ -1846,9 +1846,10 @@ body { background: #f8fafc; }
 
 
 
-          function renderMyCourses(list) {
+             function renderMyCourses(list) {
+      window._hvMyCoursesCache = Array.isArray(list) ? list : [];
       const box = document.getElementById('myCoursesContainer');
-      if (!list.length) {
+      if (!window._hvMyCoursesCache.length) {
         box.innerHTML = `
           <div style="grid-column:1/-1;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:24px;text-align:center;color:#64748b;">
             Bạn chưa đăng ký khóa học nào. Hãy chọn một khóa phù hợp ở mục <b>Các khóa học khác</b> bên dưới nhé!
@@ -1856,7 +1857,16 @@ body { background: #f8fafc; }
         return;
       }
 
-      box.innerHTML = list.map(item => {
+      // Tự động tải tên HLV + lịch sử đánh giá/phản hồi 1 lần
+      const maHV = getCurrentMaHV(window._hvMyCoursesCache);
+      if (maHV && !window._hvDgPhLoaded && !window._hvDgPhLoading) {
+        loadHvDanhGiaPhanHoi(maHV);
+      }
+
+      const hlvMap = (window._hvDgPhState && window._hvDgPhState.hlvMap) || {};
+      const dgMap = (window._hvDgPhState && window._hvDgPhState.dgMap) || {};
+
+      box.innerHTML = window._hvMyCoursesCache.map(item => {
         const st = item.TrangThaiDuyet;
         const isDaDuyet = st === 'DaDuyet';
         const isChoThanhToan = st === 'ChoThanhToan';
@@ -1890,6 +1900,9 @@ body { background: #f8fafc; }
           ? new Date(item.NgayTotNghiep).toLocaleDateString('vi-VN')
           : '';
 
+        const hlvInfo = hlvMap[item.MaPhieuDK];
+        const dgInfo = dgMap[item.MaPhieuDK];
+
         let actionHtml = '';
         if (isChoThanhToan) {
           actionHtml = `<button type="button"
@@ -1907,6 +1920,17 @@ body { background: #f8fafc; }
           actionHtml = `<span style="font-size:12.5px;color:#94a3b8;">Chờ xếp lịch</span>`;
         }
 
+        // Hàng nút Đánh giá HLV + Phản hồi trung tâm (hiện với khóa đã duyệt & có lớp)
+        const feedbackBarHtml = (isDaDuyet && item.MaLop) ? `
+          <div style="display:flex;gap:8px;padding-top:10px;border-top:1px dashed #e2e8f0;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="kn-card-btn-rate" onclick="openDanhGiaModal('${item.MaPhieuDK}')">
+              ${dgInfo ? `⭐ Đã đánh giá (${dgInfo.SoSao}★) • Sửa` : '⭐ Đánh giá HLV'}
+            </button>
+            <button type="button" class="kn-card-btn-fb" onclick="openPhanHoiModal('${item.MaPhieuDK}')">
+              📩 Phản hồi
+            </button>
+          </div>` : '';
+
         return `
           <div class="my-course-card" ${isChoThanhToan ? 'style="border-color:#fdba74;background:#fffaf5;"' : ''}>
             <div>
@@ -1917,13 +1941,14 @@ body { background: #f8fafc; }
               <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">${item.TenKhoaHoc || item.MaKhoaHoc}</div>
               <div style="font-size:13px;color:#475569;line-height:1.5;">
                 🏊 Loại lớp: <b>${item.LoaiLop || 'Tiêu chuẩn'}</b> • Nhóm: <b>${item.SoLuongNhom || 1} HV</b>
-                ${item.MaLop ? `<br />📌 Lớp: <b>${item.MaLop}</b>` : ''}
+                ${item.MaLop ? `<br />📌 Lớp: <b>${item.MaLop}</b>${hlvInfo ? ` • HLV: <b>${hlvInfo.TenGV}</b>` : ''}` : ''}
               </div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #f1f5f9;">
               <strong style="color:${isChoThanhToan ? '#dc2626' : '#0284c7'};">${hocPhi ? hocPhi.toLocaleString('vi-VN') + ' đ' : 'Theo học phí khóa'}</strong>
               ${actionHtml}
             </div>
+            ${feedbackBarHtml}
           </div>`;
       }).join('');
     }
@@ -2427,5 +2452,552 @@ body { background: #f8fafc; }
     });
   })();
 </script>
+  <!-- ==================== MODAL ĐÁNH GIÁ HLV & PHẢN HỒI TRUNG TÂM ==================== -->
+  <style>
+    .kn-card-btn-rate, .kn-card-btn-fb {
+      flex: 1;
+      min-width: 115px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .kn-card-btn-rate {
+      background: #fefce8;
+      color: #a16207;
+      border: 1px solid #fde047;
+    }
+    .kn-card-btn-rate:hover { background: #fef08a; }
+    .kn-card-btn-fb {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+    .kn-card-btn-fb:hover { background: #ffe4e6; }
+
+    .kn-dg-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .kn-dg-backdrop.open { display: flex; }
+    .kn-dg-modal {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+    .kn-dg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .kn-dg-head h3 { margin: 0; font-size: 18px; color: #0f172a; }
+    .kn-dg-close {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .kn-dg-info {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #0c4a6e;
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+    .kn-star-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin: 8px 0 4px;
+    }
+    .kn-star-btn {
+      font-size: 30px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: transform 0.12s;
+      padding: 2px 4px;
+    }
+    .kn-star-btn.active { color: #f59e0b; }
+    .kn-star-btn:hover { transform: scale(1.15); }
+    .kn-dg-field { margin-bottom: 12px; }
+    .kn-dg-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .kn-dg-input, .kn-dg-select, .kn-dg-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .kn-dg-subgrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kn-dg-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .kn-dg-btn-cancel {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .kn-dg-btn-save {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kn-fb-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .kn-fb-tab {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kn-fb-tab.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0284c7;
+    }
+    .kn-fb-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .kn-fb-reply {
+      margin-top: 8px;
+      background: #f0fdf4;
+      border-left: 3px solid #16a34a;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: #166534;
+    }
+  </style>
+
+  <!-- Modal 1: Đánh giá HLV -->
+  <div id="modalDanhGiaHLV" class="kn-dg-backdrop" onclick="if(event.target===this) closeDanhGiaModal()">
+    <div class="kn-dg-modal">
+      <div class="kn-dg-head">
+        <h3>⭐ Đánh giá Huấn luyện viên</h3>
+        <button type="button" class="kn-dg-close" onclick="closeDanhGiaModal()">✕</button>
+      </div>
+      <div id="dgCourseInfo" class="kn-dg-info"></div>
+      <form id="formDanhGiaHLV" onsubmit="submitDanhGiaHLV(event)">
+        <input type="hidden" id="dgMaPhieuDK" />
+        <input type="hidden" id="dgSoSao" value="5" />
+
+        <div class="kn-dg-field" style="text-align:center;">
+          <label>Mức độ hài lòng chung *</label>
+          <div id="dgStarRow" class="kn-star-row">
+            <button type="button" class="kn-star-btn active" data-val="1" onclick="setDgStar(1)">★</button>
+            <button type="button" class="kn-star-btn active" data-val="2" onclick="setDgStar(2)">★</button>
+            <button type="button" class="kn-star-btn active" data-val="3" onclick="setDgStar(3)">★</button>
+            <button type="button" class="kn-star-btn active" data-val="4" onclick="setDgStar(4)">★</button>
+            <button type="button" class="kn-star-btn active" data-val="5" onclick="setDgStar(5)">★</button>
+          </div>
+          <div id="dgStarText" style="font-size:12.5px;font-weight:700;color:#d97706;">5/5 — Rất hài lòng</div>
+        </div>
+
+        <div class="kn-dg-subgrid">
+          <div class="kn-dg-field">
+            <label for="dgSaoTanTam">Tận tâm</label>
+            <select id="dgSaoTanTam" class="kn-dg-select">
+              <option value="5">5 ★ Rất tốt</option>
+              <option value="4">4 ★ Tốt</option>
+              <option value="3">3 ★ Ổn</option>
+              <option value="2">2 ★ Chưa ổn</option>
+              <option value="1">1 ★ Kém</option>
+            </select>
+          </div>
+          <div class="kn-dg-field">
+            <label for="dgSaoDeHieu">Dễ hiểu</label>
+            <select id="dgSaoDeHieu" class="kn-dg-select">
+              <option value="5">5 ★ Rất tốt</option>
+              <option value="4">4 ★ Tốt</option>
+              <option value="3">3 ★ Ổn</option>
+              <option value="2">2 ★ Chưa ổn</option>
+              <option value="1">1 ★ Kém</option>
+            </select>
+          </div>
+          <div class="kn-dg-field">
+            <label for="dgSaoAnToan">An toàn / Đúng giờ</label>
+            <select id="dgSaoAnToan" class="kn-dg-select">
+              <option value="5">5 ★ Rất tốt</option>
+              <option value="4">4 ★ Tốt</option>
+              <option value="3">3 ★ Ổn</option>
+              <option value="2">2 ★ Chưa ổn</option>
+              <option value="1">1 ★ Kém</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kn-dg-field">
+          <label for="dgNhanXet">Nhận xét chi tiết (không bắt buộc)</label>
+          <textarea id="dgNhanXet" class="kn-dg-textarea" rows="3" maxlength="500"
+            placeholder="HLV hướng dẫn kỹ thuật thế nào, bạn có cảm thấy dễ tiếp thu không?"></textarea>
+        </div>
+
+        <div style="font-size:12px;color:#64748b;">
+          ℹ️ Nhận xét hiển thị ẩn danh với HLV; chỉ Quản lý xem đầy đủ để nâng cao chất lượng dạy.
+        </div>
+
+        <div class="kn-dg-actions">
+          <button type="button" class="kn-dg-btn-cancel" onclick="closeDanhGiaModal()">Hủy</button>
+          <button type="submit" class="kn-dg-btn-save" id="btnSubmitDanhGia">Lưu đánh giá</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Phản hồi riêng tư lên Trung tâm & Lịch sử phản hồi -->
+  <div id="modalPhanHoiTT" class="kn-dg-backdrop" onclick="if(event.target===this) closePhanHoiModal()">
+    <div class="kn-dg-modal">
+      <div class="kn-dg-head">
+        <h3>📩 Phản hồi gửi Trung tâm</h3>
+        <button type="button" class="kn-dg-close" onclick="closePhanHoiModal()">✕</button>
+      </div>
+
+      <div class="kn-fb-tabs">
+        <button type="button" class="kn-fb-tab active" id="tabBtnFbNew" onclick="switchFbModalTab('new')">✍️ Gửi phản hồi mới</button>
+        <button type="button" class="kn-fb-tab" id="tabBtnFbList" onclick="switchFbModalTab('list')">📋 Đã gửi (<span id="fbCountBadge">0</span>)</button>
+      </div>
+
+      <!-- Tab gửi mới -->
+      <div id="fbPanelNew">
+        <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#9f1239;margin-bottom:12px;">
+          🔒 <strong>Kênh bảo mật:</strong> Nội dung chỉ gửi trực tiếp tới Quản lý trung tâm — Huấn luyện viên <strong>không xem được</strong>.
+        </div>
+        <div id="fbCourseInfo" class="kn-dg-info"></div>
+
+        <form id="formPhanHoiTT" onsubmit="submitPhanHoiTT(event)">
+          <input type="hidden" id="fbMaPhieuDK" />
+
+          <div class="kn-dg-field">
+            <label for="fbLoai">Vấn đề cần phản hồi *</label>
+            <select id="fbLoai" class="kn-dg-select" required>
+              <option value="Thái độ / Tác phong HLV">Thái độ / Tác phong HLV</option>
+              <option value="Chuyên môn / Phương pháp dạy">Chuyên môn / Phương pháp dạy</option>
+              <option value="Lịch học / Đi trễ / Đổi lớp">Lịch học / Đi trễ / Xin đổi lớp hoặc HLV</option>
+              <option value="Cơ sở vật chất / Bể bơi">Cơ sở vật chất / Bể bơi</option>
+              <option value="Góp ý khác">Góp ý khác</option>
+            </select>
+          </div>
+
+          <div class="kn-dg-field">
+            <label for="fbTieuDe">Tiêu đề ngắn *</label>
+            <input type="text" id="fbTieuDe" class="kn-dg-input" maxlength="150" required
+              placeholder="VD: Xin hỗ trợ đổi ca học / HLV đến trễ 15 phút" />
+          </div>
+
+          <div class="kn-dg-field">
+            <label for="fbNoiDung">Nội dung chi tiết *</label>
+            <textarea id="fbNoiDung" class="kn-dg-textarea" rows="4" maxlength="1000" required
+              placeholder="Mô tả cụ thể thời gian, sự việc để Quản lý kiểm tra và hỗ trợ bạn nhanh nhất..."></textarea>
+          </div>
+
+          <div class="kn-dg-actions">
+            <button type="button" class="kn-dg-btn-cancel" onclick="closePhanHoiModal()">Đóng</button>
+            <button type="submit" class="kn-dg-btn-save" style="background:#e11d48;" id="btnSubmitPhanHoi">Gửi tới Quản lý</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tab lịch sử đã gửi -->
+      <div id="fbPanelList" style="display:none;">
+        <div id="fbHistoryList"></div>
+        <div class="kn-dg-actions">
+          <button type="button" class="kn-dg-btn-cancel" onclick="closePhanHoiModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DG_API_BASE = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '/api';
+    window._hvDgPhState = { hlvMap: {}, dgMap: {}, phanHoi: [] };
+    window._hvDgPhLoaded = false;
+    window._hvDgPhLoading = false;
+
+    function getCurrentMaHV(courseList) {
+      if (Array.isArray(courseList) && courseList.length && courseList[0].MaHV) {
+        return courseList[0].MaHV;
+      }
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        if (currentUser.MaHV || currentUser.maHV) return currentUser.MaHV || currentUser.maHV;
+        if (currentUser.MaLienKet || currentUser.maLienKet) return currentUser.MaLienKet || currentUser.maLienKet;
+      }
+      for (const k of ['user', 'currentUser', 'taiKhoan', 'knUser', 'userInfo']) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const obj = JSON.parse(raw);
+          const id = obj?.MaHV || obj?.maHV || obj?.MaLienKet || obj?.maLienKet;
+          if (id) return id;
+        } catch {}
+      }
+      const direct = localStorage.getItem('maHV') || localStorage.getItem('MaHV');
+      if (direct) return direct;
+      const match = (document.body.innerText || '').match(/\b(HV\d+)\b/i);
+      return match ? match[1].toUpperCase() : '';
+    }
+
+    async function loadHvDanhGiaPhanHoi(maHV, force = false) {
+      if (!maHV) return;
+      if (!force && (window._hvDgPhLoaded || window._hvDgPhLoading)) return;
+      window._hvDgPhLoading = true;
+      try {
+        const res = await fetch(`${DG_API_BASE}/hocvien/${encodeURIComponent(maHV)}/danhgia-phanhoi`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        const hlvMap = {};
+        (data.hlvTheoPhieu || []).forEach(r => { hlvMap[r.MaPhieuDK] = r; });
+        const dgMap = {};
+        (data.danhGia || []).forEach(r => { dgMap[r.MaPhieuDK] = r; });
+
+        window._hvDgPhState = {
+          hlvMap,
+          dgMap,
+          phanHoi: data.phanHoi || []
+        };
+        window._hvDgPhLoaded = true;
+        document.getElementById('fbCountBadge').innerText = window._hvDgPhState.phanHoi.length;
+        renderFbHistoryList();
+
+        if (Array.isArray(window._hvMyCoursesCache)) {
+          renderMyCourses(window._hvMyCoursesCache);
+        }
+      } catch (err) {
+        console.error('Lỗi tải đánh giá/phản hồi:', err);
+      } finally {
+        window._hvDgPhLoading = false;
+      }
+    }
+
+    const DG_STAR_LABELS = {
+      1: '1/5 — Rất không hài lòng',
+      2: '2/5 — Chưa hài lòng',
+      3: '3/5 — Bình thường',
+      4: '4/5 — Hài lòng',
+      5: '5/5 — Rất hài lòng'
+    };
+
+    function setDgStar(val) {
+      document.getElementById('dgSoSao').value = val;
+      document.querySelectorAll('#dgStarRow .kn-star-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.val) <= val);
+      });
+      document.getElementById('dgStarText').innerText = DG_STAR_LABELS[val] || '';
+    }
+
+    function openDanhGiaModal(maPhieuDK) {
+      const item = (window._hvMyCoursesCache || []).find(x => x.MaPhieuDK === maPhieuDK) || {};
+      const hlv = window._hvDgPhState.hlvMap[maPhieuDK];
+      const oldDg = window._hvDgPhState.dgMap[maPhieuDK];
+
+      document.getElementById('dgMaPhieuDK').value = maPhieuDK;
+      document.getElementById('dgCourseInfo').innerHTML = `
+        <strong>${item.TenKhoaHoc || item.MaKhoaHoc || ''}</strong> (Phiếu #${maPhieuDK})<br/>
+        📌 Lớp: <strong>${item.MaLop || '—'}</strong> • 🏊 HLV: <strong>${hlv ? hlv.TenGV : 'Đang cập nhật'}</strong>
+      `;
+
+      setDgStar(oldDg ? Number(oldDg.SoSao) : 5);
+      document.getElementById('dgSaoTanTam').value = oldDg?.SaoTanTam || 5;
+      document.getElementById('dgSaoDeHieu').value = oldDg?.SaoDeHieu || 5;
+      document.getElementById('dgSaoAnToan').value = oldDg?.SaoAnToan || 5;
+      document.getElementById('dgNhanXet').value = oldDg?.NhanXet || '';
+      document.getElementById('btnSubmitDanhGia').innerText = oldDg ? 'Cập nhật đánh giá' : 'Gửi đánh giá';
+      document.getElementById('modalDanhGiaHLV').classList.add('open');
+    }
+
+    function closeDanhGiaModal() {
+      document.getElementById('modalDanhGiaHLV').classList.remove('open');
+    }
+
+    async function submitDanhGiaHLV(e) {
+      e.preventDefault();
+      const maHV = getCurrentMaHV(window._hvMyCoursesCache);
+      const payload = {
+        maPhieuDK: document.getElementById('dgMaPhieuDK').value,
+        maHV,
+        soSao: Number(document.getElementById('dgSoSao').value),
+        saoTanTam: Number(document.getElementById('dgSaoTanTam').value),
+        saoDeHieu: Number(document.getElementById('dgSaoDeHieu').value),
+        saoAnToan: Number(document.getElementById('dgSaoAnToan').value),
+        nhanXet: document.getElementById('dgNhanXet').value
+      };
+
+      const btn = document.getElementById('btnSubmitDanhGia');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${DG_API_BASE}/danhgia-hlv`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi lưu đánh giá');
+        alert(data.message || 'Đã lưu đánh giá thành công!');
+        closeDanhGiaModal();
+        await loadHvDanhGiaPhanHoi(maHV, true);
+      } catch (err) {
+        alert('❌ ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function switchFbModalTab(tab) {
+      const isNew = tab === 'new';
+      document.getElementById('tabBtnFbNew').classList.toggle('active', isNew);
+      document.getElementById('tabBtnFbList').classList.toggle('active', !isNew);
+      document.getElementById('fbPanelNew').style.display = isNew ? 'block' : 'none';
+      document.getElementById('fbPanelList').style.display = isNew ? 'none' : 'block';
+    }
+
+    function openPhanHoiModal(maPhieuDK) {
+      const item = (window._hvMyCoursesCache || []).find(x => x.MaPhieuDK === maPhieuDK) || {};
+      const hlv = window._hvDgPhState.hlvMap[maPhieuDK];
+
+      document.getElementById('fbMaPhieuDK').value = maPhieuDK;
+      document.getElementById('fbCourseInfo').innerHTML = `
+        Khóa học: <strong>${item.TenKhoaHoc || item.MaKhoaHoc || ''}</strong> (Phiếu #${maPhieuDK})<br/>
+        📌 Lớp: <strong>${item.MaLop || '—'}</strong> • 🏊 HLV liên quan: <strong>${hlv ? hlv.TenGV : '—'}</strong>
+      `;
+      document.getElementById('fbTieuDe').value = '';
+      document.getElementById('fbNoiDung').value = '';
+      renderFbHistoryList();
+      switchFbModalTab('new');
+      document.getElementById('modalPhanHoiTT').classList.add('open');
+    }
+
+    function closePhanHoiModal() {
+      document.getElementById('modalPhanHoiTT').classList.remove('open');
+    }
+
+    function renderFbHistoryList() {
+      const wrap = document.getElementById('fbHistoryList');
+      if (!wrap) return;
+      const list = window._hvDgPhState.phanHoi || [];
+      if (!list.length) {
+        wrap.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px 0;">Bạn chưa gửi phản hồi nào tới trung tâm.</div>';
+        return;
+      }
+
+      const stBadge = {
+        MoiGui: '<span style="background:#fef3c7;color:#b45309;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;">🟡 Mới gửi</span>',
+        DangXuLy: '<span style="background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;">🔵 Đang xử lý</span>',
+        DaXuLy: '<span style="background:#dcfce7;color:#15803d;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;">✅ Đã xử lý</span>'
+      };
+
+      wrap.innerHTML = list.map(r => {
+        const ngay = r.NgayGui ? new Date(r.NgayGui).toLocaleString('vi-VN') : '';
+        return `
+          <div class="kn-fb-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <strong style="color:#0f172a;">${r.TieuDe}</strong>
+              ${stBadge[r.TrangThai] || r.TrangThai}
+            </div>
+            <div style="font-size:12px;color:#64748b;margin-bottom:6px;">
+              📂 ${r.LoaiPhanHoi} ${r.MaLop ? `• Lớp ${r.MaLop}` : ''} • 🕒 ${ngay}
+            </div>
+            <div style="color:#334155;white-space:pre-wrap;">${r.NoiDung}</div>
+            ${r.PhanHoiQuanLy ? `
+              <div class="kn-fb-reply">
+                <strong>💬 Phản hồi từ Quản lý${r.TenQuanLy ? ' (' + r.TenQuanLy + ')' : ''}:</strong><br/>
+                ${r.PhanHoiQuanLy}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    async function submitPhanHoiTT(e) {
+      e.preventDefault();
+      const maHV = getCurrentMaHV(window._hvMyCoursesCache);
+      const payload = {
+        maHV,
+        maPhieuDK: document.getElementById('fbMaPhieuDK').value,
+        loaiPhanHoi: document.getElementById('fbLoai').value,
+        tieuDe: document.getElementById('fbTieuDe').value,
+        noiDung: document.getElementById('fbNoiDung').value
+      };
+
+      const btn = document.getElementById('btnSubmitPhanHoi');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${DG_API_BASE}/phanhoi`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi gửi phản hồi');
+        alert(data.message || 'Đã gửi phản hồi tới Quản lý!');
+        document.getElementById('fbTieuDe').value = '';
+        document.getElementById('fbNoiDung').value = '';
+        await loadHvDanhGiaPhanHoi(maHV, true);
+        switchFbModalTab('list');
+      } catch (err) {
+        alert('❌ ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+
 </body>
 </html>
