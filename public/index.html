@@ -2007,14 +2007,144 @@
     <div class="faq-container">
       <div class="faq-wrap">
         <div class="faq-left">
-          <span class="sec-pill-soft">❓ FAQ</span>
+          
           <h2>Câu Hỏi Thường Gặp Về Kình Ngư Huế</h2>
           <div class="faq-cta-card">
+            <style>
+              .kn-faq-desc {
+                font-family: 'Be Vietnam Pro', sans-serif;
+                margin: 8px 0 14px;
+                color: #5c5346;
+                font-size: 14px;
+                line-height: 1.6;
+              }
+              .kn-faq-hotline {
+                font-family: 'Be Vietnam Pro', sans-serif;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 12px;
+                padding: 10px 12px;
+                border-radius: 12px;
+                background: #faf6f0;
+                border: 1px solid #e6dccf;
+                font-size: 13.5px;
+                color: #3d352e;
+              }
+              .kn-faq-hotline-label {
+                font-weight: 700;
+                color: #7c5c3e;
+                margin-right: 2px;
+              }
+              .kn-faq-phone {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px 10px;
+                border-radius: 999px;
+                background: #ffffff;
+                border: 1px solid #d6c7b2;
+                color: #2c4a52 !important;
+                font-weight: 700;
+                text-decoration: none !important;
+                transition: all 0.2s ease;
+              }
+              .kn-faq-phone:hover {
+                background: #2c4a52;
+                color: #faf6f0 !important;
+                border-color: #2c4a52;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 10px rgba(44, 74, 82, 0.22);
+              }
+              .kn-faq-social-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-bottom: 14px;
+              }
+              .kn-faq-social-btn {
+                font-family: 'Be Vietnam Pro', sans-serif;
+                position: relative;
+                overflow: hidden;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 10px 12px;
+                border-radius: 12px;
+                font-size: 13.5px;
+                font-weight: 700;
+                text-decoration: none !important;
+                color: #fdfbf7 !important;
+                cursor: pointer;
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+              }
+              .kn-faq-social-btn::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 60%;
+                height: 100%;
+                background: linear-gradient(120deg, transparent, rgba(255, 248, 235, 0.32), transparent);
+                transition: left 0.45s ease;
+              }
+              .kn-faq-social-btn:hover::after {
+                left: 130%;
+              }
+              .kn-faq-social-btn:hover {
+                transform: translateY(-2px);
+              }
+              .kn-faq-social-btn:active {
+                transform: translateY(0) scale(0.98);
+              }
+              .kn-btn-zalo {
+                background: linear-gradient(135deg, #2d6a6a, #1f4e52);
+                box-shadow: 0 4px 12px rgba(31, 78, 82, 0.25);
+              }
+              .kn-btn-zalo:hover {
+                box-shadow: 0 6px 16px rgba(31, 78, 82, 0.38);
+              }
+              .kn-btn-fb {
+                background: linear-gradient(135deg, #3b5370, #27384d);
+                box-shadow: 0 4px 12px rgba(39, 56, 77, 0.25);
+              }
+              .kn-btn-fb:hover {
+                box-shadow: 0 6px 16px rgba(39, 56, 77, 0.38);
+              }
+              .kn-btn-arrow {
+                font-size: 12px;
+                opacity: 0.85;
+                transition: transform 0.2s ease;
+              }
+              .kn-faq-social-btn:hover .kn-btn-arrow {
+                transform: translateX(3px);
+              }
+            </style>
+
             <h4>Bạn cần tư vấn trực tiếp?</h4>
-            <p>Liên hệ <strong>Mr. Thuận (0911.345.369 – 0935.152.267)</strong> để được chọn ca học phù hợp trong 9 suất/ngày.</p>
+            <p class="kn-faq-desc">
+              Đội ngũ tư vấn <strong>Kình Ngư Huế</strong> luôn sẵn sàng giải đáp và xếp lịch học phù hợp nhất cho bạn:
+            </p>
+            <div class="kn-faq-hotline">
+              <span class="kn-faq-hotline-label">📞 Hotline:</span>
+              <a href="tel:0911345369" class="kn-faq-phone">0911.345.369</a>
+              <a href="tel:0935152267" class="kn-faq-phone">0935.152.267</a>
+            </div>
+            <div class="kn-faq-social-row">
+              <a href="https://zalo.me/0911345369" target="_blank" rel="noopener" class="kn-faq-social-btn kn-btn-zalo" id="knFaqZaloBtn">
+                <span>💬 Chat Zalo</span>
+                <span class="kn-btn-arrow">↗</span>
+              </a>
+              <a href="https://www.facebook.com/profile.php?id=100063663726346&locale=vi_VN" target="_blank" rel="noopener" class="kn-faq-social-btn kn-btn-fb">
+                <span>📘 Facebook</span>
+                <span class="kn-btn-arrow">↗</span>
+              </a>
+            </div>
             <a href="hocvien.html" class="faq-cta-btn">🏊 Đăng ký khóa học ngay ›</a>
           </div>
         </div>
+        <div class="faq-list">
 
         <div class="faq-list">
           <div class="faq-item open">
