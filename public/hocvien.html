@@ -1418,6 +1418,9 @@ body { background: #f8fafc; }
       // Lớp Trẻ em
       KH_CB_TE: { img: 'images/lop-treem-phao.jpg',  pos: 'center 60%', overlay: 'rgba(2,132,199,0.42), rgba(3,105,161,0.80)' },
       KH_NC_TE: { img: 'images/tap-the-kinhngu.jpg', pos: 'center 35%', overlay: 'rgba(3,105,161,0.44), rgba(15,23,42,0.82)' },
+      // Lớp Người lớn
+      KH_CB_NL: { img: 'images/nguoi-lon.jpg',     pos: 'center 45%', overlay: 'rgba(2,132,199,0.35)' },
+      KH_NC_NL: { img: 'images/nguoi-lon.jpg',     pos: 'center 45%', overlay: 'rgba(3,105,161,0.45)' },
 
       // Lớp Kèm 1:2
       KH_CB_12: { img: 'images/kem-1-2.jpg',         pos: 'center 45%', overlay: 'rgba(15,118,110,0.40), rgba(17,94,89,0.82)' },
@@ -2374,5 +2377,55 @@ body { background: #f8fafc; }
     document.addEventListener('DOMContentLoaded', loadStudentDashboard);
 
   </script>
+  <script src="kinhngu-chat.js"></script>
+  <script src="kinhngu-nav.js"></script>
+<script>
+  (function () {
+    const LOCAL_QR_PATH = 'zalo-qr-kinhngu.png';
+    const ZALO_PHONE = '0911345369';
+    const ZALO_URL = 'https://zalo.me/' + ZALO_PHONE;
+
+    function getModal() {
+      let modal = document.getElementById('knZaloQrModal');
+      if (modal) return modal;
+
+      modal = document.createElement('div');
+      modal.id = 'knZaloQrModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,12,27,.68);display:none;align-items:center;justify-content:center;z-index:100000;padding:16px';
+      modal.innerHTML = `
+        <div style="background:#fff;color:#0f172a;border-radius:18px;padding:20px;max-width:340px;width:100%;text-align:center;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+          <button id="knZaloClose" style="position:absolute;top:10px;right:10px;border:none;background:#f1f5f9;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:18px">×</button>
+          <div style="font-weight:800;color:#0b5c9e;font-size:16px">Quét QR Zalo • Kình Ngư Huế</div>
+          <div style="font-size:13px;color:#475569;margin:4px 0 12px">Hotline/Zalo: <b>0911 345 369</b></div>
+          <img src="${LOCAL_QR_PATH}" alt="QR Zalo Kình Ngư Huế" style="width:220px;height:220px;object-fit:contain;border-radius:12px;border:1px solid #bae6fd">
+          <div style="margin-top:12px">
+            <a href="${ZALO_URL}" target="_blank" rel="noopener" style="display:inline-block;padding:9px 16px;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;text-decoration:none;font-size:13px">Mở Zalo ↗</a>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const close = () => { modal.style.display = 'none'; };
+      modal.querySelector('#knZaloClose').onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+      return modal;
+    }
+
+    // Bắt click trên MỌI thẻ (div, span, a, button) chứa đúng dòng Hotline/Zalo
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#knZaloQrModal')) return;
+      let el = e.target;
+      while (el && el !== document.body) {
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (t.length < 45 && (t.includes('0911 345 369') || t.includes('0911345369'))) {
+          e.preventDefault();
+          getModal().style.display = 'flex';
+          return;
+        }
+        el = el.parentElement;
+      }
+    });
+  })();
+</script>
 </body>
 </html>

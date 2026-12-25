@@ -780,9 +780,25 @@
             </div>
           </div>
 
+          <!-- THANH CÔNG CỤ DUYỆT NHÓM (tự hiện khi tích chọn phiếu) -->
+          <div id="dn_toolbar" class="hidden" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#f0f9ff; border:1px solid #7dd3fc; border-radius:10px; padding:10px 14px;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong id="dn_countText" style="color:#0369a1; font-size:13.5px;">Đã chọn 0 phiếu</strong>
+                <span id="dn_warnText" style="color:#dc2626; font-size:12.5px; font-weight:600;"></span>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-secondary" style="padding:7px 12px; font-size:13px;" onclick="dn_boChonTatCa()">Bỏ chọn</button>
+                <button type="button" id="dn_btnMoModal" class="btn-success" style="padding:7px 14px; font-size:13px;" onclick="dn_moModalDuyetNhom()" disabled>
+                  👥 Duyệt nhóm &amp; Xếp lớp chung
+                </button>
+              </div>
+            </div>
+          </div>
           <table>
             <thead>
               <tr>
+                <th style="width:40px; text-align:center;">Chọn</th>
                 <th>Mã phiếu</th>
                 <th>Ngày ĐK</th>
                 <th>Học viên & SĐT</th>
@@ -1769,6 +1785,101 @@
   </div>
 </div>
 
+  <!-- MODAL DUYỆT NHÓM (≥ 2 PHIẾU CÙNG KHÓA) -->
+  <div id="modalDuyetNhom" class="modal-overlay hidden" onclick="if(event.target === this) dn_dongModal()">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3>👥 Duyệt theo nhóm &amp; Xếp lớp chung</h3>
+          <div id="dn_subTitle" class="modal-sub">Gộp nhiều phiếu cùng khóa học vào chung 1 lớp</div>
+        </div>
+        <button type="button" class="modal-close" onclick="dn_dongModal()" title="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="transfer-info-box">
+          <strong>Nhóm gồm <span id="dn_soLuongText">0</span> học viên:</strong>
+          <div id="dn_dsHocVien" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+        </div>
+
+        <form onsubmit="dn_xacNhanDuyet(event)">
+          <div class="ap-step-title">
+            <span>1. Chính sách học phí &amp; Ưu đãi nhóm</span>
+            <span id="dn_policyTag" class="badge badge-blue">Nhóm</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="dn_soLuong">Số lượng học viên trong nhóm</label>
+              <input type="number" id="dn_soLuong" readonly />
+            </div>
+            <div class="form-group">
+              <label for="dn_giamThem">Giảm thêm mỗi HV (VNĐ — nếu có)</label>
+              <input type="number" id="dn_giamThem" min="0" step="50000" value="0" oninput="dn_tinhTien()" />
+            </div>
+            <div class="form-group full hidden" id="dn_boxQuaTang">
+              <label for="dn_quaTang">🎁 Quà tặng ưu đãi nhóm Trẻ em</label>
+              <select id="dn_quaTang">
+                <option value="Kính bơi">🥽 Tặng Kính bơi</option>
+                <option value="Mũ bơi">🧢 Tặng Mũ bơi</option>
+                <option value="KhongNhan">Không chọn quà lúc này</option>
+              </select>
+            </div>
+          </div>
+          <div id="dn_bannerUuDai" class="promo-hint hidden"></div>
+
+          <div class="ap-step-title"><span>2. Tổng hợp học phí chốt</span></div>
+          <div class="fee-summary-box">
+            <div class="fee-row">
+              <span>Học phí niêm yết / HV</span>
+              <strong id="dn_hpNiemYet">0 ₫</strong>
+            </div>
+            <div class="fee-row discount">
+              <span id="dn_uuDaiLabel">Ưu đãi nhóm Trẻ em (≥ 3 HV)</span>
+              <span id="dn_uuDaiNhom">0 ₫</span>
+            </div>
+            <div class="fee-row discount">
+              <span>Giảm thêm / HV</span>
+              <span id="dn_giamThemHienThi">0 ₫</span>
+            </div>
+            <div class="fee-row">
+              <span>Thực thu mỗi học viên</span>
+              <strong id="dn_thucThuMoiHV">0 ₫</strong>
+            </div>
+            <div class="fee-row total">
+              <span>Tổng thực thu cả nhóm</span>
+              <span id="dn_tongThucThu">0 ₫</span>
+            </div>
+          </div>
+
+          <div class="ap-step-title">
+            <span>3. Chọn lớp chung (phải còn đủ chỗ cho cả nhóm) *</span>
+            <span id="dn_lopDangChonBadge" class="badge badge-green">Chưa chọn lớp</span>
+          </div>
+
+          <div class="ap-filter-pills" id="dn_classFilterBar">
+            <button type="button" class="ap-pill active" data-nhom="ALL" onclick="dn_filterClasses('ALL', this)">Tất cả lịch</button>
+            <button type="button" class="ap-pill" data-nhom="2-4-6" onclick="dn_filterClasses('2-4-6', this)">Thứ 2 - 4 - 6</button>
+            <button type="button" class="ap-pill" data-nhom="3-5-7" onclick="dn_filterClasses('3-5-7', this)">Thứ 3 - 5 - 7</button>
+            <button type="button" class="ap-pill" data-nhom="LinhHoat" onclick="dn_filterClasses('LinhHoat', this)">Linh hoạt</button>
+          </div>
+
+          <div id="dn_dsLop" class="ap-class-grid"></div>
+          <div id="dn_emptyNotice" class="transfer-empty-box hidden"></div>
+
+          <div class="form-group" style="margin-top:12px;">
+            <label for="dn_ghiChu">Ghi chú quản lý cho cả nhóm</label>
+            <textarea id="dn_ghiChu" rows="2" placeholder="VD: Hai bạn đăng ký ghép chung lớp kèm 1:2..."></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" onclick="dn_dongModal()">Hủy</button>
+            <button type="submit" id="dn_btnXacNhan" class="btn-success" disabled>✅ Xác nhận duyệt nhóm &amp; Xếp lớp</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  
   <script>
     const API_BASE = 'http://localhost:3000/api';
 
@@ -2994,7 +3105,8 @@
         function renderPhieuDangKy() {
       const tbody = document.getElementById('tablePhieuDK');
       if (!dsPhieuDK.length) {
-        tbody.innerHTML = '<tr><td colspan="9" style="color:#94a3b8; text-align:center; padding:22px;">Không có phiếu đăng ký nào phù hợp bộ lọc hiện tại.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="color:#94a3b8; text-align:center; padding:22px;">Không có phiếu đăng ký nào phù hợp bộ lọc hiện tại.</td></tr>';
+        if (typeof dn_capNhatToolbar === 'function') dn_capNhatToolbar();
         return;
       }
 
@@ -3004,6 +3116,10 @@
         const tenHVSafe = String(p.TenHocVien || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
         const hocPhiNum = Number(p.HocPhiThucThu || p.HocPhiNiemyet || 0);
         const ngayDK = p.NgayDangKy ? p.NgayDangKy.split('-').reverse().join('/') : '—';
+
+        const checkboxHtml = p.TrangThaiDuyet === 'ChoDuyet'
+          ? `<input type="checkbox" class="chk-phieu-nhom" value="${maP}" onchange="dn_capNhatToolbar()" style="width:16px; height:16px; cursor:pointer;" />`
+          : '';
 
         let actions = '';
         if (p.TrangThaiDuyet === 'ChoDuyet') {
@@ -3031,6 +3147,7 @@
 
         return `
           <tr>
+            <td style="text-align:center;">${checkboxHtml}</td>
             <td><strong>${maP}</strong></td>
             <td>${ngayDK}</td>
             <td>
@@ -3049,6 +3166,8 @@
           </tr>
         `;
       }).join('');
+
+      if (typeof dn_capNhatToolbar === 'function') dn_capNhatToolbar();
     }
 
     function recalcApproveFee() {
@@ -5784,6 +5903,276 @@ async function luuDangKyTrucTiep() {
       document.getElementById('modalChiTietLuong').classList.add('hidden');
     }
 
+  // ==================== JS DUYỆT GỘP NHÓM (≥ 2 PHIẾU CÙNG KHÓA) ====================
+    let dn_selectedPhieu = [];
+    let dn_candidateClasses = [];
+    let dn_scheduleFilter = 'ALL';
+    let dn_selectedMaLop = '';
+    let dn_recommendedLop = '';
+
+    function dn_isTreEm(loaiLop, maKhoa) {
+      const ll = String(loaiLop || '').trim().toLowerCase();
+      const mk = String(maKhoa || '').trim().toUpperCase();
+      return ll.includes('trẻ em') || ll === 'treem' || mk.includes('_TE');
+    }
+
+    function dn_capNhatToolbar() {
+      const checkedIds = Array.from(document.querySelectorAll('.chk-phieu-nhom:checked')).map(cb => cb.value);
+      dn_selectedPhieu = dsPhieuDK.filter(p => checkedIds.includes(String(p.MaPhieuDK).trim()));
+
+      const bar = document.getElementById('dn_toolbar');
+      const countText = document.getElementById('dn_countText');
+      const warnText = document.getElementById('dn_warnText');
+      const btn = document.getElementById('dn_btnMoModal');
+      if (!bar) return;
+
+      if (dn_selectedPhieu.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      countText.textContent = `Đã chọn ${dn_selectedPhieu.length} phiếu`;
+
+      const khoaSet = new Set(dn_selectedPhieu.map(p => String(p.MaKhoaHoc || '').trim()));
+      const hvIds = dn_selectedPhieu.map(p => String(p.MaHV || '').trim()).filter(Boolean);
+      const hvSet = new Set(hvIds);
+
+      let loi = '';
+      if (dn_selectedPhieu.length < 2) {
+        loi = 'Tích thêm ít nhất 1 phiếu cùng khóa để duyệt gộp nhóm.';
+      } else if (khoaSet.size > 1) {
+        loi = '⚠ Các phiếu đang chọn khác khóa học — chỉ được gộp nhóm cùng 1 khóa!';
+      } else if (hvIds.length > 0 && hvSet.size < dn_selectedPhieu.length) {
+        loi = '⚠ Phát hiện trùng học viên trong nhóm chọn!';
+      }
+
+      warnText.textContent = loi;
+      btn.disabled = Boolean(loi);
+    }
+
+    function dn_boChonTatCa() {
+      document.querySelectorAll('.chk-phieu-nhom:checked').forEach(cb => { cb.checked = false; });
+      dn_capNhatToolbar();
+    }
+
+    async function dn_moModalDuyetNhom() {
+      if (dn_selectedPhieu.length < 2) return;
+
+      const first = dn_selectedPhieu[0];
+      const sl = dn_selectedPhieu.length;
+      const maKhoa = String(first.MaKhoaHoc).trim();
+
+      dn_selectedMaLop = '';
+      dn_scheduleFilter = 'ALL';
+
+      const matchLop = dn_selectedPhieu
+        .map(p => (p.GhiChuQuanLy || '').match(/Lớp chọn:\s*([A-Za-z0-9_]+)/i))
+        .find(Boolean);
+      dn_recommendedLop = matchLop ? matchLop[1].trim() : '';
+
+      document.querySelectorAll('#dn_classFilterBar .ap-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.nhom === 'ALL');
+      });
+
+      document.getElementById('dn_subTitle').textContent = `Khóa học: ${first.TenKhoaHoc} (${maKhoa}) — ${first.LoaiLop || ''}`;
+      document.getElementById('dn_soLuongText').textContent = sl;
+      document.getElementById('dn_soLuong').value = sl;
+      document.getElementById('dn_giamThem').value = 0;
+      document.getElementById('dn_quaTang').value = 'Kính bơi';
+      document.getElementById('dn_ghiChu').value = '';
+      document.getElementById('dn_lopDangChonBadge').textContent = 'Chưa chọn lớp';
+      document.getElementById('dn_btnXacNhan').disabled = true;
+
+      document.getElementById('dn_dsHocVien').innerHTML = dn_selectedPhieu.map(p => `
+        <span style="padding:4px 10px; border-radius:999px; background:#fff; border:1px solid #7dd3fc; color:#0369a1; font-size:12.5px; font-weight:600;">
+          ${p.TenHocVien} <small style="color:#64748b;">(${String(p.MaPhieuDK).trim()})</small>
+        </span>
+      `).join('');
+
+      dn_tinhTien();
+
+      const cardsBox = document.getElementById('dn_dsLop');
+      const notice = document.getElementById('dn_emptyNotice');
+      cardsBox.innerHTML = '<p style="color:#64748b; font-size:13px;">Đang tìm lớp cùng khóa còn đủ chỗ...</p>';
+      notice.classList.add('hidden');
+      document.getElementById('modalDuyetNhom').classList.remove('hidden');
+
+      try {
+        const res = await fetch(`${API_BASE}/lophoc/kha-dung?maKhoaHoc=${encodeURIComponent(maKhoa)}`);
+        const lops = await res.json();
+        if (!res.ok) throw new Error(lops.error || 'Không tải được danh sách lớp.');
+
+        dn_candidateClasses = Array.isArray(lops) ? lops : [];
+        const lopDuCho = dn_candidateClasses.filter(l => (Number(l.SiSoToiDa) - Number(l.SiSoHienTai)) >= sl);
+
+        if (lopDuCho.length === 0) {
+          dn_renderClassCards();
+          notice.innerHTML = `
+            Hiện không có lớp nào thuộc khóa <strong>${first.TenKhoaHoc}</strong> còn đủ <strong>${sl} chỗ trống</strong>.<br/>
+            <button type="button" class="btn-edit" style="margin-top:8px;" onclick="dn_dongModal(); openAddLopModal('${maKhoa}');">
+              + Mở ngay lớp mới cho khóa này
+            </button>
+          `;
+          notice.classList.remove('hidden');
+          document.getElementById('dn_btnXacNhan').disabled = true;
+        } else {
+          const uuTien = lopDuCho.find(l => String(l.MaLop).trim() === dn_recommendedLop) || lopDuCho[0];
+          dn_chonLop(uuTien.MaLop);
+        }
+      } catch (err) {
+        dn_candidateClasses = [];
+        cardsBox.innerHTML = '';
+        notice.textContent = 'Lỗi tải danh sách lớp: ' + err.message;
+        notice.classList.remove('hidden');
+      }
+    }
+
+    function dn_tinhTien() {
+      if (!dn_selectedPhieu.length) return;
+      const first = dn_selectedPhieu[0];
+      const sl = dn_selectedPhieu.length;
+      const isTreEm = dn_isTreEm(first.LoaiLop, first.MaKhoaHoc);
+      const hpNiemYet = Number(first.HocPhiNiemyet || first.HocPhiThucThu || 0);
+      const uuDaiNhom = (isTreEm && sl >= 3) ? 100000 : 0;
+      const giamThem = Math.max(0, Number(document.getElementById('dn_giamThem').value || 0));
+      const thucThuMoiHV = Math.max(0, hpNiemYet - uuDaiNhom - giamThem);
+
+      document.getElementById('dn_boxQuaTang').classList.toggle('hidden', !isTreEm);
+
+      const banner = document.getElementById('dn_bannerUuDai');
+      const tag = document.getElementById('dn_policyTag');
+      if (!isTreEm) {
+        tag.textContent = `Nhóm ${sl} HV — ${first.LoaiLop || 'Tiêu chuẩn'}`;
+        banner.classList.add('hidden');
+      } else if (sl >= 3) {
+        tag.textContent = `Đạt mốc ${sl} trẻ em`;
+        banner.innerHTML = `🎉 <strong>Ưu đãi nhóm ${sl} trẻ em:</strong> Giảm <strong>100.000 ₫/HV</strong> + Tặng Kính/Mũ bơi.`;
+        banner.classList.remove('hidden');
+      } else {
+        tag.textContent = 'Đạt mốc 2 trẻ em';
+        banner.innerHTML = '🎁 <strong>Ưu đãi nhóm 2 trẻ em:</strong> Tặng kèm <strong>Kính bơi hoặc Mũ bơi</strong> cho mỗi bé.';
+        banner.classList.remove('hidden');
+      }
+
+      document.getElementById('dn_hpNiemYet').textContent = formatVND(hpNiemYet);
+      document.getElementById('dn_uuDaiLabel').textContent = uuDaiNhom > 0 ? `Ưu đãi nhóm ${sl} trẻ em` : 'Ưu đãi nhóm Trẻ em (≥ 3 HV)';
+      document.getElementById('dn_uuDaiNhom').textContent = uuDaiNhom > 0 ? '-' + formatVND(uuDaiNhom) : '0 ₫';
+      document.getElementById('dn_giamThemHienThi').textContent = giamThem > 0 ? '-' + formatVND(giamThem) : '0 ₫';
+      document.getElementById('dn_thucThuMoiHV').textContent = formatVND(thucThuMoiHV);
+      document.getElementById('dn_tongThucThu').textContent = formatVND(thucThuMoiHV * sl);
+    }
+
+    function dn_filterClasses(nhom, btn) {
+      dn_scheduleFilter = nhom;
+      document.querySelectorAll('#dn_classFilterBar .ap-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      dn_renderClassCards();
+    }
+
+    function dn_chonLop(maLop) {
+      const cleanLop = String(maLop || '').trim();
+      dn_selectedMaLop = cleanLop;
+      document.getElementById('dn_lopDangChonBadge').textContent = cleanLop ? `Đang chọn: ${cleanLop}` : 'Chưa chọn lớp';
+      document.getElementById('dn_btnXacNhan').disabled = !cleanLop;
+      dn_renderClassCards();
+    }
+
+    function dn_renderClassCards() {
+      const container = document.getElementById('dn_dsLop');
+      const slCan = dn_selectedPhieu.length;
+      if (!dn_candidateClasses.length) { container.innerHTML = ''; return; }
+
+      const list = dn_candidateClasses.filter(l =>
+        dn_scheduleFilter === 'ALL' || String(l.NhomNgayHoc).trim() === dn_scheduleFilter
+      );
+      if (!list.length) {
+        container.innerHTML = `<div style="padding:12px; color:#64748b; font-size:13px; text-align:center; background:#f8fafc; border-radius:8px;">Không có lớp nào theo lịch <strong>${dn_scheduleFilter}</strong>.</div>`;
+        return;
+      }
+
+      const sorted = [...list].sort((a, b) => {
+        if (String(a.MaLop).trim() === dn_recommendedLop) return -1;
+        if (String(b.MaLop).trim() === dn_recommendedLop) return 1;
+        return (b.SiSoToiDa - b.SiSoHienTai) - (a.SiSoToiDa - a.SiSoHienTai);
+      });
+
+      container.innerHTML = sorted.map(l => {
+        const maL = String(l.MaLop).trim();
+        const conTrong = Math.max(0, Number(l.SiSoToiDa) - Number(l.SiSoHienTai));
+        const duCho = conTrong >= slCan;
+        const isSelected = duCho && dn_selectedMaLop === maL;
+        const isRec = maL === dn_recommendedLop;
+
+        return `
+          <div class="ap-class-card ${isSelected ? 'selected' : ''}"
+               onclick="${duCho ? `dn_chonLop('${maL}')` : ''}"
+               style="${duCho ? '' : 'opacity:0.55; cursor:not-allowed; background:#f8fafc;'}">
+            <div>
+              <strong>${isSelected ? '✅ ' : ''}${maL} — Lịch ${l.NhomNgayHoc}</strong>
+              ${isRec ? '<span class="ap-rec-badge">⭐ Học viên đề xuất</span>' : ''}
+              <div class="ap-class-meta">
+                👨‍🏫 HLV <strong>${l.TenHLV}</strong> &nbsp;•&nbsp; 🕒 ${l.DanhSachCa || 'Ca linh hoạt'}
+              </div>
+            </div>
+            <span class="badge ${duCho ? 'badge-green' : 'badge-red'}">
+              ${duCho ? `Còn ${conTrong} chỗ (${l.SiSoHienTai}/${l.SiSoToiDa})` : `Thiếu chỗ (còn ${conTrong}/${slCan})`}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function dn_xacNhanDuyet(e) {
+      e.preventDefault();
+      if (!dn_selectedMaLop) return alert('Vui lòng chọn 1 lớp còn đủ chỗ!');
+
+      const first = dn_selectedPhieu[0];
+      const isTreEm = dn_isTreEm(first.LoaiLop, first.MaKhoaHoc);
+      const quaVal = document.getElementById('dn_quaTang').value;
+      const btn = document.getElementById('dn_btnXacNhan');
+      btn.disabled = true;
+      btn.textContent = 'Đang xử lý...';
+
+      try {
+        const res = await fetch(`${API_BASE}/phieudangky/duyet-nhom`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            maPhieuList: dn_selectedPhieu.map(p => String(p.MaPhieuDK).trim()),
+            maLop: dn_selectedMaLop,
+            giamThemMoiHV: Math.max(0, Number(document.getElementById('dn_giamThem').value || 0)),
+            quaTang: (isTreEm && quaVal !== 'KhongNhan') ? quaVal : '',
+            ghiChuQuanLy: document.getElementById('dn_ghiChu').value.trim(),
+            maTK: currentUser ? currentUser.maTK : null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Duyệt nhóm thất bại.');
+
+        alert(data.message);
+        dn_dongModal();
+        dn_boChonTatCa();
+        await loadPhieuDangKy();
+        await loadThoiKhoaBieu();
+        await loadKhoaHoc();
+        await loadOverviewToday();
+        await loadDoanhThu();
+        renderOverview();
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      } finally {
+        btn.disabled = !dn_selectedMaLop;
+        btn.textContent = '✅ Xác nhận duyệt nhóm & Xếp lớp';
+      }
+    }
+
+    function dn_dongModal() {
+      document.getElementById('modalDuyetNhom').classList.add('hidden');
+    }
+  
   </script>
+  <script src="kinhngu-chat.js"></script>
+  <script src="kinhngu-nav.js"></script>
 </body>
 </html>

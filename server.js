@@ -1288,7 +1288,442 @@ async function resolveMaQL(transaction, maTK) {
     return fallback.recordset.length > 0 ? fallback.recordset[0].MaQL : null;
 }
 
+// 14. API Duyệt phiếu đăng ký lẻ (khóa cứng 1 HV -> chuyển sang Chờ thanh toán)
+app.post('/api/phieudangky/:maPhieuDK/duyet', async (req, res) => {
+    const { maPhieuDK } = req.params;
+    const {
+        maLop,
+        giamThem = 0,
+        ghiChuQuanLy = '',
+        maTK = null
+    } = req.body;
 
+    const maLopClean = String(maLop || '').trim();
+    if (!maLopClean) {
+        return res.status(400).json({ error: 'Vui lòng chọn lớp học dự kiến để xếp cho học viên.' });
+    }
+
+    const pool = await poolPromise;
+    const transaction = new sql.Transaction(pool);
+    let started = false;
+
+    try {
+        await transaction.begin();
+        started = true;
+
+        const pdkRes = await new sql.Request(transaction)
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .query(`
+                SELECT p.MaPhieuDK, p.MaKhoaHoc, p.TrangThaiDuyet,
+                       kh.HocPhiNiemyet
+                FROM dbo.PHIEU_DANG_KY p
+                JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE p.MaPhieuDK = @maPhieuDK
+            `);
+
+        if (!pdkRes.recordset.length) {
+            throw new Error(`Không tìm thấy phiếu đăng ký "${maPhieuDK}".`);
+        }
+        const phieu = pdkRes.recordset[0];
+        if (phieu.TrangThaiDuyet !== 'ChoDuyet') {
+            throw new Error(`Phiếu "${maPhieuDK}" đã được xử lý trước đó.`);
+        }
+
+        const lopRes = await new sql.Request(transaction)
+            .input('maLop', sql.VarChar(20), maLopClean)
+            .query(`
+                SELECT
+                    l.MaLop, l.MaKhoaHoc, l.TrangThaiLop, kh.SiSoToiDa,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.PHIEU_DANG_KY p2
+                        WHERE p2.MaLop = l.MaLop
+                          AND p2.TrangThaiDuyet = N'DaDuyet'
+                          AND ISNULL(p2.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                    ) AS SiSoThucTe
+                FROM dbo.LOP_HOC l
+                JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE l.MaLop = @maLop
+            `);
+
+        if (!lopRes.recordset.length) {
+            throw new Error(`Không tìm thấy lớp "${maLopClean}".`);
+        }
+        const lop = lopRes.recordset[0];
+        if (lop.MaKhoaHoc !== phieu.MaKhoaHoc) {
+            throw new Error('Lớp được chọn không thuộc cùng khóa học với phiếu đăng ký.');
+        }
+        if (lop.TrangThaiLop === 'KetThuc' || Number(lop.SiSoThucTe) >= Number(lop.SiSoToiDa)) {
+            throw new Error(`Lớp "${maLopClean}" đã đầy hoặc đã kết thúc.`);
+        }
+
+        // Duyệt lẻ luôn khóa cứng 1 HV (không cho nhập tay nhóm >= 2)
+        const slNhom = 1;
+        const giam = Math.max(0, Number(giamThem) || 0);
+        const hocPhiThucThu = Math.max(0, Number(phieu.HocPhiNiemyet || 0) - giam);
+        const maQL = await resolveMaQL(transaction, maTK);
+
+        await new sql.Request(transaction)
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .input('maLop', sql.VarChar(20), maLopClean)
+            .input('maQL', sql.VarChar(20), maQL)
+            .input('soLuongNhom', sql.Int, slNhom)
+            .input('hocPhiThucThu', sql.Decimal(18, 0), hocPhiThucThu)
+            .input('ghiChu', sql.NVarChar(255), String(ghiChuQuanLy || '').trim().slice(0, 255))
+            .query(`
+                UPDATE dbo.PHIEU_DANG_KY
+                SET MaLop          = @maLop,
+                    MaQL           = @maQL,
+                    NgayDuyet      = GETDATE(),
+                    SoLuongNhom    = @soLuongNhom,
+                    HocPhiThucThu  = @hocPhiThucThu,
+                    TrangThaiDuyet = N'ChoThanhToan',
+                    GhiChuQuanLy   = @ghiChu
+                WHERE MaPhieuDK = @maPhieuDK
+            `);
+
+        await transaction.commit();
+        started = false;
+
+        res.json({
+            message: `Đã duyệt phiếu "${maPhieuDK}" (lớp dự kiến ${maLopClean}) và chuyển sang Chờ thanh toán.`,
+            maLop: maLopClean,
+            hocPhiThucThu
+        });
+    } catch (err) {
+        if (started) {
+            try { await transaction.rollback(); } catch {}
+        }
+        console.error('Lỗi duyệt phiếu lẻ:', err);
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// 14B. API Duyệt theo nhóm nhiều phiếu đăng ký cùng lúc (Transaction)
+app.post('/api/phieudangky/duyet-nhom', async (req, res) => {
+    const {
+        maPhieuList = [],
+        maLop,
+        giamThemMoiHV = 0,
+        quaTang = '',
+        ghiChuQuanLy = '',
+        maTK = null
+    } = req.body;
+
+    const uniqueIds = [...new Set(
+        (Array.isArray(maPhieuList) ? maPhieuList : [])
+            .map(id => String(id || '').trim())
+            .filter(Boolean)
+    )];
+
+    if (uniqueIds.length < 2) {
+        return res.status(400).json({ error: 'Duyệt theo nhóm cần chọn ít nhất 2 phiếu đăng ký khác nhau.' });
+    }
+
+    const maLopClean = String(maLop || '').trim();
+    if (!maLopClean) {
+        return res.status(400).json({ error: 'Vui lòng chọn lớp học để xếp cho cả nhóm.' });
+    }
+
+    const pool = await poolPromise;
+    const transaction = new sql.Transaction(pool);
+    let started = false;
+
+    try {
+        await transaction.begin();
+        started = true;
+
+        const reqList = new sql.Request(transaction);
+        const paramNames = uniqueIds.map((id, idx) => {
+            const pName = `p${idx}`;
+            reqList.input(pName, sql.VarChar(20), id);
+            return `@${pName}`;
+        });
+
+        const pdkRes = await reqList.query(`
+            SELECT p.MaPhieuDK, p.MaHV, p.MaKhoaHoc, p.TrangThaiDuyet, p.GhiChuQuanLy,
+                   kh.TenKhoaHoc, kh.HocPhiNiemyet, kh.LoaiLop
+            FROM dbo.PHIEU_DANG_KY p
+            JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+            WHERE p.MaPhieuDK IN (${paramNames.join(', ')})
+        `);
+
+        if (pdkRes.recordset.length !== uniqueIds.length) {
+            throw new Error('Có phiếu đăng ký không tồn tại trong hệ thống.');
+        }
+
+        const phieuList = pdkRes.recordset;
+
+        const phieuDaXuLy = phieuList.find(p => !['ChoDuyet', 'ChoThanhToan'].includes(p.TrangThaiDuyet));
+        if (phieuDaXuLy) {
+            throw new Error(`Phiếu "${phieuDaXuLy.MaPhieuDK}" đã được xử lý trước đó.`);
+        }
+
+        const maKhoaHocChung = phieuList[0].MaKhoaHoc;
+        const khacKhoa = phieuList.find(p => p.MaKhoaHoc !== maKhoaHocChung);
+        if (khacKhoa) {
+            throw new Error('Các phiếu duyệt nhóm bắt buộc phải đăng ký cùng một khóa học.');
+        }
+
+        const maHVSet = new Set(phieuList.map(p => p.MaHV));
+        if (maHVSet.size !== phieuList.length) {
+            throw new Error('Phát hiện trùng học viên trong nhóm chọn. Mỗi học viên chỉ được tính 1 suất trong nhóm.');
+        }
+
+        const lopRes = await new sql.Request(transaction)
+            .input('maLop', sql.VarChar(20), maLopClean)
+            .query(`
+                SELECT
+                    l.MaLop, l.MaKhoaHoc, l.TrangThaiLop, kh.SiSoToiDa,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.PHIEU_DANG_KY p2
+                        WHERE p2.MaLop = l.MaLop
+                          AND p2.TrangThaiDuyet = N'DaDuyet'
+                          AND ISNULL(p2.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                    ) AS SiSoThucTe
+                FROM dbo.LOP_HOC l
+                JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE l.MaLop = @maLop
+            `);
+
+        if (!lopRes.recordset.length) {
+            throw new Error(`Không tìm thấy lớp "${maLopClean}".`);
+        }
+
+        const lop = lopRes.recordset[0];
+        if (lop.MaKhoaHoc !== maKhoaHocChung) {
+            throw new Error('Lớp được chọn không thuộc cùng khóa học với nhóm phiếu đăng ký.');
+        }
+
+        const soChoTrong = Number(lop.SiSoToiDa) - Number(lop.SiSoThucTe);
+        if (lop.TrangThaiLop === 'KetThuc' || soChoTrong < uniqueIds.length) {
+            throw new Error(
+                `Lớp "${maLopClean}" chỉ còn ${Math.max(0, soChoTrong)} chỗ trống, không đủ xếp chung nhóm ${uniqueIds.length} học viên.`
+            );
+        }
+
+        const slNhom = uniqueIds.length;
+        const firstPhieu = phieuList[0];
+        const laTreEm = ['TreEm', 'Trẻ em'].includes(firstPhieu.LoaiLop)
+            || String(maKhoaHocChung).toUpperCase().includes('_TE');
+        const uuDaiNhom = (laTreEm && slNhom >= 3) ? 100000 : 0;
+        const giamThem = Math.max(0, Number(giamThemMoiHV) || 0);
+        const hocPhiMoiHV = Math.max(0, Number(firstPhieu.HocPhiNiemyet || 0) - uuDaiNhom - giamThem);
+
+        const maQL = await resolveMaQL(transaction, maTK);
+        const quaTangRaw = String(quaTang || '').trim();
+        const quaTangClean = (laTreEm && quaTangRaw && quaTangRaw !== 'KhongNhan') ? quaTangRaw : '';
+        const ghiChuThem = String(ghiChuQuanLy || '').trim();
+        const tagNhom = `[Nhóm ${slNhom} HV: ${uniqueIds.join(', ')}]`;
+        const tagQua = quaTangClean ? ` | Quà ưu đãi: ${quaTangClean}` : '';
+
+        for (const p of phieuList) {
+            const ghiChuCu = String(p.GhiChuQuanLy || '').trim();
+            const ghiChuDayDu = [tagNhom + tagQua, ghiChuThem, ghiChuCu]
+                .filter(Boolean)
+                .join(' | ')
+                .slice(0, 255);
+
+            await new sql.Request(transaction)
+                .input('maPhieuDK', sql.VarChar(20), p.MaPhieuDK)
+                .input('maLop', sql.VarChar(20), maLopClean)
+                .input('maQL', sql.VarChar(20), maQL)
+                .input('soLuongNhom', sql.Int, slNhom)
+                .input('hocPhiThucThu', sql.Decimal(18, 0), hocPhiMoiHV)
+                .input('ghiChu', sql.NVarChar(255), ghiChuDayDu)
+                .query(`
+                    UPDATE dbo.PHIEU_DANG_KY
+                    SET MaLop            = @maLop,
+                        MaQL             = @maQL,
+                        NgayDuyet        = GETDATE(),
+                        SoLuongNhom      = @soLuongNhom,
+                        HocPhiThucThu    = @hocPhiThucThu,
+                        TrangThaiDuyet   = N'DaDuyet',
+                        TrangThaiKhoaHoc = N'DangHoc',
+                        GhiChuQuanLy     = @ghiChu
+                    WHERE MaPhieuDK = @maPhieuDK
+                `);
+        }
+
+        await new sql.Request(transaction)
+            .input('maLop', sql.VarChar(20), maLopClean)
+            .query(`
+                UPDATE l
+                SET SiSoHienTai = (
+                        SELECT COUNT(*)
+                        FROM dbo.PHIEU_DANG_KY p
+                        WHERE p.MaLop = l.MaLop
+                          AND p.TrangThaiDuyet = N'DaDuyet'
+                          AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                    ),
+                    TrangThaiLop = CASE
+                        WHEN l.TrangThaiLop = N'KetThuc' THEN N'KetThuc'
+                        WHEN (
+                            SELECT COUNT(*)
+                            FROM dbo.PHIEU_DANG_KY p
+                            WHERE p.MaLop = l.MaLop
+                              AND p.TrangThaiDuyet = N'DaDuyet'
+                              AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                        ) >= kh.SiSoToiDa THEN N'DaDay'
+                        ELSE N'DangMo'
+                    END
+                FROM dbo.LOP_HOC l
+                JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE l.MaLop = @maLop
+            `);
+
+        await transaction.commit();
+        started = false;
+
+        res.json({
+            message: `Đã duyệt nhóm ${slNhom} học viên và xếp vào lớp ${maLopClean} thành công!`,
+            maLop: maLopClean,
+            soLuongNhom: slNhom,
+            hocPhiMoiHV,
+            tongThucThu: hocPhiMoiHV * slNhom,
+            danhSachPhieu: uniqueIds
+        });
+    } catch (err) {
+        if (started) {
+            try { await transaction.rollback(); } catch {}
+        }
+        console.error('Lỗi duyệt nhóm phiếu đăng ký:', err);
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// 14C. API Xác nhận thanh toán & xếp lớp chính thức (ChoThanhToan -> DaDuyet)
+app.post('/api/phieudangky/:maPhieuDK/xac-nhan-thanh-toan', async (req, res) => {
+    const { maPhieuDK } = req.params;
+    const {
+        maLop = '',
+        phuongThucThanhToan = 'Tiền mặt tại quầy',
+        maTK = null
+    } = req.body;
+
+    const pool = await poolPromise;
+    const transaction = new sql.Transaction(pool);
+    let started = false;
+
+    try {
+        await transaction.begin();
+        started = true;
+
+        const pdkRes = await new sql.Request(transaction)
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .query(`
+                SELECT MaPhieuDK, MaKhoaHoc, MaLop, TrangThaiDuyet, GhiChuQuanLy
+                FROM dbo.PHIEU_DANG_KY
+                WHERE MaPhieuDK = @maPhieuDK
+            `);
+
+        if (!pdkRes.recordset.length) {
+            throw new Error(`Không tìm thấy phiếu đăng ký "${maPhieuDK}".`);
+        }
+
+        const phieu = pdkRes.recordset[0];
+        if (phieu.TrangThaiDuyet !== 'ChoThanhToan') {
+            throw new Error(`Phiếu "${maPhieuDK}" không ở trạng thái Chờ thanh toán.`);
+        }
+
+        const maLopFinal = String(maLop || phieu.MaLop || '').trim();
+        if (!maLopFinal) {
+            throw new Error('Chưa có lớp học để xếp cho phiếu đăng ký này.');
+        }
+
+        const lopRes = await new sql.Request(transaction)
+            .input('maLop', sql.VarChar(20), maLopFinal)
+            .query(`
+                SELECT
+                    l.MaLop, l.MaKhoaHoc, l.TrangThaiLop, kh.SiSoToiDa,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.PHIEU_DANG_KY p2
+                        WHERE p2.MaLop = l.MaLop
+                          AND p2.TrangThaiDuyet = N'DaDuyet'
+                          AND ISNULL(p2.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                    ) AS SiSoThucTe
+                FROM dbo.LOP_HOC l
+                JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE l.MaLop = @maLop
+            `);
+
+        if (!lopRes.recordset.length) {
+            throw new Error(`Không tìm thấy lớp "${maLopFinal}".`);
+        }
+
+        const lop = lopRes.recordset[0];
+        if (lop.MaKhoaHoc !== phieu.MaKhoaHoc) {
+            throw new Error('Lớp xếp vào không thuộc cùng khóa học với phiếu đăng ký.');
+        }
+        if (lop.TrangThaiLop === 'KetThuc' || Number(lop.SiSoThucTe) >= Number(lop.SiSoToiDa)) {
+            throw new Error(`Lớp "${maLopFinal}" đã đầy hoặc đã kết thúc, không thể xếp thêm.`);
+        }
+
+        const maQL = await resolveMaQL(transaction, maTK);
+        const ptText = String(phuongThucThanhToan || 'Tiền mặt tại quầy').trim();
+        const ghiChuCu = String(phieu.GhiChuQuanLy || '').trim();
+        const ghiChuMoi = [ghiChuCu, `Đã TT: ${ptText}`].filter(Boolean).join(' | ').slice(0, 255);
+
+        await new sql.Request(transaction)
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .input('maLop', sql.VarChar(20), maLopFinal)
+            .input('maQL', sql.VarChar(20), maQL)
+            .input('ghiChu', sql.NVarChar(255), ghiChuMoi)
+            .query(`
+                UPDATE dbo.PHIEU_DANG_KY
+                SET MaLop            = @maLop,
+                    MaQL             = ISNULL(MaQL, @maQL),
+                    NgayDuyet        = GETDATE(),
+                    TrangThaiDuyet   = N'DaDuyet',
+                    TrangThaiKhoaHoc = N'DangHoc',
+                    GhiChuQuanLy     = @ghiChu
+                WHERE MaPhieuDK = @maPhieuDK
+            `);
+
+        await new sql.Request(transaction)
+            .input('maLop', sql.VarChar(20), maLopFinal)
+            .query(`
+                UPDATE l
+                SET SiSoHienTai = (
+                        SELECT COUNT(*)
+                        FROM dbo.PHIEU_DANG_KY p
+                        WHERE p.MaLop = l.MaLop
+                          AND p.TrangThaiDuyet = N'DaDuyet'
+                          AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                    ),
+                    TrangThaiLop = CASE
+                        WHEN l.TrangThaiLop = N'KetThuc' THEN N'KetThuc'
+                        WHEN (
+                            SELECT COUNT(*)
+                            FROM dbo.PHIEU_DANG_KY p
+                            WHERE p.MaLop = l.MaLop
+                              AND p.TrangThaiDuyet = N'DaDuyet'
+                              AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+                        ) >= kh.SiSoToiDa THEN N'DaDay'
+                        ELSE N'DangMo'
+                    END
+                FROM dbo.LOP_HOC l
+                JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc
+                WHERE l.MaLop = @maLop
+            `);
+
+        await transaction.commit();
+        started = false;
+
+        res.json({
+            message: `Đã xác nhận thanh toán (${ptText}) và xếp phiếu "${maPhieuDK}" vào lớp ${maLopFinal} thành công!`,
+            maLop: maLopFinal
+        });
+    } catch (err) {
+        if (started) {
+            try { await transaction.rollback(); } catch {}
+        }
+        console.error('Lỗi xác nhận thanh toán:', err);
+        res.status(400).json({ error: err.message });
+    }
+});
 // 15. API Từ chối phiếu đăng ký
 app.post('/api/phieudangky/:maPhieuDK/tuchoi', async (req, res) => {
     const { maPhieuDK } = req.params;

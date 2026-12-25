@@ -1209,6 +1209,283 @@
       .pool-features, .pool-portrait-pair { grid-template-columns: 1fr; }
       .pool-portrait-card { height: 320px; min-height: auto; }
     }
+  .hlv-showcase-box {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 26px 28px 22px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .hlv-showcase-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+    .hlv-showcase-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0369a1;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin: 0;
+    }
+    .hlv-showcase-title::before {
+      content: "";
+      width: 5px;
+      height: 24px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      display: inline-block;
+    }
+    .hlv-view-all-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-style: italic;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .hlv-view-all-btn:hover { color: #0284c7; }
+
+    /* Thanh kéo ngang + scrollbar bo tròn giống Mapstudy */
+    .hlv-slider-track {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      padding: 4px 2px 18px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .hlv-slider-track.expanded-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      overflow-x: visible;
+      padding-bottom: 6px;
+    }
+    .hlv-slider-track::-webkit-scrollbar { height: 7px; }
+    .hlv-slider-track::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .hlv-slider-track::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .hlv-slider-track::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Thẻ chân dung từng HLV */
+    .hlv-portrait-card {
+      position: relative;
+      flex: 0 0 215px;
+      height: 280px;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      background: linear-gradient(180deg, #0284c7 0%, #075985 100%);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      user-select: none;
+    }
+    .hlv-slider-track.expanded-grid .hlv-portrait-card {
+      flex: unset;
+      width: 100%;
+    }
+    .hlv-portrait-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 28px rgba(2, 132, 199, 0.28);
+    }
+     {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .hlv-portrait-card:hover img { transform: scale(1.05); }
+
+    .hlv-portrait-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transform: scale(1.18);
+      transition: transform 0.35s ease;
+    }
+    .hlv-portrait-card:hover img { transform: scale(1.24); }
+    .hlv-portrait-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(3, 37, 76, 0.94) 0%,
+        rgba(3, 37, 76, 0.55) 36%,
+        rgba(3, 37, 76, 0.04) 68%
+      );
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      text-align: center;
+      padding: 16px 12px;
+    }
+    .hlv-portrait-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .hlv-portrait-name {
+      color: #ffffff;
+      font-size: 16.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .hlv-portrait-role {
+      color: #bae6fd;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* ===== POPUP CHI TIẾT HLV KHI BẤM VÀO THẺ ===== */
+    .hlv-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .hlv-modal-backdrop.hidden { display: none; }
+    .hlv-modal-card {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+      animation: hlvModalIn 0.2s ease-out;
+    }
+    @keyframes hlvModalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hlv-modal-top {
+      background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
+      padding: 22px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      color: #ffffff;
+    }
+    .hlv-modal-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 14px;
+      object-fit: cover;
+      object-position: center top;
+      border: 3px solid #ffffff;
+      background: #0284c7;
+      flex-shrink: 0;
+    }
+    .hlv-modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .hlv-modal-close:hover { background: rgba(255, 255, 255, 0.32); }
+    .hlv-modal-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .hlv-modal-name { font-size: 22px; font-weight: 800; margin: 0; }
+    .hlv-modal-body { padding: 20px 24px 22px; }
+    .hlv-modal-subtitle {
+      background: #f0f9ff;
+      border-left: 4px solid #0284c7;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 14.5px;
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 16px;
+    }
+    .hlv-modal-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hlv-modal-list li {
+      font-size: 14px;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .hlv-modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      gap: 12px;
+    }
+    .hlv-modal-stat {
+      background: #ecfeff;
+      color: #0e7490;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+    .hlv-modal-cta {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .hlv-modal-cta:hover { filter: brightness(1.06); }
   </style>
 </head>
 <body>
@@ -1435,7 +1712,9 @@
     <div class="container">
       <div class="sec-head">
         <span class="sec-badge">Thời gian linh hoạt</span>
-        <h2 class="sec-title">9 Suất Học Mỗi Ngày (Sáng – Chiều – Tối)</h2>
+        <h2 style="max-width: 100%; font-size: clamp(24px, 2.8vw, 36px);">
+          9 Suất Học Mỗi Ngày <span style="white-space: nowrap;">(Sáng – Chiều – Tối)</span>
+        </h2>
         <p class="sec-sub">Khai giảng lớp liên tục, dễ dàng sắp xếp khung giờ học và hỗ trợ điều phối học bù khi bận.</p>
         <div class="sec-bar"></div>
       </div>
@@ -1583,93 +1862,49 @@
     <div class="hlv-bubble b2"></div>
     <div class="hlv-bubble b3"></div>
 
-    <div class="hlv-container">
-      <div class="hlv-heading">
-        <span class="hlv-pill">🏊 ĐỘI NGŨ CHUYÊN MÔN TẠI KS PARK VIEW HUẾ</span>
-        <h2>Đội Ngũ <span>Huấn Luyện Viên</span> Giàu Kinh Nghiệm</h2>
-        <p>100% huấn luyện viên trực tiếp xuống nước kèm sát từng động tác, nắm vững tâm lý học viên và cam kết đầu ra chuẩn kỹ thuật.</p>
+    <div class="container" style="position: relative; z-index: 2;">
+    <!-- KHUNG HUẤN LUYỆN VIÊN KÉO NGANG -->
+    <div class="hlv-showcase-box">
+      <div class="hlv-showcase-head">
+        <div>
+          <h3 class="hlv-showcase-title">Đội ngũ Huấn luyện viên Kình Ngư</h3>
+          <p style="margin: 6px 0 0 15px; font-size: 14px; color: #64748b;">
+            100% huấn luyện viên trực tiếp xuống nước kèm sát từng động tác — bấm vào từng HLV để xem hồ sơ chi tiết.
+          </p>
+        </div>
+        <button type="button" id="hlvViewAllBtn" class="hlv-view-all-btn" onclick="hlvToggleViewAll()">
+          Xem tất cả
+        </button>
       </div>
 
-      <div class="hlv-grid">
-        <article class="hlv-card" data-delay="0">
-          <div class="hlv-top">
-            <div class="hlv-avatar-wrap">
-              <img src="images/gv01.png" alt="HLV Trần Anh Tuấn"
-                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv01.jpg';}" />
-            </div>
-            <div class="hlv-meta">
-              <span class="hlv-badge">HLV TRẺ EM • ★ 4.9/5</span>
-              <h3 class="hlv-name">Trần Anh Tuấn</h3>
-            </div>
-          </div>
-          <div class="hlv-body">
-            <p class="hlv-subtitle">Chuyên Bơi cơ bản &amp; Xử lý tâm lý sợ nước</p>
-            <ul class="hlv-list">
-              <li><span class="hlv-ico">🎓</span><span>Cử nhân Giáo dục Thể chất – Đại học Huế; Chứng chỉ HLV Bơi lội &amp; Cứu hộ đuối nước Quốc gia.</span></li>
-              <li><span class="hlv-ico">⏱️</span><span>Hơn 7 năm kinh nghiệm giảng dạy bơi lội cho trẻ em từ 6–14 tuổi.</span></li>
-              <li><span class="hlv-ico">🏆</span><span>Đào tạo thành công hơn 500 học viên nhí biết bơi chuẩn kỹ thuật và đứng nước an toàn.</span></li>
-              <li><span class="hlv-ico">💙</span><span>Phong cách gần gũi, kiên nhẫn — chuyên kèm các bé nhát nước, sợ úp mặt xuống bể.</span></li>
-            </ul>
-            <div class="hlv-footer">
-              <span class="hlv-exp-tag">7+ năm KN • 500+ bé</span>
-              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="hlv-card" data-delay="150">
-          <div class="hlv-top">
-            <div class="hlv-avatar-wrap">
-              <img src="images/gv02.png" alt="HLV Lê Thùy Linh"
-                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv02.jpg';}" />
-            </div>
-            <div class="hlv-meta">
-              <span class="hlv-badge">HLV NÂNG CAO • ★ 4.8/5</span>
-              <h3 class="hlv-name">Lê Thùy Linh</h3>
-            </div>
-          </div>
-          <div class="hlv-body">
-            <p class="hlv-subtitle">Chuyên Bơi Người lớn &amp; 4 kiểu bơi nâng cao</p>
-            <ul class="hlv-list">
-              <li><span class="hlv-ico">🥈</span><span>Cựu VĐV Đội tuyển Bơi tỉnh Thừa Thiên Huế; Huy chương Bạc giải Bơi vô địch trẻ toàn quốc.</span></li>
-              <li><span class="hlv-ico">🏊</span><span>6 năm kinh nghiệm huấn luyện bơi Ếch, Sải, Ngửa, Bướm và chỉnh sửa kỹ thuật chuyên sâu.</span></li>
-              <li><span class="hlv-ico">✅</span><span>Tỷ lệ 98% học viên hoàn thành chuẩn kỹ thuật và tốt nghiệp trong 12–15 buổi.</span></li>
-              <li><span class="hlv-ico">📘</span><span>Giáo trình riêng cho người lớn bận rộn, người chưa từng xuống nước sâu.</span></li>
-            </ul>
-            <div class="hlv-footer">
-              <span class="hlv-exp-tag">6+ năm KN • 98% đạt</span>
-              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="hlv-card" data-delay="300">
-          <div class="hlv-top">
-            <div class="hlv-avatar-wrap">
-              <img src="images/gv03.png" alt="HLV Phạm Hải Nam"
-                   onerror="if(!this.dataset.jpg){this.dataset.jpg='1';this.src='images/gv03.jpg';}" />
-            </div>
-            <div class="hlv-meta">
-              <span class="hlv-badge">HLV KÈM 1:1 • ★ 5.0/5</span>
-              <h3 class="hlv-name">Phạm Hải Nam</h3>
-            </div>
-          </div>
-          <div class="hlv-body">
-            <p class="hlv-subtitle">Huấn luyện cá nhân hóa &amp; Cấp tốc</p>
-            <ul class="hlv-list">
-              <li><span class="hlv-ico">🎓</span><span>Tốt nghiệp ĐH Thể dục Thể thao Đà Nẵng (chuyên ngành Bơi lội); Trọng tài bơi lội cấp tỉnh.</span></li>
-              <li><span class="hlv-ico">🎯</span><span>Hơn 8 năm kinh nghiệm kèm riêng 1:1, 1:2 theo lộ trình cá nhân hóa từng học viên.</span></li>
-              <li><span class="hlv-ico">⚡</span><span>Chuyên dạy bơi cấp tốc cho người đi công tác, du lịch hoặc ôn thi thể chất trường học.</span></li>
-              <li><span class="hlv-ico">💪</span><span>Cam kết theo sát 100% dưới nước, tối ưu nhịp thở và sức bền chỉ sau 10–12 buổi.</span></li>
-            </ul>
-            <div class="hlv-footer">
-              <span class="hlv-exp-tag">8+ năm KN • Kèm 1:1</span>
-              <a href="#khoahoc" class="hlv-cta">Đăng ký học ›</a>
-            </div>
-          </div>
-        </article>
+      <div id="hlvSliderTrack" class="hlv-slider-track">
+        <!-- JS sẽ tự render các thẻ HLV vào đây -->
       </div>
     </div>
+
+    <!-- POPUP CHI TIẾT HUẤN LUYỆN VIÊN -->
+    <div id="hlvDetailModal" class="hlv-modal-backdrop hidden" onclick="if(event.target === this) hlvCloseModal()">
+      <div class="hlv-modal-card">
+        <div class="hlv-modal-top">
+          <img id="hlvModalImg" class="hlv-modal-avatar" src="" alt="HLV" />
+          <div>
+            <div id="hlvModalTag" class="hlv-modal-tag"></div>
+            <h3 id="hlvModalName" class="hlv-modal-name"></h3>
+          </div>
+          <button type="button" class="hlv-modal-close" onclick="hlvCloseModal()" title="Đóng">×</button>
+        </div>
+        <div class="hlv-modal-body">
+          <div id="hlvModalSubtitle" class="hlv-modal-subtitle"></div>
+          <ul id="hlvModalBullets" class="hlv-modal-list"></ul>
+          <div class="hlv-modal-footer">
+            <span id="hlvModalStat" class="hlv-modal-stat"></span>
+            <a href="hocvien.html" class="hlv-modal-cta">Đăng ký học ›</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    
   </section>
 
   <!-- 8. TIÊU CHUẨN TUYỂN CHỌN HLV -->
@@ -1753,10 +1988,9 @@
           <p><strong>Bể bơi Khách sạn Park View Huế</strong></p>
           <p>• Cổng trước: 09 Ngô Quyền, TP. Huế</p>
           <p>• Cổng sau: 02 Trần Cao Vân (gần Cổng số 3 BV TW Huế)</p>
-          <p style="margin-top:12px;">📞 <strong>0911.345.369 – 0935.152.267</strong> (Mr. Thuận)</p>
-          <p>📘 Fanpage: Trung tâm Dạy bơi Kình Ngư Huế</p>
+          
           <div style="margin-top:18px;">
-            <a href="hocvien.html" class="btn-cta-orange" style="width:100%; justify-content:center;">Vào trang đăng ký khóa học ›</a>
+            
           </div>
         </div>
       </div>
@@ -1782,8 +2016,6 @@
         <div class="faq-left">
           <span class="sec-pill-soft">❓ FAQ</span>
           <h2>Câu Hỏi Thường Gặp Về Kình Ngư Huế</h2>
-          <p>Giải đáp nhanh các thắc mắc phổ biến nhất của phụ huynh và học viên trước khi đăng ký. Nếu cần hỏi riêng theo lịch của bạn, liên hệ trực tiếp ban quản lý nhé.</p>
-
           <div class="faq-cta-card">
             <h4>Bạn cần tư vấn trực tiếp?</h4>
             <p>Liên hệ <strong>Mr. Thuận (0911.345.369 – 0935.152.267)</strong> để được chọn ca học phù hợp trong 9 suất/ngày.</p>
@@ -2068,6 +2300,366 @@
     initScrollReveal('.hlv-card');
     initScrollReveal('.pool-photo-card');
     loadHomeReviews();
+  // ===== DỮ LIỆU HỒ SƠ CHI TIẾT HLV & ĐỒNG BỘ THÊM TỪ DATABASE =====
+    const HLV_PROFILES_BASE = [
+      {
+        maGV: 'GV01',
+        hoTen: 'Trần Anh Tuấn',
+        danhXung: 'HLV Trần Anh Tuấn',
+        anh: 'images/gv01.jpg',
+        tag: 'HLV TRẺ EM • ★ 4.9/5',
+        roleShort: 'Chuyên Bơi cơ bản & Trẻ em',
+        subtitle: 'Chuyên Bơi cơ bản & Xử lý tâm lý sợ nước',
+        bullets: [
+          '🎓 Cử nhân Giáo dục Thể chất – Đại học Huế; Chứng chỉ HLV Bơi lội & Cứu hộ đuối nước Quốc gia.',
+          '⏱️ Hơn 7 năm kinh nghiệm giảng dạy bơi lội cho trẻ em từ 6–14 tuổi.',
+          '🏆 Đào tạo thành công hơn 500 học viên nhí biết bơi chuẩn kỹ thuật và đứng nước an toàn.',
+          '💙 Phong cách gần gũi, kiên nhẫn – chuyên kèm các bé nhát nước, sợ úp mặt xuống bể.'
+        ],
+        stat: '7+ năm KN • 500+ bé'
+      },
+      {
+        maGV: 'GV02',
+        hoTen: 'Lê Thùy Linh',
+        danhXung: 'HLV Lê Thùy Linh',
+        anh: 'images/gv02.jpg',
+        tag: 'HLV NÂNG CAO • ★ 4.8/5',
+        roleShort: 'Bơi Người lớn & 4 kiểu nâng cao',
+        subtitle: 'Chuyên Bơi Người lớn & 4 kiểu bơi nâng cao',
+        bullets: [
+          '🏅 Cựu VĐV Đội tuyển Bơi tỉnh Thừa Thiên Huế; Huy chương Bạc giải Bơi vô địch trẻ toàn quốc.',
+          '🏊 6 năm kinh nghiệm huấn luyện bơi Ếch, Sải, Ngửa, Bướm và chỉnh sửa kỹ thuật chuyên sâu.',
+          '✅ Tỷ lệ 98% học viên hoàn thành chuẩn kỹ thuật và tốt nghiệp trong 12–15 buổi.',
+          '📘 Giáo trình riêng cho người lớn bận rộn, người chưa từng xuống nước sâu.'
+        ],
+        stat: '6+ năm KN • 98% đạt'
+      },
+      {
+        maGV: 'GV03',
+        hoTen: 'Phạm Hải Nam',
+        danhXung: 'HLV Phạm Hải Nam',
+        anh: 'images/gv03.jpg',
+        tag: 'HLV KÈM 1:1 • ★ 5.0/5',
+        roleShort: 'Kèm riêng 1:1 & Cấp tốc',
+        subtitle: 'Huấn luyện cá nhân hóa & Cấp tốc',
+        bullets: [
+          '🎓 Tốt nghiệp ĐH Thể dục Thể thao Đà Nẵng (chuyên ngành Bơi lội); Trọng tài bơi lội cấp tỉnh.',
+          '🎯 Hơn 8 năm kinh nghiệm kèm riêng 1:1, 1:2 theo lộ trình cá nhân hóa từng học viên.',
+          '⚡ Chuyên dạy bơi cấp tốc cho người đi công tác, du lịch hoặc ôn thi thể chất trường học.',
+          '💪 Cam kết theo sát 100% dưới nước, tối ưu nhịp thở và sức bền chỉ sau 10–12 buổi.'
+        ],
+        stat: '8+ năm KN • Kèm 1:1'
+      }
+    ];
+
+    let hlvDanhSachHienThi = [...HLV_PROFILES_BASE];
+
+    async function hlvKhoiTaoSlider() {
+      const track = document.getElementById('hlvSliderTrack');
+      if (!track) return;
+
+      // Tự động lấy thêm HLV mới từ CSDL (nếu có nhiều hơn 3 HLV mặc định)
+      try {
+        const res = await fetch('/api/giaovien');
+        if (res.ok) {
+          const dsDB = await res.json();
+          if (Array.isArray(dsDB)) {
+            const existed = new Set(hlvDanhSachHienThi.map(x => x.maGV.toUpperCase()));
+            dsDB.forEach(gv => {
+              const ma = String(gv.MaGV || '').trim().toUpperCase();
+              const trangThai = String(gv.TrangThai || 'DangDay').trim();
+              if (!ma || existed.has(ma) || trangThai === 'NghiViec') return;
+
+              const chuyenMon = gv.ChuyenMon || 'Huấn luyện viên Bơi lội Kình Ngư';
+              hlvDanhSachHienThi.push({
+                maGV: ma,
+                hoTen: gv.HoTen,
+                danhXung: `HLV ${gv.HoTen}`,
+                anh: `images/${ma.toLowerCase()}.jpg`,
+                tag: `HLV KÌNH NGƯ • ★ 4.9/5`,
+                roleShort: chuyenMon,
+                subtitle: chuyenMon,
+                bullets: [
+                  `🏊 Phụ trách giảng dạy chuyên môn: ${chuyenMon}.`,
+                  '🎓 Chứng chỉ Huấn luyện viên Bơi lội & Cứu hộ an toàn dưới nước.',
+                  '✅ Trực tiếp xuống nước kèm sát từng động tác, cam kết đầu ra chuẩn kỹ thuật.'
+                ],
+                stat: `Mã HLV: ${ma}`
+              });
+            });
+          }
+        }
+      } catch (err) {
+        // Nếu gọi API lỗi thì vẫn hiện bình thường danh sách mặc định
+      }
+
+      track.innerHTML = hlvDanhSachHienThi.map((gv, idx) => {
+        const initial = (gv.hoTen || 'H').trim().split(' ').pop().charAt(0).toUpperCase();
+        return `
+          <div class="hlv-portrait-card" onclick="hlvOpenModal(${idx})">
+            <img src="${gv.anh}" alt="${gv.hoTen}"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div class="hlv-portrait-fallback" style="display:none;">${initial}</div>
+            <div class="hlv-portrait-overlay">
+              <span class="hlv-portrait-badge">${gv.tag.split('•')[1] ? gv.tag.split('•')[1].trim() : '★ 4.9/5'}</span>
+              <div class="hlv-portrait-name">${gv.danhXung}</div>
+              <div class="hlv-portrait-role">${gv.roleShort}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function hlvOpenModal(idx) {
+      const gv = hlvDanhSachHienThi[idx];
+      if (!gv) return;
+      const imgEl = document.getElementById('hlvModalImg');
+      imgEl.style.display = 'block';
+      imgEl.src = gv.anh;
+      imgEl.onerror = () => { imgEl.style.display = 'none'; };
+
+      document.getElementById('hlvModalTag').textContent = gv.tag;
+      document.getElementById('hlvModalName').textContent = gv.hoTen;
+      document.getElementById('hlvModalSubtitle').textContent = gv.subtitle;
+      document.getElementById('hlvModalBullets').innerHTML = gv.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('hlvModalStat').textContent = gv.stat;
+      document.getElementById('hlvDetailModal').classList.remove('hidden');
+    }
+
+    function hlvCloseModal() {
+      document.getElementById('hlvDetailModal').classList.add('hidden');
+    }
+
+    function hlvToggleViewAll() {
+      const track = document.getElementById('hlvSliderTrack');
+      const btn = document.getElementById('hlvViewAllBtn');
+      const isExpanded = track.classList.toggle('expanded-grid');
+      btn.textContent = isExpanded ? 'Thu gọn thanh kéo' : 'Xem tất cả';
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') hlvCloseModal();
+    });
+    document.addEventListener('DOMContentLoaded', hlvKhoiTaoSlider);
   </script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&display=swap');
+
+  .kn-loc-card-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .kn-inline-dir-row {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .kn-dir-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 26px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(253, 224, 71, 0.65);
+    background: linear-gradient(135deg, #4f67a8 0%, #3b528c 100%);
+    color: #fde047;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+    transition: background 0.16s ease, transform 0.15s ease, box-shadow 0.16s ease;
+  }
+  .kn-dir-toggle-btn svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .kn-dir-toggle-btn:hover,
+  .kn-dir-toggle-btn.is-open {
+    background: linear-gradient(135deg, #3b528c 0%, #2a3e73 100%);
+    color: #fef08a;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.36);
+  }
+  .kn-inline-map-drawer {
+    display: none;
+    width: 100%;
+    margin-top: 14px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    background: rgba(10, 22, 42, 0.9);
+  }
+  .kn-inline-map-drawer.is-open {
+    display: block;
+    animation: knMapExpand 0.2s ease-out;
+  }
+  .kn-inline-map-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(125, 211, 252, 0.2);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .kn-inline-gate-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .kn-inline-gate-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(125, 211, 252, 0.38);
+    background: rgba(2, 132, 199, 0.18);
+    color: #e0f2fe;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .kn-inline-gate-btn.is-active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+  }
+  .kn-inline-go-link {
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fde047;
+    text-decoration: none;
+  }
+  .kn-inline-map-frame {
+    width: 100%;
+    height: 250px;
+    border: 0;
+    display: block;
+  }
+  @keyframes knMapExpand {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const oldBox = document.getElementById('kn-parkview-map-box');
+    if (oldBox) oldBox.remove();
+    const prevWrap = document.getElementById('kn-inline-dir-wrap');
+    if (prevWrap) prevWrap.remove();
+
+    // Lấy đúng hộp nhỏ trong cùng chứa "Địa điểm học & Liên hệ"
+    const card = Array.from(document.querySelectorAll('section, div')).filter(el => {
+      const txt = (el.textContent || '').toLowerCase();
+      return (
+        txt.includes('địa điểm học & liên hệ') &&
+        txt.includes('09 ngô quyền') &&
+        txt.includes('02 trần cao vân') &&
+        !el.querySelector('#kn-inline-dir-wrap')
+      );
+    }).pop();
+    if (!card) return;
+
+    card.classList.add('kn-loc-card-inner');
+    card.style.gridColumn = '';
+
+    const gates = {
+      front: {
+        q: '09 Ngo Quyen, Hue, Thua Thien Hue, Vietnam',
+        dir: 'https://www.google.com/maps/dir/?api=1&destination=09+Ngo+Quyen,+Hue,+Vietnam'
+      },
+      back: {
+        q: '02 Tran Cao Van, Hue, Thua Thien Hue, Vietnam',
+        dir: 'https://www.google.com/maps/dir/?api=1&destination=02+Tran+Cao+Van,+Hue,+Vietnam'
+      }
+    };
+
+    const wrap = document.createElement('div');
+    wrap.id = 'kn-inline-dir-wrap';
+    wrap.innerHTML = `
+      <div class="kn-inline-dir-row">
+        <button type="button" class="kn-dir-toggle-btn" id="knDirToggleBtn" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-6-5.35-6-10a6 6 0 1 1 12 0c0 4.65-6 10-6 10Z"/>
+            <circle cx="12" cy="11" r="2.2"/>
+          </svg>
+          <span>Chỉ đường</span>
+        </button>
+      </div>
+      <div class="kn-inline-map-drawer" id="knInlineMapDrawer">
+        <div class="kn-inline-map-bar">
+          <div class="kn-inline-gate-group">
+            <button type="button" class="kn-inline-gate-btn is-active" data-gate="front">09 Ngô Quyền</button>
+            <button type="button" class="kn-inline-gate-btn" data-gate="back">02 Trần Cao Vân</button>
+          </div>
+          <a class="kn-inline-go-link" id="knInlineGoLink" href="${gates.front.dir}" target="_blank" rel="noopener">Dẫn đường ↗</a>
+        </div>
+        <iframe
+          class="kn-inline-map-frame"
+          id="knInlineMapFrame"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          data-src="https://www.google.com/maps?q=${encodeURIComponent(gates.front.q)}&output=embed">
+        </iframe>
+      </div>
+    `;
+
+    // Tìm đúng dòng "Cổng sau: 02 Trần Cao Vân" rồi gắn nút ngay dưới nó
+    const backGateNode = Array.from(card.querySelectorAll('p, li, div, span')).filter(el => {
+      const t = (el.textContent || '').toLowerCase();
+      return t.includes('02 trần cao vân');
+    }).pop();
+
+    if (backGateNode) {
+      backGateNode.insertAdjacentElement('afterend', wrap);
+    } else {
+      card.appendChild(wrap);
+    }
+
+    const toggleBtn = wrap.querySelector('#knDirToggleBtn');
+    const drawer = wrap.querySelector('#knInlineMapDrawer');
+    const frame = wrap.querySelector('#knInlineMapFrame');
+    const goLink = wrap.querySelector('#knInlineGoLink');
+
+    toggleBtn.addEventListener('click', () => {
+      const open = drawer.classList.toggle('is-open');
+      toggleBtn.classList.toggle('is-open', open);
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !frame.src) frame.src = frame.dataset.src;
+    });
+
+    wrap.querySelectorAll('.kn-inline-gate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        wrap.querySelectorAll('.kn-inline-gate-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const g = gates[btn.dataset.gate];
+        frame.src = `https://www.google.com/maps?q=${encodeURIComponent(g.q)}&output=embed`;
+        goLink.href = g.dir;
+      });
+    });
+  });
+</script>
+
+<script src="kinhngu-chat.js"></script>
+<script src="kinhngu-nav.js"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('p, div, span').forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').toLowerCase();
+      if (t.includes('giải đáp nhanh các thắc mắc') && t.includes('ban quản lý nhé')) {
+        el.remove();
+      }
+    });
+  });
+</script>
 </body>
 </html>
