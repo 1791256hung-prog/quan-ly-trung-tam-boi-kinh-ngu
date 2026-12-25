@@ -487,25 +487,39 @@
                 <h3>📊 Sĩ số & Mức lấp đầy các lớp</h3>
                 <button type="button" class="ov-link-btn" onclick="openAddLopModal()">+ Mở lớp</button>
               </div>
-              <div id="ovClassCapacity" class="cap-list"></div>
-            </div>
+              <style>
+          #ovClassCapacity {
+            max-height: 495px !important;
+            overflow-y: auto !important;
+            padding-right: 6px;
+          }
+          #ovClassCapacity::-webkit-scrollbar {
+            width: 6px;
+          }
+          #ovClassCapacity::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+          }
+          #ovClassCapacity::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+          }
+          #ovClassCapacity::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+          }
+        </style>
+        <div id="ovClassCapacity" class="cap-list"></div>
+      </div>
+    </div>
+  </div>
 
-            <div class="ov-card">
-              <div class="ov-card-head">
-                <h3>🧾 Phiếu thu / Đăng ký gần đây</h3>
-                <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
-              </div>
-              <div id="ovRecentTickets" class="recent-list"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="ov-policy-grid">
-          <div class="ov-policy-item">
-            <div class="ov-policy-icon">📍</div>
-            <div>
-              <strong>Địa điểm giảng dạy</strong>
-              <span>Bể bơi Khách sạn Park View — 09 Ngô Quyền / 02 Trần Cao Vân, TP. Huế.</span>
+  <div class="ov-card kn-recent-full">
+    <div class="ov-card-head">
+      <h3>🧾 Phiếu thu / Đăng ký gần đây</h3>
+      <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
+    </div>
+    <div id="ovRecentTickets" class="recent-list"></div>
+  </div>
             </div>
           </div>
           <div class="ov-policy-item">
