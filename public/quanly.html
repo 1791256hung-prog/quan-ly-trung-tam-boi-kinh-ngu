@@ -655,9 +655,9 @@
           <button type="button" class="btn-success" onclick="exportDoanhThuCSV()">📥 Xuất Excel (CSV)</button>
         </div>
 
-        <div class="stats-grid">
+                <div class="stats-grid">
           <div class="stat-card">
-            <h4>Doanh thu thực thu (Đã duyệt)</h4>
+            <h4>Tổng Doanh thu thực thu</h4>
             <div class="number" id="kpiThucThu" style="font-size: 24px; color: #0284c7;">0 ₫</div>
             <div class="kpi-sub" id="kpiKyLoc">Kỳ đang chọn</div>
           </div>
@@ -669,12 +669,31 @@
           <div class="stat-card">
             <h4>Tổng ưu đãi / Giảm giá nhóm</h4>
             <div class="number" id="kpiUuDai" style="font-size: 24px; color: #7c3aed;">0 ₫</div>
-            <div class="kpi-sub">Niêm yết − Thực thu</div>
+            <div class="kpi-sub">Niêm yết − Thực thu học phí</div>
           </div>
           <div class="stat-card">
-            <h4>Số phiếu đã thu tiền</h4>
+            <h4>Số phiếu học phí đã thu</h4>
             <div class="number" id="kpiSoPhieuDuyet" style="color: #16a34a;">0</div>
             <div class="kpi-sub">Phiếu trạng thái Đã duyệt</div>
+          </div>
+        </div>
+
+        <!-- 3 DÒNG XUẤT KHO DỤNG CỤ (BÁN LẺ / QUÀ TẶNG / HAO HỤT) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; margin-bottom:18px;">
+          <div style="background:#f0fdfa; border:1px solid #99f6e4; border-left:4px solid #0d9488; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#0f766e;">🛒 Doanh thu Bán lẻ dụng cụ</div>
+            <div id="kpiKhoBanLe" style="font-size:22px; font-weight:800; color:#0f766e; margin-top:4px;">0 ₫</div>
+            <div id="kpiKhoBanLeSub" style="font-size:12px; color:#115e59; margin-top:4px;">0 món • Lãi gộp: 0 ₫</div>
+          </div>
+          <div style="background:#faf5ff; border:1px solid #e9d5ff; border-left:4px solid #7c3aed; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#6d28d9;">🎁 Chi phí Quà tặng (Marketing)</div>
+            <div id="kpiKhoQuaTang" style="font-size:22px; font-weight:800; color:#6d28d9; margin-top:4px;">0 ₫</div>
+            <div id="kpiKhoQuaTangSub" style="font-size:12px; color:#5b21b6; margin-top:4px;">0 món • Tính theo giá nhập (Thu 0 ₫)</div>
+          </div>
+          <div style="background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#b91c1c;">⚠️ Tổn thất Hao hụt kho (Hỏng/Mất)</div>
+            <div id="kpiKhoHaoHut" style="font-size:22px; font-weight:800; color:#b91c1c; margin-top:4px;">0 ₫</div>
+            <div id="kpiKhoHaoHutSub" style="font-size:12px; color:#991b1b; margin-top:4px;">0 món • Tính theo giá nhập (Thu 0 ₫)</div>
           </div>
         </div>
 
@@ -709,6 +728,33 @@
           </table>
         </div>
 
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 id="titleChiTietXuatKho">Sổ chi tiết 3 dòng xuất kho dụng cụ</h3>
+            <div id="revXuatFilterBar" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="pdk-tab active" data-lx="ALL" onclick="locRevXuatKho('ALL', this)">Tất cả</button>
+              <button type="button" class="pdk-tab" data-lx="BanLe" onclick="locRevXuatKho('BanLe', this)">🛒 Bán lẻ</button>
+              <button type="button" class="pdk-tab" data-lx="TangUuDai" onclick="locRevXuatKho('TangUuDai', this)">🎁 Quà tặng</button>
+              <button type="button" class="pdk-tab" data-lx="HaoHut" onclick="locRevXuatKho('HaoHut', this)">⚠️ Hao hụt</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Chứng từ</th>
+                <th>Ngày</th>
+                <th>Dòng xuất</th>
+                <th>Dụng cụ</th>
+                <th class="text-right">SL</th>
+                <th class="text-right">Giá trị vốn</th>
+                <th class="text-right">Doanh thu thu</th>
+                <th>Lý do / Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="tableRevXuatKho"></tbody>
+          </table>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <h3 id="titleChiTietThu">Sổ chi tiết phiếu thu học phí</h3>
@@ -731,6 +777,7 @@
             <tbody id="tableRevChiTiet"></tbody>
           </table>
         </div>
+
       </section>
 
       <!-- TAB 5: DUYỆT PHIẾU ĐĂNG KÝ -->
@@ -910,6 +957,11 @@
               <option value="KinhDoanh">🛒 Kinh doanh (Bán lẻ tại quầy)</option>
             </select>
           </div>
+          <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Giá nhập / Giá vốn (VNĐ) *</label>
+            <input id="dcGiaNhap" type="number" min="0" step="5000" value="0" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:10px; box-sizing:border-box;" />
+          </div>
+
           <div id="dcGiaBanWrap" style="display:none;">
             <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Giá bán lẻ (VNĐ) *</label>
             <input id="dcGiaBan" type="number" min="0" step="5000" value="0" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:10px; box-sizing:border-box;" />
@@ -2636,8 +2688,51 @@
 }
 
 
+        let revXuatFilter = 'ALL';
+
+    function locRevXuatKho(loai, btn) {
+      revXuatFilter = loai;
+      document.querySelectorAll('#revXuatFilterBar button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (lastRevenueData) renderBangRevXuatKho(lastRevenueData.chiTietXuatKho || []);
+    }
+
+    function renderBangRevXuatKho(list) {
+      const tbody = document.getElementById('tableRevXuatKho');
+      if (!tbody) return;
+      const filtered = revXuatFilter === 'ALL'
+        ? list
+        : list.filter(x => x.LoaiXuat === revXuatFilter);
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; text-align:center;">Không có giao dịch xuất kho nào trong kỳ lọc này.</td></tr>';
+        return;
+      }
+
+      const loaiBadge = {
+        BanLe: '<span class="badge badge-green">🛒 Bán lẻ (Thu tiền)</span>',
+        TangUuDai: '<span class="badge badge-purple">🎁 Quà tặng (Marketing)</span>',
+        HaoHut: '<span class="badge badge-red">⚠️ Hao hụt / Hỏng</span>'
+      };
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td><strong>${r.MaChungTu}</strong><br/><small style="color:#64748b;">${r.Nguon || ''}</small></td>
+          <td>${r.NgayXuat ? r.NgayXuat.split('-').reverse().join('/') : '—'}</td>
+          <td>${loaiBadge[r.LoaiXuat] || r.LoaiXuat}</td>
+          <td><strong>${r.TenDungCu}</strong> <small style="color:#64748b;">(${r.MaDungCu})</small></td>
+          <td class="text-right"><strong>${r.SoLuong}</strong> ${r.DonViTinh || ''}</td>
+          <td class="text-right" style="color:${r.LoaiXuat === 'HaoHut' ? '#dc2626' : (r.LoaiXuat === 'TangUuDai' ? '#7c3aed' : '#475569')}; font-weight:600;">
+            ${formatVND(r.GiaTriVon)}
+          </td>
+          <td class="text-right money-main">${r.LoaiXuat === 'BanLe' ? '+' + formatVND(r.DoanhThuThu) : '0 ₫'}</td>
+          <td style="font-size:12.5px; color:#475569;">${r.GhiChu || '—'}</td>
+        </tr>
+      `).join('');
+    }
+
     function renderDoanhThu(data) {
-      const { boLoc, tongQuan, theoNgay, theoThang, theoKhoaHoc, chiTiet } = data;
+      const { boLoc, tongQuan, khoTongQuan = {}, theoNgay, theoThang, theoKhoaHoc, chiTiet, chiTietXuatKho = [] } = data;
 
       document.getElementById('kpiThucThu').innerText = formatVND(tongQuan.DoanhThuThucThu);
       document.getElementById('kpiChoDuyet').innerText = formatVND(tongQuan.DoanhThuChoDuyet);
@@ -2649,8 +2744,27 @@
       if (boLoc.kieuLoc === 'ngay') kyText = `Ngày ${boLoc.ngay.split('-').reverse().join('/')}`;
       else if (boLoc.kieuLoc === 'thang') kyText = `Tháng ${boLoc.thang}/${boLoc.nam}`;
       else kyText = `${boLoc.tuNgay.split('-').reverse().join('/')} → ${boLoc.denNgay.split('-').reverse().join('/')}`;
-      document.getElementById('kpiKyLoc').innerText = kyText;
 
+      const dtHP = Number(tongQuan.DoanhThuHocPhi ?? tongQuan.DoanhThuThucThu ?? 0);
+      const dtBL = boLoc.maKhoaHoc === 'ALL' ? Number(khoTongQuan.DoanhThuBanLe || 0) : 0;
+      document.getElementById('kpiKyLoc').innerText = dtBL > 0
+        ? `${kyText} • Học phí: ${formatVND(dtHP)} + Bán lẻ: ${formatVND(dtBL)}`
+        : `${kyText} • Học phí: ${formatVND(dtHP)}`;
+
+      // 3 thẻ Kho dụng cụ
+      document.getElementById('kpiKhoBanLe').innerText = formatVND(khoTongQuan.DoanhThuBanLe || 0);
+      document.getElementById('kpiKhoBanLeSub').innerText =
+        `${khoTongQuan.SoMonBanLe || 0} món (${khoTongQuan.SoPhieuBanLe || 0} phiếu) • Lãi gộp: ${formatVND(khoTongQuan.LaiGopBanLe || 0)}`;
+
+      document.getElementById('kpiKhoQuaTang').innerText = formatVND(khoTongQuan.ChiPhiQuaTang || 0);
+      document.getElementById('kpiKhoQuaTangSub').innerText =
+        `${khoTongQuan.SoMonQuaTang || 0} món (${khoTongQuan.SoPhieuQuaTang || 0} lượt) • Chi phí vốn Marketing (Thu 0 ₫)`;
+
+      document.getElementById('kpiKhoHaoHut').innerText = formatVND(khoTongQuan.TonThatHaoHut || 0);
+      document.getElementById('kpiKhoHaoHutSub').innerText =
+        `${khoTongQuan.SoMonHaoHut || 0} món (${khoTongQuan.SoPhieuHaoHut || 0} phiếu) • Tổn thất vốn kho (Thu 0 ₫)`;
+
+      // Biểu đồ cột chồng theo ngày
       document.getElementById('titleChartNgay').innerText = boLoc.kieuLoc === 'khoang'
         ? `Doanh thu theo ngày (${kyText})`
         : `Doanh thu theo ngày — Tháng ${boLoc.thang}/${boLoc.nam}`;
@@ -2661,19 +2775,29 @@
         type: 'bar',
         data: {
           labels: theoNgay.length ? theoNgay.map(r => r.Ngay.split('-').reverse().slice(0, 2).join('/')) : ['Không có dữ liệu'],
-          datasets: [{
-            label: 'Doanh thu thực thu (VNĐ)',
-            data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThu)) : [0],
-            backgroundColor: '#0284c7',
-            borderRadius: 6
-          }]
+          datasets: [
+            {
+              label: 'Học phí (VNĐ)',
+              data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)) : [0],
+              backgroundColor: '#0284c7',
+              borderRadius: 4
+            },
+            {
+              label: 'Bán lẻ dụng cụ (VNĐ)',
+              data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBanLe || 0)) : [0],
+              backgroundColor: '#0d9488',
+              borderRadius: 4
+            }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: { legend: { display: true, position: 'bottom' } },
           scales: {
+            x: { stacked: true },
             y: {
+              stacked: true,
               beginAtZero: true,
               ticks: { callback: v => Number(v).toLocaleString('vi-VN') + '₫' }
             }
@@ -2681,6 +2805,7 @@
         }
       });
 
+      // Biểu đồ cột chồng 12 tháng
       document.getElementById('titleChartThang').innerText = `Doanh thu theo 12 tháng — Năm ${boLoc.nam}`;
       if (chartThangInstance) chartThangInstance.destroy();
       const ctxThang = document.getElementById('chartTheoThang').getContext('2d');
@@ -2688,19 +2813,29 @@
         type: 'bar',
         data: {
           labels: theoThang.map(r => `T${r.Thang}`),
-          datasets: [{
-            label: 'Doanh thu tháng (VNĐ)',
-            data: theoThang.map(r => Number(r.DoanhThu)),
-            backgroundColor: theoThang.map(r => r.Thang === Number(boLoc.thang) ? '#16a34a' : '#94a3b8'),
-            borderRadius: 6
-          }]
+          datasets: [
+            {
+              label: 'Học phí (VNĐ)',
+              data: theoThang.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)),
+              backgroundColor: theoThang.map(r => r.Thang === Number(boLoc.thang) ? '#16a34a' : '#94a3b8'),
+              borderRadius: 4
+            },
+            {
+              label: 'Bán lẻ dụng cụ (VNĐ)',
+              data: theoThang.map(r => Number(r.DoanhThuBanLe || 0)),
+              backgroundColor: '#f59e0b',
+              borderRadius: 4
+            }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: { legend: { display: true, position: 'bottom' } },
           scales: {
+            x: { stacked: true },
             y: {
+              stacked: true,
               beginAtZero: true,
               ticks: { callback: v => Number(v).toLocaleString('vi-VN') + '₫' }
             }
@@ -2708,9 +2843,10 @@
         }
       });
 
+      // Bảng cơ cấu theo Khóa học
       const tbodyKH = document.getElementById('tableRevKhoaHoc');
       if (!theoKhoaHoc.length) {
-        tbodyKH.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">Không có doanh thu trong kỳ đang chọn.</td></tr>';
+        tbodyKH.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">Không có doanh thu học phí trong kỳ đang chọn.</td></tr>';
       } else {
         tbodyKH.innerHTML = theoKhoaHoc.map(r => `
           <tr>
@@ -2723,6 +2859,11 @@
         `).join('');
       }
 
+      // Bảng chi tiết 3 dòng xuất kho
+      document.getElementById('titleChiTietXuatKho').innerText = `Sổ chi tiết 3 dòng xuất kho dụng cụ (${chiTietXuatKho.length} dòng — ${kyText})`;
+      renderBangRevXuatKho(chiTietXuatKho);
+
+      // Sổ chi tiết phiếu thu học phí
       document.getElementById('titleChiTietThu').innerText = `Sổ chi tiết phiếu thu học phí (${chiTiet.length} phiếu — ${kyText})`;
       const tbodyCT = document.getElementById('tableRevChiTiet');
       if (!chiTiet.length) {
@@ -2746,24 +2887,40 @@
     }
 
     function exportDoanhThuCSV() {
-      if (!lastRevenueData || !lastRevenueData.chiTiet || !lastRevenueData.chiTiet.length) {
-        alert('Không có dữ liệu chi tiết để xuất file.');
+      if (!lastRevenueData) {
+        alert('Không có dữ liệu để xuất file.');
         return;
       }
-      const headers = ['MaPhieuDK', 'NgayThu', 'MaHV', 'TenHocVien', 'TenKhoaHoc', 'MaLop', 'SoLuongNhom', 'HocPhiNiemyet', 'GiamGia', 'HocPhiThucThu', 'TrangThaiDuyet', 'QuanLyDuyet', 'GhiChu'];
+      const { chiTiet = [], chiTietXuatKho = [], khoTongQuan = {}, tongQuan = {}, boLoc } = lastRevenueData;
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = lastRevenueData.chiTiet.map(r => [
-        r.MaPhieuDK, r.NgayThu, r.MaHV, r.TenHocVien, r.TenKhoaHoc, r.MaLop || '',
-        r.SoLuongNhom, r.HocPhiNiemyet, r.GiamGia, r.HocPhiThucThu,
-        r.TrangThaiDuyet, r.TenQuanLy || '', r.GhiChuQuanLy || ''
-      ].map(esc).join(','));
+      const lines = [
+        ['TONG HOP TAI CHINH KY LOC', `${boLoc.kieuLoc} (${boLoc.thang}/${boLoc.nam})`].map(esc).join(','),
+        ['Doanh thu hoc phi', tongQuan.DoanhThuHocPhi || 0].map(esc).join(','),
+        ['Doanh thu ban le dung cu', khoTongQuan.DoanhThuBanLe || 0].map(esc).join(','),
+        ['Chi phi qua tang Marketing (Gia von)', khoTongQuan.ChiPhiQuaTang || 0].map(esc).join(','),
+        ['Ton that hao hut kho (Gia von)', khoTongQuan.TonThatHaoHut || 0].map(esc).join(','),
+        '',
+        '--- CHI TIET PHIEU THU HOC PHI ---',
+        ['MaPhieuDK', 'NgayThu', 'MaHV', 'TenHocVien', 'TenKhoaHoc', 'MaLop', 'SoLuongNhom', 'HocPhiNiemyet', 'GiamGia', 'HocPhiThucThu', 'TrangThaiDuyet', 'QuanLyDuyet', 'GhiChu'].join(','),
+        ...chiTiet.map(r => [
+          r.MaPhieuDK, r.NgayThu, r.MaHV, r.TenHocVien, r.TenKhoaHoc, r.MaLop || '',
+          r.SoLuongNhom, r.HocPhiNiemyet, r.GiamGia, r.HocPhiThucThu,
+          r.TrangThaiDuyet, r.TenQuanLy || '', r.GhiChuQuanLy || ''
+        ].map(esc).join(',')),
+        '',
+        '--- CHI TIET 3 DONG XUAT KHO (BAN LE / QUA TANG / HAO HUT) ---',
+        ['MaChungTu', 'NgayXuat', 'LoaiXuat', 'Nguon', 'MaDungCu', 'TenDungCu', 'SoLuong', 'DonGiaVon', 'GiaTriVon', 'DonGiaBan', 'DoanhThuThu', 'GhiChu'].join(','),
+        ...chiTietXuatKho.map(r => [
+          r.MaChungTu, r.NgayXuat, r.LoaiXuat, r.Nguon, r.MaDungCu, r.TenDungCu,
+          r.SoLuong, r.DonGiaVon, r.GiaTriVon, r.DonGiaBan, r.DoanhThuThu, r.GhiChu || ''
+        ].map(esc).join(','))
+      ];
 
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `DoanhThu_KinhNgu_${lastRevenueData.boLoc.kieuLoc}_${Date.now()}.csv`;
+      a.download = `DoanhThu_Kho_KinhNgu_${boLoc.kieuLoc}_${Date.now()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -4008,7 +4165,7 @@ if (statusCode === 'CHO') {
       renderBangDungCu();
     }
 
-    function renderBangDungCu() {
+        function renderBangDungCu() {
       const ds = khoFilterLoai === 'ALL'
         ? khoDataCache.dungCu
         : khoDataCache.dungCu.filter(x => x.LoaiDungCu === khoFilterLoai);
@@ -4022,11 +4179,12 @@ if (statusCode === 'CHO') {
         const meta = LOAI_DC_META[loai] || LOAI_DC_META.TangUuDai;
         const tenEsc = String(dc.TenDungCu || '').replace(/'/g, "\\'");
 
-        const giaHtml = loai === 'KinhDoanh'
+        const vonSub = `<div style="font-size:11.5px;color:#64748b;margin-top:2px;">Giá vốn: ${Number(dc.GiaNhap || 0).toLocaleString('vi-VN')} đ</div>`;
+        const giaHtml = (loai === 'KinhDoanh'
           ? `<strong style="color:#c2410c;">${Number(dc.GiaBan || 0).toLocaleString('vi-VN')} đ</strong>`
           : (loai === 'TangUuDai'
             ? `<span style="color:#15803d;font-size:12.5px;font-weight:600;">Miễn phí (Quà tặng)</span>`
-            : `<span style="color:#0369a1;font-size:12.5px;font-weight:600;">Dùng tại lớp học</span>`);
+            : `<span style="color:#0369a1;font-size:12.5px;font-weight:600;">Dùng tại lớp học</span>`)) + vonSub;
 
         const badge = ton === 0
           ? `<span style="background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">Hết hàng</span>`
@@ -4105,13 +4263,14 @@ if (statusCode === 'CHO') {
       if (loaiEl.value !== 'KinhDoanh') document.getElementById('dcGiaBan').value = 0;
     }
 
-    function openModalDungCu(maEdit = '') {
+       function openModalDungCu(maEdit = '') {
       document.getElementById('dcEditMa').value = maEdit;
       if (maEdit) {
         const dc = khoDataCache.dungCu.find(x => x.MaDungCu === maEdit);
         document.getElementById('modalDungCuTitle').textContent = `Cập nhật dụng cụ (${maEdit})`;
         document.getElementById('dcTen').value = dc?.TenDungCu || '';
         if (document.getElementById('dcLoai')) document.getElementById('dcLoai').value = dc?.LoaiDungCu || 'TangUuDai';
+        if (document.getElementById('dcGiaNhap')) document.getElementById('dcGiaNhap').value = dc?.GiaNhap ?? 0;
         if (document.getElementById('dcGiaBan')) document.getElementById('dcGiaBan').value = dc?.GiaBan ?? 0;
         document.getElementById('dcDonVi').value = dc?.DonViTinh || 'Cái';
         document.getElementById('dcTon').value = dc?.SoLuongTon ?? 0;
@@ -4121,6 +4280,7 @@ if (statusCode === 'CHO') {
         if (document.getElementById('dcLoai')) {
           document.getElementById('dcLoai').value = khoFilterLoai !== 'ALL' ? khoFilterLoai : 'HoTroHocBoi';
         }
+        if (document.getElementById('dcGiaNhap')) document.getElementById('dcGiaNhap').value = 0;
         if (document.getElementById('dcGiaBan')) document.getElementById('dcGiaBan').value = 0;
         document.getElementById('dcDonVi').value = 'Cái';
         document.getElementById('dcTon').value = 10;
@@ -4129,15 +4289,17 @@ if (statusCode === 'CHO') {
       document.getElementById('modalDungCu').classList.remove('hidden');
     }
 
+
     function closeModalDungCu() {
       document.getElementById('modalDungCu').classList.add('hidden');
     }
 
-        async function submitDungCu(e) {
+            async function submitDungCu(e) {
       e.preventDefault();
       const maEdit = document.getElementById('dcEditMa').value;
       const loaiEl = document.getElementById('dcLoai');
       const giaEl = document.getElementById('dcGiaBan');
+      const vonEl = document.getElementById('dcGiaNhap');
 
       const body = {
         tenDungCu: document.getElementById('dcTen').value.trim(),
@@ -4146,6 +4308,7 @@ if (statusCode === 'CHO') {
       };
       if (loaiEl) body.loaiDungCu = loaiEl.value;
       if (giaEl) body.giaBan = Number(giaEl.value || 0);
+      if (vonEl) body.giaNhap = Number(vonEl.value || 0);
 
       const url = maEdit ? `${KHO_ROOT}/api/kho/dungcu/${maEdit}` : `${KHO_ROOT}/api/kho/dungcu`;
       const res = await fetch(url, {
@@ -4159,7 +4322,7 @@ if (statusCode === 'CHO') {
       closeModalDungCu();
       loadKhoVaQuaTang();
     }
-
+renderBangDungCu()
     function exportKhoDungCuExcel() {
       const dsAll = khoDataCache.dungCu || [];
       const ds = khoFilterLoai === 'ALL'
