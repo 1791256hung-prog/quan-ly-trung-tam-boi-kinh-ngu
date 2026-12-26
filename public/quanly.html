@@ -276,7 +276,588 @@
     .ap-class-card strong { font-size: 13.5px; color: #0f172a; }
     .ap-class-meta { font-size: 12px; color: #475569; margin-top: 3px; line-height: 1.45; }
     .ap-rec-badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
-  </style>
+  .menu li.kn-menu-group {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748b;
+    padding: 14px 16px 4px;
+    margin-top: 2px;
+    pointer-events: none;
+    background: transparent !important;
+    border-left: none !important;
+    cursor: default;
+  }
+
+.btn-excel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #16a34a;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.btn-excel:hover {
+  background: #16a34a;
+  color: #ffffff;
+}
+/* ===== KHO DỤNG CỤ: PHONG CÁCH TỐI GIẢN (MINIMALIST) ===== */
+/* Ẩn 4 ô thống kê bằng CSS để JS không bị lỗi null */
+#kho .stats-grid { display: none !important; }
+
+/* Thanh 2 nút Nhập / Xuất kho tối giản */
+.kn-kho-topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.kn-btn-minimal-dark {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+.kn-btn-minimal-dark:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.kn-btn-minimal-light {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+.kn-btn-minimal-light:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+/* Thanh chuyển đổi Gian hàng / Bảng tối giản */
+.kn-shop-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.kn-shop-toggle { display: flex; gap: 6px; flex-wrap: wrap; }
+.kn-shop-btn {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.kn-shop-btn:hover { background: #f1f5f9; color: #0f172a; }
+.kn-shop-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+/* Tiêu đề 3 khu tối giản (chỉ nhấn bằng vạch màu mảnh bên trái) */
+.kn-shop-zone { margin-bottom: 24px; }
+.kn-shop-zone-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.kn-zone-kd { border-left: 3px solid #f97316; }
+.kn-zone-ht { border-left: 3px solid #0284c7; }
+.kn-zone-qt { border-left: 3px solid #16a34a; }
+
+/* Thẻ sản phẩm tối giản */
+.kn-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.kn-prod-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+.kn-prod-card:hover {
+  border-color: #94a3b8;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+.kn-prod-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.kn-prod-code {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.kn-prod-icon {
+  height: 68px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+.kn-prod-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+.kn-prod-price { font-size: 14px; font-weight: 700; color: #0f172a; }
+.kn-prod-cost { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.kn-prod-stock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+.kn-prod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+}
+.kn-prod-actions button { flex: 1; font-size: 12px !important; padding: 6px 8px !important; }
+.kn-guest-mode .kn-prod-cost,
+.kn-guest-mode .kn-prod-actions { display: none !important; }
+/* ===== KHO DỤNG CỤ: GIAN HÀNG TỐI GIẢN & ẨN 4 Ô THỐNG KÊ ===== */
+#kho .stats-grid { display: none !important; }
+
+.kn-kho-topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.kn-btn-minimal-dark {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+.kn-btn-minimal-dark:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.kn-btn-minimal-light {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+.kn-btn-minimal-light:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.kn-shop-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.kn-shop-toggle { display: flex; gap: 6px; flex-wrap: wrap; }
+.kn-shop-btn {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.kn-shop-btn:hover { background: #f1f5f9; color: #0f172a; }
+.kn-shop-btn.active { background: #0f172a; color: #ffffff; }
+
+.kn-shop-zone { margin-bottom: 24px; }
+.kn-shop-zone-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  padding: 7px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.kn-zone-kd { border-left: 3px solid #f97316; }
+.kn-zone-ht { border-left: 3px solid #0284c7; }
+.kn-zone-qt { border-left: 3px solid #16a34a; }
+
+.kn-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.kn-prod-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+.kn-prod-card:hover {
+  border-color: #94a3b8;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+.kn-prod-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.kn-prod-code {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.kn-prod-icon {
+  height: 68px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+.kn-prod-name { font-size: 14.5px; font-weight: 700; color: #0f172a; line-height: 1.35; }
+.kn-prod-price { font-size: 14px; font-weight: 700; color: #0f172a; }
+.kn-prod-cost { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.kn-prod-stock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+.kn-prod-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.kn-prod-actions button { flex: 1; font-size: 12px !important; padding: 6px 8px !important; }
+.kn-guest-mode .kn-prod-cost,
+.kn-guest-mode .kn-prod-actions { display: none !important; }
+/* ===== THIẾT KẾ GIAN HÀNG DỤNG CỤ 3 KHU (GIỐNG BẢN MÔ PHỎNG) ===== */
+/* Ẩn 4 ô thống kê rườm rà mà không làm lỗi JS */
+#kho .stats-grid { display: none !important; }
+
+/* Thanh chuyển đổi Góc nhìn Quản lý / Khách & Dạng bảng */
+.kn-shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+#knShopHeader .kn-role-switch:first-child { display: none !important; }
+.kn-role-switch {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
+}
+.kn-role-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.kn-role-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* Khung từng khu vực (3 màu pastel nhẹ) */
+.kn-zone {
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 22px;
+  border: 1px solid #e2e8f0;
+}
+.kn-zone-kd { background: #fff7ed; border-color: #fed7aa; }
+.kn-zone-ht { background: #f0f9ff; border-color: #bae6fd; }
+.kn-zone-qt { background: #f0fdf4; border-color: #bbf7d0; }
+
+.kn-zone-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kn-zone-icon { font-size: 28px; line-height: 1; }
+.kn-zone-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kn-zone-title { font-size: 17px; font-weight: 700; margin: 0; }
+.kn-zone-kd .kn-zone-title { color: #c2410c; }
+.kn-zone-ht .kn-zone-title { color: #0369a1; }
+.kn-zone-qt .kn-zone-title { color: #15803d; }
+
+.kn-zone-count {
+  font-size: 12px;
+  font-weight: 600;
+  background: #ffffff;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: #334155;
+}
+.kn-zone-desc { font-size: 13px; color: #64748b; margin-top: 3px; }
+
+/* Lưới thẻ sản phẩm */
+.kn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 16px;
+}
+.kn-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.kn-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+.kn-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.kn-badge-cat {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.kn-zone-kd .kn-badge-cat { background: #ffedd5; color: #c2410c; }
+.kn-zone-ht .kn-badge-cat { background: #e0f2fe; color: #0369a1; }
+.kn-zone-qt .kn-badge-cat { background: #dcfce7; color: #15803d; }
+
+.kn-badge-stock {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+.kn-badge-stock.low {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.kn-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 4px;
+}
+.kn-card-code { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+.kn-card-price {
+  font-size: 15.5px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.kn-zone-kd .kn-card-price { color: #ea580c; }
+.kn-zone-ht .kn-card-price { color: #0284c7; }
+.kn-zone-qt .kn-card-price { color: #16a34a; }
+
+.kn-card-cost { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+
+.kn-card-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+.kn-card-actions button {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  padding: 8px 12px !important;
+  cursor: pointer;
+}
+.kn-card-actions button:first-child { flex: 1; }
+
+/* Chế độ Khách / Học viên: ẩn giá vốn & nút thao tác kho */
+.kn-guest-mode .kn-card-cost,
+.kn-guest-mode .kn-card-actions { display: none !important; }
+.kn-card-img {
+  width: 100%;
+  height: 160px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  margin: 10px 0;
+}
+.kn-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.kn-card-img .kn-img-fallback {
+  font-size: 46px;
+}
+
+.kn-btn-add-dc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+  transition: all 0.18s ease;
+}
+.kn-btn-add-dc:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+  background: linear-gradient(135deg, #0369a1, #075985);
+}
+.kn-btn-add-dc:active {
+  transform: translateY(0);
+}
+.kn-btn-add-dc .kn-plus-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 15px;
+  line-height: 1;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <div class="layout">
@@ -287,29 +868,32 @@
         <span>Bể bơi KS Park View</span>
       </div>
       <a href="index.html" style="display:flex;align-items:center;justify-content:space-between;margin:12px 14px 10px;padding:9px 12px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.28);color:#7dd3fc;text-decoration:none;font-size:13.5px;font-weight:600;">
-  <span>🌐 Xem trang chủ</span>
-  <span style="opacity:0.8;">↗</span>
-</a>
-<div style="height:1px;background:rgba(255,255,255,0.08);margin:0 14px 10px;"></div>
+        <span>🌐 Xem trang chủ</span>
+        <span style="opacity:0.8;">↗</span>
+      </a>
+      <div style="height:1px;background:rgba(255,255,255,0.08);margin:0 14px 10px;"></div>
 
       <ul class="menu">
         <li class="active" data-tab="tongquan" onclick="switchTab('tongquan', this)">📊 Tổng quan</li>
+
+        <li class="kn-menu-group">Vận hành</li>
+        <li data-tab="duyetphieu" onclick="switchTab('duyetphieu', this)">📝 Duyệt phiếu đăng ký <span id="menuBadgeChoDuyet" class="menu-badge hidden">0</span></li>
+        <li data-tab="totnghiep" onclick="switchTab('totnghiep', this)">🎓 Học viên & Tốt nghiệp</li>
+        <li data-tab="hocbu" onclick="switchTab('hocbu', this)">🔄 Điều phối học bù <span id="menuBadgeHocBu" class="menu-badge hidden">0</span></li>
+
+        <li class="kn-menu-group">Đào tạo</li>
         <li data-tab="khoahoc" onclick="switchTab('khoahoc', this)">🏊 Quản lý Khóa học</li>
         <li data-tab="thoikhoabieu" onclick="switchTab('thoikhoabieu', this)">📅 Thời khóa biểu lớp</li>
-        <li data-tab="doanhthu" onclick="switchTab('doanhthu', this)">💰 Quản lý Doanh thu</li>
-        <li data-tab="duyetphieu" onclick="switchTab('duyetphieu', this)">📝 Duyệt phiếu đăng ký <span id="menuBadgeChoDuyet" class="menu-badge hidden">0</span></li>
-        <li data-tab="hocbu" onclick="switchTab('hocbu', this)">🔄 Điều phối học bù <span id="menuBadgeHocBu" class="menu-badge hidden">0</span></li>
-        <li data-tab="kho" onclick="switchTab('kho', this)">🎒 Kho dụng cụ & Quà tặng</li>
-        <li data-tab="totnghiep" onclick="switchTab('totnghiep', this)">🎓 Học viên & Tốt nghiệp</li>
         <li data-tab="giaovien" onclick="switchTab('giaovien', this)">👨‍🏫 Quản lý Huấn luyện viên</li>
+
+        <li class="kn-menu-group">Tài chính & Kho</li>
+        <li data-tab="doanhthu" onclick="switchTab('doanhthu', this)">💰 Quản lý Doanh thu</li>
         <li data-tab="luong" onclick="switchTab('luong', this)">💵 Tính lương HLV</li>
+        <li data-tab="kho" onclick="switchTab('kho', this)">🎒 Kho dụng cụ & Quà tặng</li>
 
+        <li class="kn-menu-group">Hệ thống</li>
         <li data-tab="taikhoan" onclick="switchTab('taikhoan', this)">🔐 Quản lý Tài khoản</li>
-
       </ul>
-      <div class="sidebar-footer">
-        <button type="button" class="btn btn-logout" onclick="logout()">Đăng xuất</button>
-      </div>
     </aside>
 
     <!-- NỘI DUNG CHÍNH -->
@@ -317,57 +901,55 @@
       <div class="topbar">
         <h1 id="pageTitle">Tổng quan hệ thống</h1>
         <div class="topbar-right">
-          <span id="connStatus" class="conn-badge">Đang kiểm tra SQL Server...</span>
-          <div class="user-badge" id="userInfo">👤 Quản lý</div>
-          <!-- Nút Đăng xuất tròn ở góc trên -->
-<style>
-  .kn-logout-circle-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 1px solid #fecdd3;
-    background: #fff1f2;
-    color: #e11d48;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    margin-left: 8px;
-    transition: all 0.2s ease;
-    flex-shrink: 0;
-  }
-  .kn-logout-circle-btn:hover {
-    background: #ffe4e6;
-    border-color: #fda4af;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(225, 29, 72, 0.18);
-  }
-  .kn-logout-circle-btn:active {
-    transform: scale(0.95);
-  }
-</style>
+        <span id="connStatus" class="conn-badge">Đang kiểm tra SQL Server...</span>
+        <div class="user-badge" id="userInfo">👤 Quản lý</div>
 
-<button type="button" class="kn-logout-circle-btn" onclick="knDangXuat()" title="Đăng xuất" aria-label="Đăng xuất">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-    <polyline points="16 17 21 12 16 7"></polyline>
-    <line x1="21" y1="12" x2="9" y2="12"></line>
-  </svg>
-</button>
-
-<script>
-  function knDangXuat() {
-    if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
-    if (typeof logout === 'function') {
-      logout();
-    } else {
-      localStorage.clear();
-      sessionStorage.clear();
-      window.location.href = 'login.html';
-    }
-  }
-</script>
-        </div>
+        <!-- Nút Đăng xuất tròn ở góc trên -->
+        <style>
+          .kn-logout-circle-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid #fecdd3;
+            background: #fff1f2;
+            color: #e11d48;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+          }
+          .kn-logout-circle-btn:hover {
+            background: #ffe4e6;
+            border-color: #fda4af;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(225, 29, 72, 0.18);
+          }
+          .kn-logout-circle-btn:active {
+            transform: scale(0.95);
+          }
+        </style>
+        <button type="button" class="kn-logout-circle-btn" onclick="knDangXuat()" title="Đăng xuất" aria-label="Đăng xuất">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+        <script>
+          function knDangXuat() {
+            if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
+            if (typeof logout === 'function') {
+              logout();
+            } else {
+              localStorage.clear();
+              sessionStorage.clear();
+              window.location.href = 'login.html';
+            }
+          }
+        </script>
+      </div>
       </div>
 
       <!-- TAB 1: TỔNG QUAN HỆ THỐNG -->
@@ -509,9 +1091,7 @@
           }
         </style>
         <div id="ovClassCapacity" class="cap-list"></div>
-      </div>
-    </div>
-  </div>
+            </div>
 
     <div class="ov-card kn-recent-full">
     <div class="ov-card-head">
@@ -543,10 +1123,16 @@
               <strong>Chính sách ưu đãi nhóm Trẻ em</strong>
               <span>Từ 02 trẻ tặng kính/mũ bơi; từ 03 trẻ giảm 100.000₫/học viên (tự kiểm soát tồn kho).</span>
             </div>
+        </div>
+
+        <div class="ov-card kn-recent-full" style="margin-top: 20px;">
+          <div class="ov-card-head">
+            <h3>🧾 Phiếu thu / Đăng ký gần đây</h3>
+            <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
           </div>
+          <div id="ovRecentTickets" class="recent-list"></div>
         </div>
       </section>
-
       <!-- TAB 2: QUẢN LÝ KHÓA HỌC -->
       <section id="khoahoc" class="section">
         <div class="card">
@@ -602,6 +1188,9 @@
         <div class="sub-tabs">
           <button type="button" class="sub-tab-btn active" id="btnTkbCoDinh" onclick="switchTkbMode('codinh', this)">1. Lịch cố định (2-4-6 / 3-5-7 / Linh hoạt)</button>
           <button type="button" class="sub-tab-btn" id="btnTkbTheoNgay" onclick="switchTkbMode('theongay', this)">2. Lịch vận hành theo ngày (T2 – CN & Học bù)</button>
+          <button type="button" class="btn-excel" style="margin-left:auto;" onclick="knXuatExcelTuTab('thoikhoabieu', 'Thời khóa biểu các lớp bơi', 'Thoi_Khoa_Bieu_Lop_Hoc')">
+      📥 Xuất Excel TKB
+    </button>
         </div>
 
         <div id="tkb-codinh" class="card">
@@ -862,47 +1451,31 @@
         </div>
 
       </section>
-
+      
       <!-- TAB 5: DUYỆT PHIẾU ĐĂNG KÝ -->
       <section id="duyetphieu" class="section">
-        <button type="button" onclick="moModalDangKyTrucTiep()" style="padding:9px 16px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">
-          + Đăng ký trực tiếp tại quầy
-        </button>
+        <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-bottom:14px;">
+    <button type="button" class="btn-excel" onclick="moModalDangKyTrucTiep()">
+      + Đăng ký trực tiếp tại quầy
+    </button>
+    <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('duyetphieu', 'Danh sách Phiếu đăng ký chờ duyệt', 'Phieu_Dang_Ky_Cho_Duyet')">
+      📥 Xuất Excel Phiếu đăng ký
+    </button>
+  </div>
+        
 
-        <div class="stats-grid">
-          <div class="stat-card" data-filter="ChoDuyet" onclick="setPdkFilter('ChoDuyet', this)" style="border-top-color:#f59e0b;cursor:pointer;">
-            <h4>Phiếu chờ duyệt</h4>
-            <div class="number" id="pdkStatCho" style="color:#d97706;">0</div>
-          </div>
-          <div class="stat-card" data-filter="ChoThanhToan" onclick="setPdkFilter('ChoThanhToan', this)" style="border-top-color:#ea580c;cursor:pointer;">
-            <h4>💳 Chờ thanh toán</h4>
-            <div class="number" id="pdkStatChoThanhToan" style="color:#ea580c;">0</div>
-          </div>
-          <div class="stat-card" data-filter="DaDuyet" onclick="setPdkFilter('DaDuyet', this)" style="border-top-color:#16a34a;cursor:pointer;">
-            <h4>Phiếu đã duyệt</h4>
-            <div class="number" id="pdkStatDuyet" style="color:#16a34a;">0</div>
-          </div>
-          <div class="stat-card" data-filter="TuChoi" onclick="setPdkFilter('TuChoi', this)" style="border-top-color:#dc2626;cursor:pointer;">
-            <h4>Phiếu từ chối</h4>
-            <div class="number" id="pdkStatTuChoi" style="color:#dc2626;">0</div>
-          </div>
-          <div class="stat-card" data-filter="ALL" onclick="setPdkFilter('ALL', this)" style="cursor:pointer;">
-            <h4>Tổng số phiếu</h4>
-            <div class="number" id="pdkStatTong">0</div>
-          </div>
-        </div>
+
+        
 
 
         <div class="card">
           <div class="pdk-toolbar">
             <div class="pdk-tabs">
-              <button type="button" class="pdk-tab active" data-st="ChoDuyet" onclick="filterPdkStatus('ChoDuyet', this)">⏳ Chờ duyệt</button>
-              <button type="button" class="pdk-tab" onclick="filterPdkStatus('ChoThanhToan', this)">
-                              💳 Chờ thanh toán
-              </button>
-              <button type="button" class="pdk-tab" data-st="DaDuyet" onclick="filterPdkStatus('DaDuyet', this)">✅ Đã duyệt</button>
-              <button type="button" class="pdk-tab" data-st="TuChoi" onclick="filterPdkStatus('TuChoi', this)">❌ Từ chối</button>
-              <button type="button" class="pdk-tab" data-st="ALL" onclick="filterPdkStatus('ALL', this)">📋 Tất cả</button>
+              <button type="button" class="pdk-tab active" data-st="ChoDuyet" onclick="filterPdkStatus('ChoDuyet', this)">⏳ Chờ duyệt (<span id="pdkStatCho">0</span>)</button>
+<button type="button" class="pdk-tab" data-st="ChoThanhToan" onclick="filterPdkStatus('ChoThanhToan', this)">💳 Chờ thanh toán (<span id="pdkStatChoThanhToan">0</span>)</button>
+<button type="button" class="pdk-tab" data-st="DaDuyet" onclick="filterPdkStatus('DaDuyet', this)">✅ Đã duyệt (<span id="pdkStatDuyet">0</span>)</button>
+<button type="button" class="pdk-tab" data-st="TuChoi" onclick="filterPdkStatus('TuChoi', this)">❌ Từ chối (<span id="pdkStatTuChoi">0</span>)</button>
+<button type="button" class="pdk-tab" data-st="ALL" onclick="filterPdkStatus('ALL', this)">📋 Tất cả (<span id="pdkStatTong">0</span>)</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <input type="text" id="pdkSearch" class="pdk-search" placeholder="Tìm mã phiếu, tên HV, SĐT, khóa học..." oninput="loadPhieuDangKy()" />
@@ -946,37 +1519,23 @@
       </section>
 <!-- TAB 6: ĐIỀU PHỐI HỌC BÙ -->
       <section id="hocbu" class="section">
-        <div class="stats-grid">
-          <div class="stat-card" style="border-top-color:#f59e0b;">
-            <h4>Chờ xếp lịch bù</h4>
-            <div class="number" id="hbStatCho" style="color:#d97706;">0</div>
-          </div>
-          <div class="stat-card" style="border-top-color:#0284c7;">
-            <h4>Đã xếp lịch ghép bù</h4>
-            <div class="number" id="hbStatDaXep" style="color:#0284c7;">0</div>
-          </div>
-          <div class="stat-card" style="border-top-color:#16a34a;">
-            <h4>Đã hoàn thành bù</h4>
-            <div class="number" id="hbStatHoanThanh" style="color:#16a34a;">0</div>
-          </div>
-          <div class="stat-card">
-            <h4>Tổng phiếu học bù</h4>
-            <div class="number" id="hbStatTong">0</div>
-          </div>
+        <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-bottom:14px;">
+          <button type="button" class="btn-excel" onclick="openHocBuModal()">
+            + Lập phiếu học bù
+          </button>
         </div>
 
         <div class="card">
-          <div class="pdk-toolbar">
+          <div class="pdk-toolbar" style="justify-content:space-between; align-items:center; gap:10px;">
             <div class="pdk-tabs">
-              <button type="button" class="pdk-tab hb-tab active" data-st="ALL" onclick="filterHocBuStatus('ALL', this)">📋 Tất cả</button>
-              <button type="button" class="pdk-tab hb-tab" data-st="CHO" onclick="filterHocBuStatus('CHO', this)">⏳ Chờ xếp lịch</button>
-              <button type="button" class="pdk-tab hb-tab" data-st="DA_XEP" onclick="filterHocBuStatus('DA_XEP', this)">📅 Đã xếp lịch</button>
-              <button type="button" class="pdk-tab hb-tab" data-st="HOAN_THANH" onclick="filterHocBuStatus('HOAN_THANH', this)">✅ Đã học bù</button>
+              <button type="button" class="pdk-tab hb-tab active" data-st="ALL" onclick="filterHocBuStatus('ALL', this)">📋 Tất cả (<span id="hbStatTong">0</span>)</button>
+              <button type="button" class="pdk-tab hb-tab" data-st="CHO" onclick="filterHocBuStatus('CHO', this)">⏳ Chờ xếp lịch (<span id="hbStatCho">0</span>)</button>
+              <button type="button" class="pdk-tab hb-tab" data-st="DA_XEP" onclick="filterHocBuStatus('DA_XEP', this)">📅 Đã xếp lịch (<span id="hbStatDaXep">0</span>)</button>
+              <button type="button" class="pdk-tab hb-tab" data-st="HOAN_THANH" onclick="filterHocBuStatus('HOAN_THANH', this)">✅ Đã học bù (<span id="hbStatHoanThanh">0</span>)</button>
               <button type="button" class="pdk-tab hb-tab" data-st="HUY" onclick="filterHocBuStatus('HUY', this)">❌ Đã hủy</button>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="hbSearch" class="pdk-search" placeholder="Tìm tên HV, mã phiếu, lớp gốc, lớp bù..." oninput="loadHocBu()" />
-              <button type="button" class="btn-success" onclick="openHocBuModal()">+ Lập phiếu học bù</button>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="hbSearch" class="pdk-search" style="width:210px;" placeholder="Tìm HV, mã phiếu, lớp..." oninput="loadHocBu()" />
               <button type="button" class="btn btn-primary" onclick="loadHocBu()">🔄 Làm mới</button>
             </div>
           </div>
@@ -1000,16 +1559,20 @@
             <!-- TAB: KHO DỤNG CỤ & QUÀ TẶNG -->
              
       <section id="kho" class="section">
-        <div style="display:flex;gap:10px;margin-bottom:14px;">
-  <button type="button" onclick="moModalKho('NHAP')" style="padding:9px 16px;border:none;border-radius:10px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;">
-    + Lập phiếu Nhập kho
+        <div class="kn-kho-topbar">
+  <button type="button" class="kn-btn-minimal-dark" onclick="moModalKho('NHAP')">
+    <span>+</span> Lập phiếu Nhập kho
   </button>
-  <button type="button" onclick="moModalKho('XUAT')" style="padding:9px 16px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer;">
-    + Lập phiếu Xuất kho (Bán lẻ / Quà / Hao hụt)
+  <button type="button" class="kn-btn-minimal-light" onclick="moModalKho('XUAT')">
+    <span>↗</span> Lập phiếu Xuất kho (Bán lẻ / Quà / Hao hụt)
+  </button>
+  <!-- DÁN Ở ĐÂY -->
+  <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('kho', 'Ton_Kho_Dung_Cu', 'Danh_Sach_Kho_Dung_Cu')">
+    📥 Xuất Excel
   </button>
 </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
+        <div style="display:none !important;">
           <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #0284c7; box-shadow:0 2px 10px rgba(15,23,42,.05);">
             <div style="font-size:13px; color:#64748b; font-weight:600;">Loại dụng cụ trong kho</div>
             <div id="khoKpiLoai" style="font-size:28px; font-weight:800; color:#0f172a; margin-top:6px;">0</div>
@@ -1018,6 +1581,8 @@
             <div style="font-size:13px; color:#64748b; font-weight:600;">Tổng số lượng tồn kho</div>
             <div id="khoKpiTongTon" style="font-size:28px; font-weight:800; color:#15803d; margin-top:6px;">0</div>
           </div>
+
+        
             <!-- MODAL: THÊM / CẬP NHẬT DỤNG CỤ KHO -->
   <div id="modalDungCu" class="modal-overlay hidden" onclick="if(event.target === this) closeModalDungCu()">
     <div class="modal-box" style="max-width:460px;">
@@ -1079,14 +1644,16 @@
         <!-- 1. DANH MỤC DỤNG CỤ & TỒN KHO -->
         <div style="background:#fff; border-radius:16px; padding:20px; margin-bottom:20px; box-shadow:0 2px 10px rgba(15,23,42,.05);">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-            <div>
+            <div> 
               <h3 style="margin:0; color:#0f172a;">Danh mục dụng cụ & Kiểm soát tồn kho</h3>
               <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Theo dõi số lượng tồn thực tế, nhập bổ sung kho và cảnh báo khi sắp hết hàng (≤ 5).</p>
             </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button type="button" onclick="openModalDungCu()" style="background:#0284c7; color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:600; cursor:pointer;">+ Thêm dụng cụ</button>
-              <button type="button" onclick="exportKhoDungCuExcel()" style="background:#16a34a; color:#fff; border:none; padding:9px 15px; border-radius:10px; font-weight:600; cursor:pointer;">📥 Xuất Excel</button>
-              <button type="button" onclick="loadKhoVaQuaTang()" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; padding:9px 14px; border-radius:10px; font-weight:600; cursor:pointer;">🔄 Làm mới</button>
+              <!-- Giữ nguyên hàm onclick cũ trong file của bạn, chỉ đổi class thành kn-btn-add-dc -->
+               <button type="button" class="kn-btn-add-dc" onclick="openModalDungCu()">
+                <span class="kn-plus-icon">+</span> Thêm dụng cụ
+              </button>
+          
             </div>
 
           </div>
@@ -1119,7 +1686,7 @@
         </div>
 
         <!-- 2. LẬP PHIẾU PHÁT QUÀ TẶNG ƯU ĐÃI -->
-        <div style="background:#fff; border-radius:16px; padding:20px; margin-bottom:20px; box-shadow:0 2px 10px rgba(15,23,42,.05);">
+        <div style="display:none !important;">
           <h3 style="margin:0 0 6px; color:#0f172a;">Lập phiếu phát quà tặng ưu đãi</h3>
           <p style="margin:0 0 14px; font-size:13px; color:#64748b;">Chỉ hiển thị phiếu ĐK đã duyệt thuộc nhóm Trẻ em (≥ 2 HV) chưa nhận quà. Tồn kho tự động trừ qua Trigger khi trạng thái là Đã phát.</p>
           <form id="formPhatQua" onsubmit="submitPhatQua(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end;">
@@ -1185,6 +1752,11 @@
 
             <!-- TAB: QUẢN LÝ HỌC VIÊN & TỐT NGHIỆP -->
       <section id="totnghiep" class="section">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+    <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('totnghiep', 'Danh sách Học viên & Tốt nghiệp', 'Danh_Sach_Hoc_Vien_Tot_Nghiep')">
+      📥 Xuất Excel Học viên
+    </button>
+  </div>
         
                 <!-- 5 THẺ KPI -->
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:16px; margin-bottom:20px;">
@@ -1314,6 +1886,11 @@
       
               <!-- TAB: TÍNH LƯƠNG HUẤN LUYỆN VIÊN -->
       <section id="luong" class="section">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+    <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('luong', 'Bảng tính lương Huấn luyện viên', 'Bang_Tinh_Luong_HLV')">
+      📥 Xuất Excel Bảng lương
+    </button>
+  </div>
         <div class="card">
           <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div>
@@ -4389,12 +4966,18 @@ if (statusCode === 'CHO') {
         document.getElementById('dcTon').value = 10;
       }
       toggleGiaBanField();
-      document.getElementById('modalDungCu').classList.remove('hidden');
+      const modal = document.getElementById('modalDungCu');
+      document.body.appendChild(modal); // Đưa ra ngoài cùng để không bị kẹt trong thẻ ẩn
+      modal.classList.remove('hidden');
+      modal.classList.add('active', 'show');
+      modal.style.cssText = 'display:flex !important; position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.5); align-items:center; justify-content:center; opacity:1; visibility:visible; pointer-events:auto;';
     }
 
-
     function closeModalDungCu() {
-      document.getElementById('modalDungCu').classList.add('hidden');
+      const modal = document.getElementById('modalDungCu');
+      modal.classList.add('hidden');
+      modal.classList.remove('active', 'show');
+      modal.style.cssText = 'display:none !important;';
     }
 
             async function submitDungCu(e) {
@@ -5182,7 +5765,8 @@ renderBangDungCu()
         display: none !important;
       }
     }
-  </style>
+  
+    </style>
 </head>
 <body>
   <div class="cert-page">
@@ -6441,5 +7025,276 @@ async function luuDangKyTrucTiep() {
   </script>
   <script src="kinhngu-chat.js"></script>
   <script src="kinhngu-nav.js"></script>
+<script>
+  /**
+   * Hàm xuất bảng trong 1 tab ra file Excel (.xlsx) chuẩn tiếng Việt
+   * @param {string} tabId - ID của section/tab (hoặc ID của bảng <table>)
+   * @param {string} tieuDe - Tiêu đề in ở dòng đầu file Excel
+   * @param {string} tenFile - Tên file tải về (không cần .xlsx)
+   */
+  function knXuatExcelTuTab(tabId, tieuDe, tenFile) {
+    if (typeof XLSX === 'undefined') {
+      alert('Chưa tải được thư viện xuất Excel. Vui lòng kiểm tra kết nối mạng rồi thử lại!');
+      return;
+    }
+
+    // 1. Tìm bảng <table> bên trong tab
+    const container = document.getElementById(tabId);
+    const table = container && container.tagName === 'TABLE'
+      ? container
+      : container?.querySelector('table');
+
+    if (!table) {
+      alert('Không tìm thấy bảng dữ liệu để xuất ở mục này!');
+      return;
+    }
+
+    // 2. Lấy dữ liệu từng dòng và tự bỏ cột "Thao tác / Hành động"
+    const rows = Array.from(table.querySelectorAll('tr'));
+    if (rows.length <= 1) {
+      alert('Bảng hiện chưa có dữ liệu để xuất!');
+      return;
+    }
+
+    const headerCells = Array.from(rows[0].querySelectorAll('th, td'));
+    const skipIndexes = new Set();
+    headerCells.forEach((cell, idx) => {
+      const txt = cell.innerText.trim().toLowerCase();
+      if (txt.includes('thao tác') || txt.includes('hành động') || txt === 'chọn') {
+        skipIndexes.add(idx);
+      }
+    });
+
+    const today = new Date();
+    const ngayXuat = today.toLocaleDateString('vi-VN');
+    const data = [
+      ['TRUNG TÂM BƠI LỘI KÌNH NGƯ HUẾ'],
+      [tieuDe.toUpperCase()],
+      [`Ngày xuất báo cáo: ${ngayXuat}`],
+      [] // Dòng trống ngăn cách
+    ];
+
+    rows.forEach((tr) => {
+      // Bỏ qua các dòng đang bị ẩn bởi bộ lọc tìm kiếm
+      if (tr.style.display === 'none') return;
+      const cells = Array.from(tr.querySelectorAll('th, td'));
+      const rowData = [];
+      cells.forEach((cell, idx) => {
+        if (!skipIndexes.has(idx)) {
+          rowData.push(cell.innerText.replace(/\s+/g, ' ').trim());
+        }
+      });
+      if (rowData.some((v) => v !== '')) data.push(rowData);
+    });
+
+    // 3. Tạo file Excel và tự căn độ rộng cột
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const colWidths = [];
+    data.slice(4).forEach((row) => {
+      row.forEach((val, i) => {
+        const len = String(val || '').length;
+        colWidths[i] = Math.max(colWidths[i] || 12, Math.min(len + 4, 42));
+      });
+    });
+    ws['!cols'] = colWidths.map((w) => ({ wch: w }));
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'BaoCao');
+
+    const dateSuffix = `${String(today.getDate()).padStart(2, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${today.getFullYear()}`;
+    XLSX.writeFile(wb, `${tenFile}_${dateSuffix}.xlsx`);
+  }
+</script>
+<script>
+(function initGianHangMoPhong() {
+  let viewMode = 'shop';   // 'shop' | 'table'
+  let guestMode = false;   // false = Quản lý, true = Khách
+
+  function getKhoTable() {
+    const tables = document.querySelectorAll('#kho table');
+    for (const tb of tables) {
+      if (tb.innerText.includes('Mã DC') || tb.innerText.includes('Tên dụng cụ')) return tb;
+    }
+    return null;
+  }
+
+  function renderGianHang() {
+    const table = getKhoTable();
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    if (!tbody) return;
+
+    let header = document.getElementById('knShopHeader');
+    let wrap = document.getElementById('knShopWrap');
+
+    if (!header) {
+      header = document.createElement('div');
+      header.id = 'knShopHeader';
+      header.className = 'kn-shop-header';
+      header.innerHTML = `
+        <div class="kn-role-switch">
+          <button type="button" class="kn-role-btn active" id="knRoleAdmin">🔑 Góc nhìn Quản lý</button>
+          <button type="button" class="kn-role-btn" id="knRoleGuest">👀 Góc nhìn Khách / Học viên</button>
+        </div>
+        <div class="kn-role-switch">
+          <button type="button" class="kn-role-btn active" id="knViewShop">🛍️ Dạng gian hàng</button>
+          <button type="button" class="kn-role-btn" id="knViewTable">📋 Dạng bảng</button>
+        </div>
+      `;
+      table.parentNode.insertBefore(header, table);
+
+      wrap = document.createElement('div');
+      wrap.id = 'knShopWrap';
+      table.parentNode.insertBefore(wrap, table);
+
+      document.getElementById('knRoleAdmin').onclick = () => {
+        guestMode = false;
+        document.getElementById('knRoleAdmin').classList.add('active');
+        document.getElementById('knRoleGuest').classList.remove('active');
+        wrap.classList.remove('kn-guest-mode');
+      };
+      document.getElementById('knRoleGuest').onclick = () => {
+        guestMode = true;
+        document.getElementById('knRoleGuest').classList.add('active');
+        document.getElementById('knRoleAdmin').classList.remove('active');
+        wrap.classList.add('kn-guest-mode');
+      };
+      document.getElementById('knViewShop').onclick = () => { viewMode = 'shop'; applyView(); };
+      document.getElementById('knViewTable').onclick = () => { viewMode = 'table'; applyView(); };
+    }
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const groups = {
+      kd: {
+        icon: '🛒',
+        title: 'Khu Kinh doanh (Bán lẻ tại quầy)',
+        desc: 'Dụng cụ bơi trưng bày bán trực tiếp cho học viên & khách hàng.',
+        cls: 'kn-zone-kd',
+        badge: '🛒 Kinh doanh',
+        items: []
+      },
+      ht: {
+        icon: '🏊',
+        title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)',
+        desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.',
+        cls: 'kn-zone-ht',
+        badge: '🏊 Hỗ trợ học bơi',
+        items: []
+      },
+      qt: {
+        icon: '🎁',
+        title: 'Khu Tặng ưu đãi (Quà tặng học viên)',
+        desc: 'Quà tặng kèm miễn phí khi học viên đăng ký khóa học bơi.',
+        cls: 'kn-zone-qt',
+        badge: '🎁 Tặng ưu đãi',
+        items: []
+      }
+    };
+
+    rows.forEach((tr) => {
+      const tds = tr.querySelectorAll('td');
+      if (tds.length < 7) return;
+      const ma = tds[0].innerText.trim();
+      const ten = tds[1].innerText.trim();
+      const loai = tds[2].innerText.trim();
+      const rawGia = tds[3].innerText.trim().replace(/\s*Giá vốn:/i, '\nGiá vốn:');
+      const giaLines = rawGia.split('\n').map(x => x.trim()).filter(Boolean);
+      const giaChinh = giaLines[0] || '';
+      const giaVon = giaLines[1] || '';
+      const tonText = tds[4].innerText.trim();
+      const tonSo = parseInt(tonText.replace(/\D/g, ''), 10) || 0;
+      const origBtns = Array.from(tds[6].querySelectorAll('button'));
+
+      const item = { ma, ten, loai, giaChinh, giaVon, tonText, tonSo, origBtns };
+      if (loai.toLowerCase().includes('kinh doanh')) groups.kd.items.push(item);
+      else if (loai.toLowerCase().includes('tặng')) groups.qt.items.push(item);
+      else groups.ht.items.push(item);
+    });
+
+    wrap.innerHTML = '';
+    Object.values(groups).forEach((g) => {
+      if (!g.items.length) return;
+      const zone = document.createElement('div');
+      zone.className = `kn-zone ${g.cls}`;
+      zone.innerHTML = `
+        <div class="kn-zone-head">
+          <div class="kn-zone-icon">${g.icon}</div>
+          <div>
+            <div class="kn-zone-title-row">
+              <h3 class="kn-zone-title">${g.title}</h3>
+              <span class="kn-zone-count">${g.items.length} sản phẩm</span>
+            </div>
+            <div class="kn-zone-desc">${g.desc}</div>
+          </div>
+        </div>
+        <div class="kn-grid"></div>
+      `;
+
+      const grid = zone.querySelector('.kn-grid');
+      g.items.forEach((it) => {
+        const isLow = it.tonSo <= 5;
+        const card = document.createElement('div');
+        card.className = 'kn-card';
+        card.innerHTML = `
+          <div>
+            <div class="kn-card-top">
+              <span class="kn-badge-cat">${g.badge}</span>
+              <span class="kn-badge-stock ${isLow ? 'low' : ''}">
+                ${isLow ? '⚠️ ' : ''}Còn ${it.tonText}
+              </span>
+            </div>
+            <div class="kn-card-img">
+              <img src="images/${it.ma}.jpg" alt="${it.ten}"
+                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.ma}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
+              <span class="kn-img-fallback" style="display:none;">🏊</span>
+            </div>
+            <div class="kn-card-name">${it.ten}</div>
+            <div class="kn-card-code">Mã: ${it.ma}</div>
+            <div class="kn-card-price">${it.giaChinh}</div>
+            ${it.giaVon ? `<div class="kn-card-cost">${it.giaVon}</div>` : ''}
+          </div>
+          <div class="kn-card-actions"></div>
+        `;
+
+        const actBox = card.querySelector('.kn-card-actions');
+        it.origBtns.forEach((btn) => {
+          const clone = btn.cloneNode(true);
+          clone.onclick = (e) => { e.stopPropagation(); btn.click(); };
+          actBox.appendChild(clone);
+        });
+        grid.appendChild(card);
+      });
+
+      wrap.appendChild(zone);
+    });
+
+    applyView();
+  }
+
+  function applyView() {
+    const table = getKhoTable();
+    const wrap = document.getElementById('knShopWrap');
+    const bShop = document.getElementById('knViewShop');
+    const bTable = document.getElementById('knViewTable');
+    if (!table || !wrap) return;
+
+    const isShop = viewMode === 'shop';
+    wrap.style.display = isShop ? 'block' : 'none';
+    table.style.display = isShop ? 'none' : 'table';
+    if (bShop) bShop.classList.toggle('active', isShop);
+    if (bTable) bTable.classList.toggle('active', !isShop);
+  }
+
+  window.addEventListener('load', () => {
+    const table = getKhoTable();
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    if (tbody) {
+      new MutationObserver(() => renderGianHang()).observe(tbody, { childList: true, subtree: true });
+    }
+    setTimeout(renderGianHang, 400);
+  });
+})();
+</script>
 </body>
 </html>
