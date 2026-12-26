@@ -1421,6 +1421,8 @@
                 <th class="text-right">Giá trị vốn</th>
                 <th class="text-right">Doanh thu thu</th>
                 <th>Lý do / Ghi chú</th>
+                 <th>Thao tác</th>
+
               </tr>
             </thead>
             <tbody id="tableRevXuatKho"></tbody>
@@ -3363,6 +3365,30 @@
       if (lastRevenueData) renderBangRevXuatKho(lastRevenueData.chiTietXuatKho || []);
     }
 
+        function inPhieuTuBangXuatKho(maChungTu) {
+      const all = (lastRevenueData && lastRevenueData.chiTietXuatKho) || [];
+      const rows = all.filter(x => String(x.MaChungTu).trim() === String(maChungTu).trim());
+      if (!rows.length) return inPhieuXuatKho(maChungTu);
+
+      const first = rows[0];
+      const fallback = {
+        MaPhieu: String(first.MaChungTu).replace(/^#/, '').trim(),
+        LoaiXuat: first.LoaiXuat || 'BanLe',
+        NgayLap: first.NgayXuat || new Date(),
+        GhiChu: first.GhiChu || '',
+        TenQuanLy: currentUser?.name || '',
+        Items: rows.map(r => ({
+          MaDungCu: r.MaDungCu,
+          TenDungCu: r.TenDungCu,
+          DonViTinh: r.DonViTinh || 'Cái',
+          SoLuong: Number(r.SoLuong || 0),
+          DonGiaBan: Number(r.DonGiaBan || (r.SoLuong ? r.DoanhThuThu / r.SoLuong : 0)),
+          DonGiaNhap: Number(r.DonGiaVon || (r.SoLuong ? r.GiaTriVon / r.SoLuong : 0))
+        }))
+      };
+      inPhieuXuatKho(first.MaChungTu, fallback);
+    }
+
     function renderBangRevXuatKho(list) {
       const tbody = document.getElementById('tableRevXuatKho');
       if (!tbody) return;
@@ -3371,7 +3397,7 @@
         : list.filter(x => x.LoaiXuat === revXuatFilter);
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; text-align:center;">Không có giao dịch xuất kho nào trong kỳ lọc này.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#94a3b8; text-align:center;">Không có giao dịch xuất kho nào trong kỳ lọc này.</td></tr>';
         return;
       }
 
@@ -3381,7 +3407,12 @@
         HaoHut: '<span class="badge badge-red">⚠️ Hao hụt / Hỏng</span>'
       };
 
-      tbody.innerHTML = filtered.map(r => `
+      tbody.innerHTML = filtered.map(r => {
+        const maCT = String(r.MaChungTu || '').replace(/'/g, "\\'");
+        const nhanNut = r.LoaiXuat === 'BanLe'
+          ? '🧾 In hóa đơn'
+          : (r.LoaiXuat === 'TangUuDai' ? '🎁 In phiếu quà' : '📋 In biên bản');
+        return `
         <tr>
           <td><strong>${r.MaChungTu}</strong><br/><small style="color:#64748b;">${r.Nguon || ''}</small></td>
           <td>${r.NgayXuat ? r.NgayXuat.split('-').reverse().join('/') : '—'}</td>
@@ -3393,9 +3424,14 @@
           </td>
           <td class="text-right money-main">${r.LoaiXuat === 'BanLe' ? '+' + formatVND(r.DoanhThuThu) : '0 ₫'}</td>
           <td style="font-size:12.5px; color:#475569;">${r.GhiChu || '—'}</td>
-        </tr>
-      `).join('');
+          <td>
+            <button type="button" class="btn-edit" style="font-size:12px; padding:4px 9px;"
+              onclick="inPhieuTuBangXuatKho('${maCT}')">${nhanNut}</button>
+          </td>
+        </tr>`;
+      }).join('');
     }
+
 
     function renderDoanhThu(data) {
       const { boLoc, tongQuan, khoTongQuan = {}, theoNgay, theoThang, theoKhoaHoc, chiTiet, chiTietXuatKho = [] } = data;
@@ -3550,8 +3586,14 @@
             <td class="text-right">${formatVND(r.HocPhiNiemyet)}</td>
             <td class="text-right money-discount">${r.GiamGia > 0 ? '-' + formatVND(r.GiamGia) : '0 ₫'}</td>
             <td class="text-right money-main">${formatVND(r.HocPhiThucThu)}</td>
-            <td>${renderTrangThaiDuyet(r.TrangThaiDuyet)}</td>
-            <td>${r.TenQuanLy || '—'}</td>
+                      <td>${renderTrangThaiDuyet(r.TrangThaiDuyet)}</td>
+          <td>
+            ${r.TenQuanLy || '—'}
+            ${r.TrangThaiDuyet === 'DaDuyet'
+              ? `<div style="margin-top:4px;"><button type="button" class="btn-edit" style="padding:3px 8px; font-size:12px;" onclick="inBienLaiHocPhi('${String(r.MaPhieuDK).trim()}', '${String(r.TenQuanLy || (currentUser && currentUser.name) || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">🖨️ In biên lai</button></div>`
+              : ''}
+          </td>
+
           </tr>
         `).join('');
       }
@@ -3958,6 +4000,9 @@
           ? `<input type="checkbox" class="chk-phieu-nhom" value="${maP}" onchange="dn_capNhatToolbar()" style="width:16px; height:16px; cursor:pointer;" />`
           : '';
 
+                const tenQLSafe = String(p.TenQuanLy || (currentUser && currentUser.name) || '')
+          .replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
         let actions = '';
         if (p.TrangThaiDuyet === 'ChoDuyet') {
           actions = `<div class="action-btns">
@@ -3971,6 +4016,13 @@
                  💰 Xác nhận TT &amp; Xếp lớp
                </button>
                <span style="font-size:11.5px; color:#9a3412;">Đã duyệt bởi ${p.TenQuanLy || 'Quản lý'}</span>
+             </div>`;
+        } else if (p.TrangThaiDuyet === 'DaDuyet') {
+          actions = `<div class="action-btns" style="flex-direction:column; gap:5px; align-items:flex-start;">
+               <button type="button" class="btn-edit" onclick="inBienLaiHocPhi('${maP}', '${tenQLSafe}')">
+                 🖨️ In biên lai
+               </button>
+               <span style="font-size:11.5px; color:#64748b;">${p.TenQuanLy ? 'Bởi ' + p.TenQuanLy : 'Đã duyệt'}${p.NgayDuyet ? ' • ' + p.NgayDuyet.split('-').reverse().join('/') : ''}</span>
              </div>`;
         } else {
           actions = `<span style="font-size:12px; color:#64748b;">${p.TenQuanLy ? 'Bởi ' + p.TenQuanLy : 'Đã xử lý'}${p.NgayDuyet ? '<br/>' + p.NgayDuyet.split('-').reverse().join('/') : ''}</span>`;
@@ -4255,7 +4307,10 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Xác nhận thanh toán thất bại.');
 
-        alert(data.message);
+              if (confirm((data.message || 'Xác nhận thanh toán thành công!') + '\n\nBạn có muốn in Biên lai thu học phí ngay không?')) {
+        inBienLaiHocPhi(maPhieuDK, currentUser?.name || '');
+      }
+
         await loadPhieuDangKy();
         await loadThoiKhoaBieu();
         await loadKhoaHoc();
@@ -4898,7 +4953,7 @@ if (statusCode === 'CHO') {
       renderBangPhatQua();
     }
 
-    function renderBangPhatQua() {
+        function renderBangPhatQua() {
       const ds = khoFilterStatus === 'ALL'
         ? khoDataCache.phatQua
         : khoDataCache.phatQua.filter(x => x.TrangThai === khoFilterStatus);
@@ -4908,19 +4963,25 @@ if (statusCode === 'CHO') {
 
       pqBody.innerHTML = ds.length ? ds.map(item => {
         const ngay = item.NgayPhat ? new Date(item.NgayPhat).toLocaleDateString('vi-VN') : '';
+        const btnInQua = `<button type="button" onclick="inPhieuPhatQuaKho(${item.MaPhatQua})" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">🖨️ In phiếu quà</button>`;
         let badge = '', actions = '';
+
         if (item.TrangThai === 'ChoNhan') {
           badge = `<span style="background:#fef3c7;color:#b45309;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">Chờ nhận</span>`;
           actions = `
             <button type="button" onclick="doiTrangThaiPhatQua(${item.MaPhatQua}, 'DaPhat', 'ChoNhan')" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">✅ Xác nhận đã phát (Trừ kho)</button>
+            ${btnInQua}
             <button type="button" onclick="doiTrangThaiPhatQua(${item.MaPhatQua}, 'Huy', 'ChoNhan')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">❌ Hủy phiếu</button>`;
         } else if (item.TrangThai === 'DaPhat') {
           badge = `<span style="background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">Đã phát</span>`;
-          actions = `<button type="button" onclick="doiTrangThaiPhatQua(${item.MaPhatQua}, 'Huy', 'DaPhat')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">↩️ Hủy & Hoàn kho</button>`;
+          actions = `
+            ${btnInQua}
+            <button type="button" onclick="doiTrangThaiPhatQua(${item.MaPhatQua}, 'Huy', 'DaPhat')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">↩️ Hủy & Hoàn kho</button>`;
         } else {
           badge = `<span style="background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">Đã hủy</span>`;
           actions = `<span style="color:#94a3b8;font-size:12px;">Đã hủy / hoàn kho</span>`;
         }
+
         return `
           <tr style="border-bottom:1px solid #f1f5f9;">
             <td style="padding:12px;font-weight:700;">#PQ${item.MaPhatQua}</td>
@@ -4934,6 +4995,35 @@ if (statusCode === 'CHO') {
           </tr>`;
       }).join('') : `<tr><td colspan="8" style="padding:20px;text-align:center;color:#64748b;">Không có phiếu phát quà nào phù hợp.</td></tr>`;
     }
+
+
+    function inPhieuPhatQuaKho(maPhatQua) {
+      const item = (khoDataCache.phatQua || []).find(x => Number(x.MaPhatQua) === Number(maPhatQua));
+      if (!item) return inPhieuXuatKho('PQ' + maPhatQua);
+
+      const slNhom = Number(item.SoLuongNhom || 2);
+      inPhieuXuatKho('PQ' + item.MaPhatQua, {
+        MaPhieu: 'PQ' + item.MaPhatQua,
+        LoaiXuat: 'TangUuDai',
+        NgayLap: item.NgayPhat || new Date(),
+        MaPhieuDK: item.MaPhieuDK || '',
+        NguoiNhan: item.TenHocVien || 'Học viên / Phụ huynh',
+        ChuongTrinhUuDai: slNhom >= 3
+          ? `Ưu đãi nhóm ${slNhom} trẻ em (Tặng quà + Giảm 100.000đ/HV)`
+          : `Ưu đãi nhóm ${slNhom} trẻ em (Tặng kính/mũ bơi)`,
+        GhiChu: item.GhiChu || '',
+        TenQuanLy: item.TenQL || currentUser?.name || '',
+        Items: [{
+          MaDungCu: item.MaDungCu || '',
+          TenDungCu: item.TenDungCu || 'Quà tặng',
+          DonViTinh: item.DonViTinh || 'Cái',
+          SoLuong: Number(item.SoLuongPhat || 1),
+          DonGiaBan: 0,
+          DonGiaNhap: 0
+        }]
+      });
+    }
+
 
     function toggleGiaBanField() {
       const loaiEl = document.getElementById('dcLoai');
@@ -6040,10 +6130,9 @@ async function luuPhieuKho() {
     };
   });
 
-    if (chiTiet.some(ct => !ct.maDC || ct.soLuong <= 0)) {
+  if (chiTiet.some(ct => !ct.maDC || ct.soLuong <= 0)) {
     return alert('Vui lòng chọn dụng cụ hợp lệ và số lượng lớn hơn 0!');
   }
-
 
   const url = mode === 'NHAP' ? '/api/quanly/kho/nhap' : '/api/quanly/kho/xuat';
   const payload = mode === 'NHAP'
@@ -6058,10 +6147,41 @@ async function luuPhieuKho() {
   const data = await res.json();
   if (!res.ok) return alert('Lỗi: ' + (data.error || 'Không thể lưu phiếu'));
 
-  alert(data.message);
+  if (mode === 'XUAT' && typeof inPhieuXuatKhoTrucTiep === 'function') {
+    const muonIn = confirm((data.message || 'Lưu phiếu xuất kho thành công!') + '\n\nBạn có muốn in phiếu xuất kho ngay không?');
+    if (muonIn) {
+      const loaiXuat = document.getElementById('khoLoaiXuat').value;
+      const maMoi = data.maPhieuXuat || data.maPX || data.maPhieu || ('PX-' + Date.now().toString().slice(-6));
+      const itemsIn = chiTiet.map(ct => {
+        const dc = dsDungCuCache.find(d => String(d.MaDungCu).trim() === String(ct.maDC).trim()) || {};
+        return {
+          MaDungCu: ct.maDC,
+          TenDungCu: dc.TenDungCu || ct.maDC,
+          DonViTinh: dc.DonViTinh || 'Cái',
+          SoLuong: ct.soLuong,
+          DonGiaBan: ct.donGiaXuat,
+          DonGiaNhap: Number(dc.GiaNhap || 0)
+        };
+      });
+
+      inPhieuXuatKhoTrucTiep({
+        MaPhieu: maMoi,
+        LoaiXuat: loaiXuat,
+        NgayLap: new Date(),
+        MaPhieuDK: document.getElementById('khoMaPDK').value.trim(),
+        GhiChu: document.getElementById('khoGhiChu').value.trim(),
+        TenQuanLy: (typeof currentUser !== 'undefined' && currentUser?.name) ? currentUser.name : '',
+        Items: itemsIn
+      });
+    }
+  } else {
+    alert(data.message);
+  }
+
   document.getElementById('modalKhoNX').style.display = 'none';
   location.reload();
 }
+
 
 // ===== XỬ LÝ ĐĂNG KÝ TRỰC TIẾP TẠI QUẦY =====
 async function moModalDangKyTrucTiep() {
@@ -7296,5 +7416,6 @@ async function luuDangKyTrucTiep() {
   });
 })();
 </script>
+<script src="in-phieu.js"></script>
 </body>
 </html>
