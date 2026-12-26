@@ -944,6 +944,116 @@ body { background: #f8fafc; }
   background: #0369a1;
 }
 
+  /* ===== GIAN HÀNG DỤNG CỤ (GÓC NHÌN HỌC VIÊN - CHỈ XEM) ===== */
+.hv-shop-hidden { display: none !important; }
+#hvShopSection { animation: fadeIn 0.2s ease; }
+
+.hv-shop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.hv-shop-sub { font-size: 13.5px; color: #64748b; margin-top: 4px; }
+
+.hv-shop-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.hv-shop-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.hv-shop-pill:hover { background: #f1f5f9; }
+.hv-shop-pill.active { background: #0f4c81; color: #ffffff; border-color: #0f4c81; }
+
+.hv-zone {
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+}
+.hv-zone-kd { background: #fff7ed; border-color: #fed7aa; }
+.hv-zone-ht { background: #f0f9ff; border-color: #bae6fd; }
+.hv-zone-qt { background: #f0fdf4; border-color: #bbf7d0; }
+
+.hv-zone-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+.hv-zone-icon { font-size: 24px; line-height: 1.1; }
+.hv-zone-title { font-size: 16px; font-weight: 700; margin: 0; }
+.hv-zone-kd .hv-zone-title { color: #c2410c; }
+.hv-zone-ht .hv-zone-title { color: #0369a1; }
+.hv-zone-qt .hv-zone-title { color: #15803d; }
+.hv-zone-desc { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+
+.hv-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.hv-prod-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.hv-prod-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+.hv-prod-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.hv-prod-tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.hv-zone-kd .hv-prod-tag { background: #ffedd5; color: #c2410c; }
+.hv-zone-ht .hv-prod-tag { background: #e0f2fe; color: #0369a1; }
+.hv-zone-qt .hv-prod-tag { background: #dcfce7; color: #15803d; }
+
+.hv-prod-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #15803d;
+}
+.hv-prod-status.out { background: #fef2f2; color: #dc2626; }
+
+.hv-prod-img {
+  width: 100%;
+  height: 145px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  margin: 10px 0;
+  overflow: hidden;
+}
+.hv-prod-img img { width: 100%; height: 100%; object-fit: contain; }
+
+.hv-prod-name { font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.3; }
+.hv-prod-price { font-size: 14.5px; font-weight: 700; margin-top: 6px; }
+.hv-zone-kd .hv-prod-price { color: #ea580c; }
+.hv-zone-ht .hv-prod-price { color: #0284c7; }
+.hv-zone-qt .hv-prod-price { color: #16a34a; }
+
+.hv-prod-note {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
   </style>
 </head>
 <body>
@@ -995,15 +1105,14 @@ body { background: #f8fafc; }
 
 <div class="hv-nav-menu">
   <button type="button" class="hv-nav-btn active" data-view="all" onclick="switchHvView('all')">🏠 Tổng quan</button>
-    <button type="button" class="hv-nav-btn" data-view="mine" onclick="switchHvView('mine')">
+  <button type="button" class="hv-nav-btn" data-view="mine" onclick="switchHvView('mine')">
     🎓 Khóa học của tôi <span class="hv-nav-badge" id="navCntMine">0</span>
   </button>
   <button type="button" class="hv-nav-btn" data-view="other" onclick="switchHvView('other')">
     🏊 Khóa học khác <span class="hv-nav-badge" id="navCntOther">0</span>
   </button>
-
   <button type="button" class="hv-nav-btn" data-view="schedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
-
+  <button type="button" class="hv-nav-btn" data-view="shop" onclick="openHvGianHang()">🛍️ Gian hàng dụng cụ</button>
   <button type="button" class="hv-nav-btn" data-view="profile" onclick="switchHvView('profile')">👤 Thông tin cá nhân</button>
 </div>
 <div class="hv-promo-card">
@@ -2452,6 +2561,7 @@ body { background: #f8fafc; }
     });
   })();
 </script>
+<<<<<<< Updated upstream
   <!-- ==================== MODAL ĐÁNH GIÁ HLV & PHẢN HỒI TRUNG TÂM ==================== -->
   <style>
     .kn-card-btn-rate, .kn-card-btn-fb {
@@ -2999,5 +3109,168 @@ body { background: #f8fafc; }
     }
   </script>
 
+=======
+<script>
+(function initHvGianHang() {
+  let hvShopItems = [];
+  let hvShopFilter = 'ALL';
+
+  // Tìm đúng cột nội dung bên phải (cùng cấp với thanh sidebar bên trái, không bị ẩn theo tab con)
+  function getRightColumn() {
+    const nav = document.querySelector('.hv-nav-menu');
+    const heading = document.querySelector('.section-heading');
+    if (nav && heading) {
+      let el = heading;
+      while (el && el.parentElement) {
+        if (el.parentElement.contains(nav) && !el.contains(nav)) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+    }
+    return heading ? heading.parentElement : document.querySelector('main');
+  }
+
+  function ensureShopSection() {
+    let sec = document.getElementById('hvShopSection');
+    if (sec) return sec;
+    const col = getRightColumn();
+    if (!col) return null;
+
+    sec = document.createElement('div');
+    sec.id = 'hvShopSection';
+    sec.style.display = 'none';
+    sec.innerHTML = `
+      <div class="hv-shop-top">
+        <div>
+          <h2 class="section-heading" style="margin-bottom:4px;">🛍️ GIAN HÀNG DỤNG CỤ BƠI</h2>
+          <div class="hv-shop-sub">Danh mục dụng cụ trưng bày tại CLB Bơi Kình Ngư Huế — liên hệ quầy lễ tân để mua hoặc nhận ưu đãi.</div>
+        </div>
+      </div>
+      <div class="hv-shop-pills" id="hvShopPills">
+        <button type="button" class="hv-shop-pill active" data-f="ALL">Tất cả</button>
+        <button type="button" class="hv-shop-pill" data-f="KinhDoanh">🛒 Kinh doanh</button>
+        <button type="button" class="hv-shop-pill" data-f="HoTroHocBoi">🏊 Hỗ trợ học bơi</button>
+        <button type="button" class="hv-shop-pill" data-f="TangUuDai">🎁 Tặng ưu đãi</button>
+      </div>
+      <div id="hvShopBody"><p style="color:#64748b;">Đang tải danh mục dụng cụ...</p></div>
+    `;
+    col.appendChild(sec);
+
+    sec.querySelectorAll('.hv-shop-pill').forEach((btn) => {
+      btn.onclick = () => {
+        hvShopFilter = btn.dataset.f;
+        sec.querySelectorAll('.hv-shop-pill').forEach((b) => b.classList.toggle('active', b === btn));
+        renderHvShop();
+      };
+    });
+    return sec;
+  }
+
+  function renderHvShop() {
+    const body = document.getElementById('hvShopBody');
+    if (!body) return;
+
+    const zones = [
+      { key: 'KinhDoanh', icon: '🛒', title: 'Khu Kinh doanh (Bán lẻ tại quầy)', desc: 'Dụng cụ bơi trưng bày bán trực tiếp tại quầy lễ tân bể bơi.', cls: 'hv-zone-kd', tag: '🛒 Kinh doanh', note: 'Mua trực tiếp tại quầy lễ tân' },
+      { key: 'HoTroHocBoi', icon: '🏊', title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)', desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.', cls: 'hv-zone-ht', tag: '🏊 Hỗ trợ học bơi', note: 'Được trang bị miễn phí khi tham gia lớp' },
+      { key: 'TangUuDai', icon: '🎁', title: 'Khu Tặng ưu đãi (Quà tặng học viên)', desc: 'Quà tặng kèm miễn phí dành cho học viên đăng ký nhóm ưu đãi.', cls: 'hv-zone-qt', tag: '🎁 Tặng ưu đãi', note: 'Quà tặng ưu đãi khi đăng ký khóa học' }
+    ];
+
+    body.innerHTML = '';
+    zones.forEach((z) => {
+      if (hvShopFilter !== 'ALL' && hvShopFilter !== z.key) return;
+      const list = hvShopItems.filter((it) => (it.LoaiDungCu || 'TangUuDai') === z.key);
+      if (!list.length) return;
+
+      const box = document.createElement('div');
+      box.className = `hv-zone ${z.cls}`;
+      box.innerHTML = `
+        <div class="hv-zone-head">
+          <div class="hv-zone-icon">${z.icon}</div>
+          <div>
+            <h3 class="hv-zone-title">${z.title} (${list.length})</h3>
+            <div class="hv-zone-desc">${z.desc}</div>
+          </div>
+        </div>
+        <div class="hv-shop-grid"></div>
+      `;
+
+      const grid = box.querySelector('.hv-shop-grid');
+      list.forEach((it) => {
+        const ton = Number(it.SoLuongTon || 0);
+        const giaText = z.key === 'KinhDoanh'
+          ? `${Number(it.GiaBan || 0).toLocaleString('vi-VN')} đ`
+          : (z.key === 'HoTroHocBoi' ? 'Trang bị miễn phí tại lớp' : 'Miễn phí (Quà tặng)');
+
+        const card = document.createElement('div');
+        card.className = 'hv-prod-card';
+        card.innerHTML = `
+          <div>
+            <div class="hv-prod-top">
+              <span class="hv-prod-tag">${z.tag}</span>
+              <span class="hv-prod-status ${ton <= 0 ? 'out' : ''}">${ton > 0 ? 'Còn hàng' : 'Tạm hết'}</span>
+            </div>
+            <div class="hv-prod-img">
+              <img src="images/${it.MaDungCu}.jpg" alt="${it.TenDungCu}"
+                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.MaDungCu}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
+              <span style="display:none; font-size:40px;">🏊</span>
+            </div>
+            <div class="hv-prod-name">${it.TenDungCu}</div>
+            <div class="hv-prod-price">${giaText}</div>
+          </div>
+          <div class="hv-prod-note">${z.note}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      body.appendChild(box);
+    });
+  }
+
+  window.openHvGianHang = async function () {
+    const col = getRightColumn();
+    const sec = ensureShopSection();
+    if (!col || !sec) return;
+
+    Array.from(col.children).forEach((el) => {
+      if (el.id !== 'hvShopSection') el.classList.add('hv-shop-hidden');
+    });
+    sec.classList.remove('hv-shop-hidden');
+    sec.style.display = 'block';
+
+    document.querySelectorAll('.hv-nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.view === 'shop');
+    });
+
+    try {
+      const res = await fetch('/api/kho/tonghop');
+      const data = await res.json();
+      hvShopItems = Array.isArray(data.dungCu) ? data.dungCu : [];
+      renderHvShop();
+    } catch (err) {
+      document.getElementById('hvShopBody').innerHTML =
+        '<p style="color:#dc2626;">Không tải được danh mục dụng cụ. Vui lòng thử lại.</p>';
+    }
+  };
+
+  // Tự động ẩn Gian hàng khi bấm sang bất kỳ nút menu nào khác
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hv-nav-btn');
+    if (!btn) return;
+    if (btn.dataset.view === 'shop') {
+      window.openHvGianHang();
+      return;
+    }
+    const col = getRightColumn();
+    const sec = document.getElementById('hvShopSection');
+    if (sec) sec.style.display = 'none';
+    if (col) {
+      Array.from(col.children).forEach((el) => el.classList.remove('hv-shop-hidden'));
+    }
+  });
+})();
+</script>
+>>>>>>> Stashed changes
 </body>
 </html>
