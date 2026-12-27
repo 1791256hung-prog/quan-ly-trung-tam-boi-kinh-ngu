@@ -9488,5 +9488,376 @@ async function luuDangKyTrucTiep() {
     }
   }
 </script>
+<!-- ===== BỘ LỌC SẮP XẾP ĐỒNG BỘ CHO 5 DANH SÁCH QUẢN LÝ ===== -->
+<style>
+  @keyframes knRowSortIn {
+    from { opacity: 0.45; transform: translateY(3px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kn-sort-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px 0 11px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .kn-sort-pill:hover {
+    background: #ffffff;
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .kn-sort-pill:focus-within,
+  .kn-sort-pill.is-custom {
+    background: #f0f9ff;
+    border-color: #0284c7;
+    color: #0369a1;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+  }
+  .kn-sort-pill .kn-sort-ic {
+    display: inline-flex;
+    align-items: center;
+    color: #0284c7;
+    flex-shrink: 0;
+  }
+  .kn-sort-pill select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none !important;
+    background-color: transparent !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0 center !important;
+    padding: 0 18px 0 0 !important;
+    margin: 0 !important;
+    height: 100%;
+    min-width: 118px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .kn-sort-pill.is-custom select {
+    color: #0369a1;
+  }
+  .kn-sort-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kn-sort-header > h3 {
+    margin: 0 !important;
+  }
+  .kn-sort-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  tbody.kn-just-sorted > tr {
+    animation: knRowSortIn 0.22s ease both;
+  }
+</style>
+
+<script>
+(function initKnTableSorters() {
+  if (window.__knTableSortersInit) return;
+  window.__knTableSortersInit = true;
+
+  const ICON_SORT =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 8l4-4 4 4"/><path d="M7 4v16"/>' +
+    '<path d="M21 16l-4 4-4-4"/><path d="M17 20V4"/></svg>';
+
+  function parseDateVN(text) {
+    const s = String(text || '');
+    // Dạng "hh:mm dd/mm/yyyy"
+    let m = s.match(/(\d{1,2}):(\d{2})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return new Date(+m[5], +m[4] - 1, +m[3], +m[1], +m[2]).getTime();
+    // Dạng "dd/mm/yyyy" (kèm tùy chọn "hh:mm")
+    m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+    // Dạng ISO "yyyy-mm-dd"
+    m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    return 0;
+  }
+
+  function parseCodeNum(text, regex) {
+    const m = String(text || '').match(regex);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function parseProgress(text) {
+    // Bỏ chuỗi ngày dd/mm/yyyy trước khi đọc tiến độ "x/y"
+    const clean = String(text || '').replace(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, ' ');
+    const m = clean.match(/(\d+)\s*\/\s*(\d+)/);
+    if (!m) return { ratio: -1, done: -1 };
+    const done = parseInt(m[1], 10);
+    const total = parseInt(m[2], 10);
+    if (!total || total > 60) return { ratio: -1, done: -1 };
+    return { ratio: done / total, done };
+  }
+
+  function parseRating(cellText) {
+    const s = String(cellText || '');
+    const m = s.match(/(?:^|[^\d])([1-5](?:[.,]\d+)?)(?!\d)/);
+    if (m) return parseFloat(m[1].replace(',', '.'));
+    const stars = (s.match(/★/g) || []).length;
+    return stars || 0;
+  }
+
+  const CONFIGS = [
+    {
+      id: 'knSortPdk',
+      tbodyId: 'tablePhieuDK',
+      anchorId: 'pdkSearch',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[2]?.textContent) || parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(cells[1]?.textContent || tr.textContent, /PDK\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortHocBu',
+      tbodyId: 'tableHocBu',
+      anchorId: 'hbSearch',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[3]?.textContent) || parseDateVN(cells[2]?.textContent) || parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(cells[0]?.textContent || tr.textContent, /PHB\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortDoanhThu',
+      tbodyId: 'tableRevChiTiet',
+      anchorId: 'titleChiTietThu',
+      place: 'headerRight',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const dateTs = parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(tr.textContent, /PDK\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortHocVien',
+      tbodyId: 'hvTotNghiepTbody',
+      anchorId: 'hvFilterTrangThai',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' },
+        { value: 'progress_desc', label: 'Tiến độ cao → thấp' }
+      ],
+      extract(tr) {
+        const txt = tr.textContent;
+        const dateTs = parseDateVN(txt);
+        const codeNum = parseCodeNum(txt, /PDK\s*0*(\d+)/i) || parseCodeNum(txt, /HV\s*0*(\d+)/i);
+        const prog = parseProgress(txt);
+        return { dateTs, codeNum, ratio: prog.ratio, done: prog.done };
+      }
+    },
+    {
+      id: 'knSortDanhGia',
+      tbodyId: 'qlDanhGiaTableBody',
+      anchorId: 'qlTableFilterTag',
+      place: 'wrapRight',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' },
+        { value: 'rating_asc', label: 'Điểm thấp trước' },
+        { value: 'rating_desc', label: 'Điểm cao trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[5]?.textContent) || parseDateVN(tr.textContent);
+        const rating = parseRating(cells[2]?.textContent);
+        return { dateTs, codeNum: 0, rating };
+      }
+    }
+  ];
+
+  function createPill(cfg) {
+    const wrap = document.createElement('label');
+    wrap.className = 'kn-sort-pill';
+    wrap.title = 'Sắp xếp thứ tự hiển thị danh sách';
+
+    const ic = document.createElement('span');
+    ic.className = 'kn-sort-ic';
+    ic.innerHTML = ICON_SORT;
+
+    const sel = document.createElement('select');
+    sel.id = cfg.id;
+    sel.setAttribute('aria-label', 'Sắp xếp danh sách');
+    cfg.options.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      sel.appendChild(o);
+    });
+
+    wrap.appendChild(ic);
+    wrap.appendChild(sel);
+    return { wrap, sel };
+  }
+
+  function mountPill(cfg, wrap) {
+    const anchor = document.getElementById(cfg.anchorId);
+    if (!anchor) return false;
+
+    if (cfg.place === 'after') {
+      anchor.insertAdjacentElement('afterend', wrap);
+      const p = anchor.parentElement;
+      if (p) {
+        const cs = getComputedStyle(p);
+        if (cs.display.includes('flex')) {
+          p.style.alignItems = 'center';
+        }
+      }
+    } else if (cfg.place === 'headerRight') {
+      const parent = anchor.parentElement;
+      const cs = parent ? getComputedStyle(parent) : null;
+      if (cs && cs.display.includes('flex') && cs.flexDirection !== 'column') {
+        parent.style.justifyContent = 'space-between';
+        parent.style.alignItems = 'center';
+        parent.appendChild(wrap);
+      } else {
+        const bar = document.createElement('div');
+        bar.className = 'kn-sort-header';
+        anchor.parentNode.insertBefore(bar, anchor);
+        bar.appendChild(anchor);
+        bar.appendChild(wrap);
+      }
+    } else if (cfg.place === 'wrapRight') {
+      const box = document.createElement('div');
+      box.className = 'kn-sort-right';
+      anchor.parentNode.insertBefore(box, anchor);
+      box.appendChild(anchor);
+      box.appendChild(wrap);
+    }
+    return true;
+  }
+
+  function compareMeta(a, b, mode) {
+    if (mode === 'progress_desc') {
+      if (a.ratio !== b.ratio) return b.ratio - a.ratio;
+      if (a.done !== b.done) return b.done - a.done;
+      return a.origIdx - b.origIdx;
+    }
+    if (mode === 'rating_asc') {
+      if (a.rating !== b.rating) return a.rating - b.rating;
+      return b.dateTs - a.dateTs || a.origIdx - b.origIdx;
+    }
+    if (mode === 'rating_desc') {
+      if (a.rating !== b.rating) return b.rating - a.rating;
+      return b.dateTs - a.dateTs || a.origIdx - b.origIdx;
+    }
+
+    // newest / oldest: ưu tiên ngày, bằng ngày thì so mã số phiếu, cuối cùng dùng thứ tự gốc
+    const dir = mode === 'oldest' ? 1 : -1;
+    if (a.dateTs && b.dateTs && a.dateTs !== b.dateTs) {
+      return (a.dateTs - b.dateTs) * dir;
+    }
+    if (a.codeNum && b.codeNum && a.codeNum !== b.codeNum) {
+      return (a.codeNum - b.codeNum) * dir;
+    }
+    return mode === 'oldest' ? (b.origIdx - a.origIdx) : (a.origIdx - b.origIdx);
+  }
+
+  function setupConfig(cfg) {
+    const tbody = document.getElementById(cfg.tbodyId);
+    if (!tbody || document.getElementById(cfg.id)) return;
+
+    const { wrap, sel } = createPill(cfg);
+    if (!mountPill(cfg, wrap)) return;
+
+    let observer = null;
+
+    function applySort(animate) {
+      const rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+      if (rows.length <= 1 || rows.some(r => r.querySelector('td[colspan]'))) return;
+
+      rows.forEach((tr, idx) => {
+        if (tr.dataset.knOrigIdx === undefined) {
+          tr.dataset.knOrigIdx = String(idx);
+        }
+      });
+
+      const mode = sel.value || 'newest';
+      wrap.classList.toggle('is-custom', mode !== 'newest');
+
+      const items = rows.map(tr => ({
+        tr,
+        origIdx: parseInt(tr.dataset.knOrigIdx, 10) || 0,
+        ...cfg.extract(tr)
+      }));
+
+      items.sort((a, b) => compareMeta(a, b, mode));
+
+      if (observer) observer.disconnect();
+      const frag = document.createDocumentFragment();
+      items.forEach(item => frag.appendChild(item.tr));
+      tbody.appendChild(frag);
+      if (observer) observer.observe(tbody, { childList: true });
+
+      if (animate) {
+        tbody.classList.remove('kn-just-sorted');
+        void tbody.offsetWidth;
+        tbody.classList.add('kn-just-sorted');
+      }
+    }
+
+    sel.addEventListener('change', () => applySort(true));
+
+    observer = new MutationObserver(() => {
+      applySort(false);
+    });
+    observer.observe(tbody, { childList: true });
+
+    // Sắp xếp ngay nếu bảng đã có dữ liệu sẵn
+    applySort(false);
+  }
+
+  function boot() {
+    CONFIGS.forEach(setupConfig);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
 </body>
 </html>

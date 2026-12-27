@@ -1054,6 +1054,94 @@ body { background: #f8fafc; }
   padding-top: 8px;
   border-top: 1px solid #f1f5f9;
 }
+  /* ===== THẺ LIÊN HỆ CLB SIDEBAR HỌC VIÊN ===== */
+.hv-club-body {
+  padding: 14px 15px 16px;
+}
+.hv-club-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: -0.01em;
+}
+.hv-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.hv-contact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #475569;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+.hv-contact-row:hover {
+  color: #0284c7;
+}
+.hv-contact-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #f0f9ff;
+  color: #0284c7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.hv-contact-row strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+.hv-social-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hv-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.hv-social-btn:hover {
+  transform: translateY(-1px);
+}
+.hv-social-fb {
+  background: #eff6ff;
+  color: #1877f2;
+  border: 1px solid #bfdbfe;
+}
+.hv-social-fb:hover {
+  background: #1877f2;
+  color: #ffffff;
+  border-color: #1877f2;
+  box-shadow: 0 6px 14px rgba(24, 119, 242, 0.25);
+}
+.hv-social-zalo {
+  background: #f0f9ff;
+  color: #0068ff;
+  border: 1px solid #bae6fd;
+}
+.hv-social-zalo:hover {
+  background: #0068ff;
+  color: #ffffff;
+  border-color: #0068ff;
+  box-shadow: 0 6px 14px rgba(0, 104, 255, 0.25);
+}
   </style>
 </head>
 <body>
@@ -1117,12 +1205,43 @@ body { background: #f8fafc; }
 </div>
 <div class="hv-promo-card">
   <img src="images/checkin-2be.jpg" alt="Trung tâm dạy bơi Kình Ngư Huế" />
-  <div class="hv-promo-body">
-    <strong>CLB Bơi Kình Ngư Huế</strong>
-    📍 Bể bơi KS Park View — 02 Trần Cao Vân, TP. Huế<br />
-    🎁 Nhóm 2 bé tặng kính/mũ • Nhóm 3 bé giảm 100K/bé
-    <a class="hv-promo-call" href="tel:0911345369">📞 Hotline/Zalo: 0911 345 369</a>
+  <div class="hv-club-body">
+  <h4 class="hv-club-title">CLB Bơi Kình Ngư Huế</h4>
+
+  <div class="hv-contact-list">
+    <a class="hv-contact-row"
+       href="https://www.google.com/maps/search/?api=1&query=Bể+bơi+Khách+sạn+Park+View+02+Trần+Cao+Vân+Huế"
+       target="_blank" rel="noopener noreferrer" title="Mở chỉ đường trên Google Maps">
+      <span class="hv-contact-ic">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </span>
+      <span>Bể bơi KS Park View — 02 Trần Cao Vân, TP. Huế</span>
+    </a>
+
+    <a class="hv-contact-row" href="tel:0911345369" title="Gọi nhanh hotline CLB">
+      <span class="hv-contact-ic">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </span>
+      <span>Hotline: <strong>0911 345 369</strong></span>
+    </a>
   </div>
+
+  <div class="hv-social-grid">
+    <a class="hv-social-btn hv-social-fb"
+       href="https://www.facebook.com/CLBBoiKinhNguHue"
+       target="_blank" rel="noopener noreferrer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+      <span>Facebook</span>
+    </a>
+
+    <a class="hv-social-btn hv-social-zalo"
+       href="https://zalo.me/0911345369"
+       target="_blank" rel="noopener noreferrer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Zalo</span>
+    </a>
+  </div>
+</div>
 </div>
 
 
