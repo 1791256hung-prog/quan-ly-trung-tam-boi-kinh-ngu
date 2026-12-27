@@ -1181,6 +1181,48 @@ body { background: #f8fafc; }
         <section id="secProfile" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:24px;">
           <h3 style="margin:0 0 12px;color:#0f172a;">👤 Thông tin học viên</h3>
           <div id="hvProfileDetail" style="line-height:1.9;color:#334155;font-size:14.5px;"></div>
+          <!-- KHUNG GẬP ĐỔI MẬT KHẨU -->
+          <div style="margin-top:20px;border-top:1px solid #e2e8f0;padding-top:16px;">
+            <button type="button" id="btnTogglePwd" onclick="toggleChangePwdBox()"
+              style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;color:#0f172a;transition:0.18s;">
+              <span style="display:flex;align-items:center;gap:9px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Đổi mật khẩu tài khoản
+              </span>
+              <svg id="pwdArrowIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div id="changePwdBox" style="display:none;margin-top:12px;padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+              <form id="formChangePwd" onsubmit="submitChangePwd(event)" style="display:grid;gap:12px;max-width:440px;">
+                <div>
+                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Mật khẩu hiện tại *</label>
+                  <input type="password" id="pwdOld" required placeholder="Nhập mật khẩu đang dùng"
+                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Mật khẩu mới *</label>
+                  <input type="password" id="pwdNew" required minlength="6" placeholder="Ít nhất 6 ký tự"
+                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Nhập lại mật khẩu mới *</label>
+                  <input type="password" id="pwdConfirm" required minlength="6" placeholder="Xác nhận lại mật khẩu mới"
+                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
+                </div>
+                <div id="pwdMsg" style="font-size:13px;font-weight:600;display:none;"></div>
+                <div style="display:flex;gap:10px;margin-top:4px;">
+                  <button type="submit" id="btnSavePwd"
+                    style="padding:9px 18px;border:none;border-radius:10px;background:#0284c7;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
+                    Lưu mật khẩu mới
+                  </button>
+                  <button type="button" onclick="toggleChangePwdBox(false)"
+                    style="padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font-size:13.5px;font-weight:600;cursor:pointer;">
+                    Hủy
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         </section>
                 <!-- THỜI KHÓA BIỂU CÁ NHÂN CỦA HỌC VIÊN -->
         <section id="secSchedule" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
@@ -2109,6 +2151,8 @@ body { background: #f8fafc; }
       if (secOther) secOther.style.display = (view === 'all' || view === 'other') ? 'block' : 'none';
       if (secProfile) secProfile.style.display = (view === 'profile') ? 'block' : 'none';
       if (secSchedule) secSchedule.style.display = isSchedule ? 'block' : 'none';
+      const welcomeBox = document.querySelector('.hv-welcome-box');
+      if (welcomeBox) welcomeBox.style.display = (view === 'all') ? 'block' : 'none';
 
       const labels = {
         all: 'Tổng quan',
@@ -3108,5 +3152,1072 @@ body { background: #f8fafc; }
     }
   </script>
 
+<script>
+(function initHvGianHang() {
+  let hvShopItems = [];
+  let hvShopFilter = 'ALL';
+
+  // Tìm đúng cột nội dung bên phải (cùng cấp với thanh sidebar bên trái, không bị ẩn theo tab con)
+  function getRightColumn() {
+    const nav = document.querySelector('.hv-nav-menu');
+    const heading = document.querySelector('.section-heading');
+    if (nav && heading) {
+      let el = heading;
+      while (el && el.parentElement) {
+        if (el.parentElement.contains(nav) && !el.contains(nav)) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+    }
+    return heading ? heading.parentElement : document.querySelector('main');
+  }
+
+  function ensureShopSection() {
+    let sec = document.getElementById('hvShopSection');
+    if (sec) return sec;
+    const col = getRightColumn();
+    if (!col) return null;
+
+    sec = document.createElement('div');
+    sec.id = 'hvShopSection';
+    sec.style.display = 'none';
+    sec.innerHTML = `
+      <div class="hv-shop-top">
+        <div>
+          <h2 class="section-heading" style="margin-bottom:4px;">🛍️ GIAN HÀNG DỤNG CỤ BƠI</h2>
+          <div class="hv-shop-sub">Danh mục dụng cụ trưng bày tại CLB Bơi Kình Ngư Huế — liên hệ quầy lễ tân để mua hoặc nhận ưu đãi.</div>
+        </div>
+      </div>
+      <div class="hv-shop-pills" id="hvShopPills">
+        <button type="button" class="hv-shop-pill active" data-f="ALL">Tất cả</button>
+        <button type="button" class="hv-shop-pill" data-f="KinhDoanh">🛒 Kinh doanh</button>
+        <button type="button" class="hv-shop-pill" data-f="HoTroHocBoi">🏊 Hỗ trợ học bơi</button>
+        <button type="button" class="hv-shop-pill" data-f="TangUuDai">🎁 Tặng ưu đãi</button>
+      </div>
+      <div id="hvShopBody"><p style="color:#64748b;">Đang tải danh mục dụng cụ...</p></div>
+    `;
+    col.appendChild(sec);
+
+    sec.querySelectorAll('.hv-shop-pill').forEach((btn) => {
+      btn.onclick = () => {
+        hvShopFilter = btn.dataset.f;
+        sec.querySelectorAll('.hv-shop-pill').forEach((b) => b.classList.toggle('active', b === btn));
+        renderHvShop();
+      };
+    });
+    return sec;
+  }
+
+  function renderHvShop() {
+    const body = document.getElementById('hvShopBody');
+    if (!body) return;
+
+    const zones = [
+      { key: 'KinhDoanh', icon: '🛒', title: 'Khu Kinh doanh (Bán lẻ tại quầy)', desc: 'Dụng cụ bơi trưng bày bán trực tiếp tại quầy lễ tân bể bơi.', cls: 'hv-zone-kd', tag: '🛒 Kinh doanh', note: 'Mua trực tiếp tại quầy lễ tân' },
+      { key: 'HoTroHocBoi', icon: '🏊', title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)', desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.', cls: 'hv-zone-ht', tag: '🏊 Hỗ trợ học bơi', note: 'Được trang bị miễn phí khi tham gia lớp' },
+      { key: 'TangUuDai', icon: '🎁', title: 'Khu Tặng ưu đãi (Quà tặng học viên)', desc: 'Quà tặng kèm miễn phí dành cho học viên đăng ký nhóm ưu đãi.', cls: 'hv-zone-qt', tag: '🎁 Tặng ưu đãi', note: 'Quà tặng ưu đãi khi đăng ký khóa học' }
+    ];
+
+    body.innerHTML = '';
+    zones.forEach((z) => {
+      if (hvShopFilter !== 'ALL' && hvShopFilter !== z.key) return;
+      const list = hvShopItems.filter((it) => (it.LoaiDungCu || 'TangUuDai') === z.key);
+      if (!list.length) return;
+
+      const box = document.createElement('div');
+      box.className = `hv-zone ${z.cls}`;
+      box.innerHTML = `
+        <div class="hv-zone-head">
+          <div class="hv-zone-icon">${z.icon}</div>
+          <div>
+            <h3 class="hv-zone-title">${z.title} (${list.length})</h3>
+            <div class="hv-zone-desc">${z.desc}</div>
+          </div>
+        </div>
+        <div class="hv-shop-grid"></div>
+      `;
+
+      const grid = box.querySelector('.hv-shop-grid');
+      list.forEach((it) => {
+        const ton = Number(it.SoLuongTon || 0);
+        const giaText = z.key === 'KinhDoanh'
+          ? `${Number(it.GiaBan || 0).toLocaleString('vi-VN')} đ`
+          : (z.key === 'HoTroHocBoi' ? 'Trang bị miễn phí tại lớp' : 'Miễn phí (Quà tặng)');
+
+        const card = document.createElement('div');
+        card.className = 'hv-prod-card';
+        card.innerHTML = `
+          <div>
+            <div class="hv-prod-top">
+              <span class="hv-prod-tag">${z.tag}</span>
+              <span class="hv-prod-status ${ton <= 0 ? 'out' : ''}">${ton > 0 ? 'Còn hàng' : 'Tạm hết'}</span>
+            </div>
+            <div class="hv-prod-img">
+              <img src="images/${it.MaDungCu}.jpg" alt="${it.TenDungCu}"
+                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.MaDungCu}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
+              <span style="display:none; font-size:40px;">🏊</span>
+            </div>
+            <div class="hv-prod-name">${it.TenDungCu}</div>
+            <div class="hv-prod-price">${giaText}</div>
+          </div>
+          <div class="hv-prod-note">${z.note}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      body.appendChild(box);
+    });
+  }
+
+  window.openHvGianHang = async function () {
+    const col = getRightColumn();
+    const sec = ensureShopSection();
+    if (!col || !sec) return;
+
+    Array.from(col.children).forEach((el) => {
+      if (el.id !== 'hvShopSection') el.classList.add('hv-shop-hidden');
+    });
+    sec.classList.remove('hv-shop-hidden');
+    sec.style.display = 'block';
+
+    document.querySelectorAll('.hv-nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.view === 'shop');
+    });
+
+    try {
+      const res = await fetch('/api/kho/tonghop');
+      const data = await res.json();
+      hvShopItems = Array.isArray(data.dungCu) ? data.dungCu : [];
+      renderHvShop();
+    } catch (err) {
+      document.getElementById('hvShopBody').innerHTML =
+        '<p style="color:#dc2626;">Không tải được danh mục dụng cụ. Vui lòng thử lại.</p>';
+    }
+  };
+
+  // Tự động ẩn Gian hàng khi bấm sang bất kỳ nút menu nào khác
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hv-nav-btn');
+    if (!btn) return;
+    if (btn.dataset.view === 'shop') {
+      window.openHvGianHang();
+      return;
+    }
+    const col = getRightColumn();
+    const sec = document.getElementById('hvShopSection');
+    if (sec) sec.style.display = 'none';
+    if (col) {
+      Array.from(col.children).forEach((el) => el.classList.remove('hv-shop-hidden'));
+    }
+  });
+})();
+</script>
+<!-- ==================== NÂNG CẤP GIAO DIỆN HỌC VIÊN PRO (GIỮ NGUYÊN 100% DỮ LIỆU) ==================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* KHỐI LỊCH HỌC HÔM NAY (STYLE GLASSMORPHISM XANH ĐẠI DƯƠNG) */
+  .kn-today-card {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #0ea5e9 100%);
+    border-radius: 18px;
+    padding: 18px 20px;
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(2, 132, 199, 0.22);
+  }
+  .kn-today-card::before,
+  .kn-today-card::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    pointer-events: none;
+  }
+  .kn-today-card::before { width: 150px; height: 150px; top: -40px; right: -30px; }
+  .kn-today-card::after  { width: 110px; height: 110px; bottom: -35px; right: 60px; }
+
+  .kn-today-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 14px;
+  }
+  .kn-today-title { font-size: 16px; font-weight: 800; margin: 0; }
+  .kn-today-sub { font-size: 12.5px; color: rgba(255, 255, 255, 0.85); margin-top: 3px; }
+  .kn-today-link {
+    font-size: 12px; font-weight: 700; color: #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 5px 10px; border-radius: 999px;
+    text-decoration: none; white-space: nowrap;
+  }
+  .kn-today-link:hover { background: rgba(255, 255, 255, 0.28); }
+
+  .kn-today-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    position: relative;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.4) transparent;
+  }
+  .kn-today-item {
+    min-width: 285px;
+    flex: 1;
+    display: flex;
+    background: rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .kn-today-left {
+    width: 88px;
+    background: rgba(15, 23, 42, 0.26);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .kn-today-ico-circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #ffffff; color: #0284c7;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+  }
+  .kn-today-session { font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+  .kn-today-right {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+  }
+  .kn-today-course { font-size: 13.5px; font-weight: 800; line-height: 1.35; color: #ffffff; }
+  .kn-today-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kn-today-pill {
+    font-size: 11px; font-weight: 700;
+    background: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .kn-today-empty {
+    background: rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(8px);
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.92);
+    position: relative;
+    z-index: 1;
+    line-height: 1.5;
+  }
+
+/* 1. ĐỒNG BỘ FONT CHỮ HIỆN ĐẠI, DỄ NHÌN CHO TOÀN TRANG */
+  *:not(code):not(pre) {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  }
+  body {
+    font-size: 14px;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+  }
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    font-weight: 800 !important;
+  }
+
+  /* 2. SỬA LỖI MENU GIỮA BỊ BÓP DỌC & CHỒNG CHỮ */
+  .nav-center {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  .nav-center .nav-icon-btn,
+  .nav-center a,
+  .nav-center button {
+    width: auto !important;
+    min-width: max-content !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+  }
+
+<style id="kn-hv-pro-theme">
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --kn-bg: #f4f7fb;
+    --kn-surface: #ffffff;
+    --kn-primary: #0284c7;
+    --kn-primary-dark: #0369a1;
+    --kn-primary-soft: #e0f2fe;
+    --kn-text: #0f172a;
+    --kn-muted: #64748b;
+    --kn-border: #e2e8f0;
+    --kn-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+    --kn-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+    --kn-radius: 16px;
+  }
+
+  body {
+    background: var(--kn-bg) !important;
+    color: var(--kn-text) !important;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 1. HEADER GỌN GÀNG, SANG TRỌNG */
+  .navbar {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+    height: 68px !important;
+    padding: 0 32px !important;
+    box-shadow: 0 1px 8px rgba(15, 23, 42, 0.03);
+  }
+
+  .search-box {
+    background: #f1f5f9 !important;
+    border: 1px solid transparent;
+    padding: 8px 14px !important;
+    width: 240px !important;
+  }
+  .search-box:focus-within {
+    background: #ffffff !important;
+    border-color: #7dd3fc;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    width: 280px !important;
+  }
+
+  .nav-center {
+    gap: 6px !important;
+    background: #f8fafc;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+  }
+  .nav-icon-btn {
+    padding: 7px 14px !important;
+    border-radius: 9px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+  }
+  .nav-icon-btn.active {
+    background: #ffffff !important;
+    color: var(--kn-primary-dark) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+  }
+
+  .user-chip {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    padding: 6px 14px !important;
+    font-weight: 700 !important;
+  }
+  .btn-logout-sm {
+    background: #fff1f2 !important;
+    color: #be123c !important;
+    border: 1px solid #fecdd3 !important;
+    padding: 6px 12px !important;
+    border-radius: 9px !important;
+    transition: 0.15s;
+  }
+  .btn-logout-sm:hover {
+    background: #ffe4e6 !important;
+  }
+
+  /* 2. LAYOUT & BREADCRUMB */
+  .page-wrap {
+    max-width: 1320px !important;
+    padding: 20px 28px 56px !important;
+  }
+  .breadcrumb {
+    font-size: 13px !important;
+    color: var(--kn-muted) !important;
+    margin-bottom: 20px !important;
+  }
+  .breadcrumb a {
+    color: var(--kn-primary-dark) !important;
+  }
+
+  .catalog-layout {
+    grid-template-columns: 276px 1fr !important;
+    gap: 28px !important;
+  }
+
+  /* 3. SIDEBAR TRÁI HIỆN ĐẠI */
+  .hv-profile-card {
+    background: var(--kn-surface) !important;
+    border: 1px solid var(--kn-border) !important;
+    border-radius: var(--kn-radius) !important;
+    padding: 16px !important;
+    box-shadow: var(--kn-shadow-sm);
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .kn-profile-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hv-avatar {
+    width: 46px !important;
+    height: 46px !important;
+    background: linear-gradient(135deg, #0284c7, #0369a1) !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+  }
+  .kn-qr-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    color: #0369a1;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .kn-qr-trigger:hover {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+  }
+
+  .hv-nav-menu {
+    background: var(--kn-surface);
+    border: 1px solid var(--kn-border);
+    border-radius: var(--kn-radius);
+    padding: 8px;
+    box-shadow: var(--kn-shadow-sm);
+    gap: 4px !important;
+  }
+  .hv-nav-btn {
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+  }
+  .hv-nav-btn:hover {
+    background: #f8fafc !important;
+    color: var(--kn-primary-dark) !important;
+  }
+  .hv-nav-btn.active {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+    font-weight: 700 !important;
+  }
+  .kn-svg-ico {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hv-promo-card {
+    border: 1px solid var(--kn-border) !important;
+    border-radius: var(--kn-radius) !important;
+    box-shadow: var(--kn-shadow-sm) !important;
+  }
+  .hv-promo-card img {
+    height: 155px !important;
+  }
+
+  /* 4. KHUNG CHÀO MỪNG & 3 THẺ KPI TINH TẾ */
+  .hv-welcome-box {
+    background: var(--kn-surface) !important;
+    border: 1px solid var(--kn-border) !important;
+    border-radius: 18px !important;
+    padding: 22px 24px !important;
+    box-shadow: var(--kn-shadow-sm) !important;
+    margin-bottom: 24px !important;
+  }
+  .hv-kpi-grid {
+    gap: 16px !important;
+  }
+  .hv-kpi-card {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    padding: 16px 18px !important;
+    gap: 14px !important;
+  }
+  .hv-kpi-card:hover {
+    background: #ffffff !important;
+    border-color: #bae6fd !important;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.08) !important;
+  }
+  .kn-kpi-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hv-kpi-blue .kn-kpi-icon-box   { background: #e0f2fe; color: #0284c7; }
+  .hv-kpi-orange .kn-kpi-icon-box { background: #ffedd5; color: #ea580c; }
+  .hv-kpi-purple .kn-kpi-icon-box { background: #ede9fe; color: #7c3aed; }
+  .hv-kpi-blue .hv-kpi-num   { color: #0369a1; }
+  .hv-kpi-orange .hv-kpi-num { color: #c2410c; }
+  .hv-kpi-purple .hv-kpi-num { color: #6d28d9; }
+
+  /* 5. BỐ CỤC 2 CỘT TRANG TỔNG QUAN (LẤP KHOẢNG TRỐNG CHẾT) */
+  .kn-overview-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 28px;
+  }
+  .kn-overview-grid .my-course-grid {
+    margin-bottom: 0 !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .my-course-card {
+    border: 1px solid var(--kn-border) !important;
+    border-top: 3.5px solid var(--kn-primary) !important;
+    border-radius: var(--kn-radius) !important;
+    padding: 18px 20px !important;
+    box-shadow: var(--kn-shadow-sm) !important;
+    transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .my-course-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--kn-shadow-md) !important;
+  }
+
+  /* Nút Đánh giá HLV & Phản hồi đồng bộ màu, bỏ chói */
+  .kn-card-btn-rate {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
+  .kn-card-btn-rate:hover {
+    background: #fefce8 !important;
+    color: #a16207 !important;
+    border-color: #fde047 !important;
+  }
+  .kn-card-btn-fb {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
+  .kn-card-btn-fb:hover {
+    background: #fff1f2 !important;
+    color: #be123c !important;
+    border-color: #fecdd3 !important;
+  }
+
+  /* Cột phải: Buổi học sắp tới & Gợi ý CLB */
+  .kn-side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .kn-widget-card {
+    background: var(--kn-surface);
+    border: 1px solid var(--kn-border);
+    border-radius: var(--kn-radius);
+    padding: 18px 20px;
+    box-shadow: var(--kn-shadow-sm);
+  }
+  .kn-widget-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .kn-widget-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--kn-text);
+  }
+  .kn-next-box {
+    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+    border: 1px solid #bae6fd;
+    border-radius: 12px;
+    padding: 14px;
+    color: #0c4a6e;
+  }
+  .kn-next-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 6px;
+    color: #334155;
+  }
+  .kn-tip-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    color: #475569;
+  }
+  .kn-tip-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.45;
+  }
+  .kn-tip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--kn-primary);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .kn-shop-shortcut {
+    margin-top: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    color: #0369a1;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .kn-shop-shortcut:hover {
+    background: #0284c7;
+    color: #ffffff;
+  }
+
+  /* 6. PHẦN KHÓA HỌC KHÁC */
+  .section-heading {
+    font-size: 19px !important;
+    color: var(--kn-text) !important;
+    margin-bottom: 14px !important;
+  }
+  .pill-btn {
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    background: #ffffff !important;
+  }
+  .pill-btn.active {
+    background: var(--kn-primary) !important;
+    border-color: var(--kn-primary) !important;
+  }
+  .course-card {
+    border-radius: var(--kn-radius) !important;
+    box-shadow: var(--kn-shadow-sm);
+  }
+
+  @media (max-width: 1024px) {
+    .kn-overview-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+.nav-center,
+  header .nav-center {
+    display: none !important;
+  }
+</style>
+
+<!-- MODAL THẺ HỌC VIÊN ĐIỆN TỬ (QR ĐIỂM DANH) -->
+<div id="knStudentQrModal" onclick="if(event.target===this) this.style.display='none'"
+     style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(4px);z-index:100001;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:20px;max-width:360px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.28);position:relative;">
+    <div style="background:linear-gradient(135deg,#0284c7,#0f4c81);padding:20px 22px;color:#fff;text-align:center;position:relative;">
+      <button type="button" onclick="document.getElementById('knStudentQrModal').style.display='none'"
+              style="position:absolute;top:12px;right:12px;border:none;background:rgba(255,255,255,0.2);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;">✕</button>
+      <div style="font-size:11.5px;font-weight:700;letter-spacing:1px;opacity:0.85;text-transform:uppercase;">CLB Bơi Kình Ngư Huế</div>
+      <div style="font-size:18px;font-weight:800;margin-top:4px;">THẺ HỌC VIÊN ĐIỆN TỬ</div>
+    </div>
+    <div style="padding:22px;text-align:center;">
+      <div id="knQrName" style="font-size:17px;font-weight:800;color:#0f172a;">Học viên</div>
+      <div id="knQrCodeText" style="font-size:13px;font-weight:700;color:#0284c7;margin-top:3px;">Mã HV: —</div>
+      <div style="margin:16px auto;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;display:inline-block;">
+        <img id="knQrImg" src="" alt="QR Điểm danh" style="width:190px;height:190px;display:block;border-radius:8px;" />
+      </div>
+      <div style="font-size:12.5px;color:#64748b;line-height:1.5;">
+        Xuất trình mã QR này cho Huấn luyện viên hoặc lễ tân khi vào <b>Bể bơi KS Park View</b> để điểm danh nhanh.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function upgradeHvUI() {
+  const ICONS = {
+    home: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>',
+    book: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    grid: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
+    calendar: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    bag: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    user: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+    search: '<svg class="kn-svg-ico" viewBox="0 0 24 24" style="color:#64748b"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+    clock: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    award: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    qr: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 21h3"/></svg>'
+  };
+
+  function stripEmoji(str) {
+    return String(str || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\s]+/u, '').trim();
+  }
+
+  function applyFixes() {
+    // 1. Tự động sửa lỗi thiếu thẻ đóng </div> của .hv-welcome-box
+    const welcomeBox = document.querySelector('.hv-welcome-box');
+    if (welcomeBox && welcomeBox.parentElement) {
+      ['secMyCourses', 'secProfile', 'secSchedule', 'secOtherCourses'].forEach((id) => {
+        const sec = document.getElementById(id);
+        if (sec && welcomeBox.contains(sec)) {
+          welcomeBox.parentElement.appendChild(sec);
+        }
+      });
+    }
+
+    // 2. Thay emoji trong Search & Header
+    const searchSpan = document.querySelector('.search-box span');
+    if (searchSpan) searchSpan.innerHTML = ICONS.search;
+
+    const topLinks = document.querySelectorAll('.nav-center .nav-icon-btn');
+    const topIcons = [ICONS.home, ICONS.book, ICONS.calendar];
+    topLinks.forEach((el, idx) => {
+      const text = stripEmoji(el.textContent);
+      el.innerHTML = `${topIcons[idx] || ''}<span>${text}</span>`;
+    });
+
+    // 3. Thay emoji trong Sidebar Menu (giữ nguyên badge số đếm)
+    const navMap = {
+      all: ICONS.home,
+      mine: ICONS.book,
+      other: ICONS.grid,
+      schedule: ICONS.calendar,
+      shop: ICONS.bag,
+      profile: ICONS.user
+    };
+    document.querySelectorAll('.hv-nav-btn[data-view]').forEach((btn) => {
+      const view = btn.dataset.view;
+      const badge = btn.querySelector('.hv-nav-badge');
+      const badgeHtml = badge ? badge.outerHTML : '';
+      const rawText = Array.from(btn.childNodes)
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent)
+        .join(' ');
+      const cleanText = stripEmoji(rawText);
+      btn.innerHTML = `${navMap[view] || ''}<span>${cleanText}</span>${badgeHtml}`;
+    });
+
+    // 4. Nâng cấp thẻ Profile Sidebar + nút Mã QR điểm danh
+    const profileCard = document.querySelector('.hv-profile-card');
+    if (profileCard && !profileCard.querySelector('.kn-qr-trigger')) {
+      const topWrap = document.createElement('div');
+      topWrap.className = 'kn-profile-top';
+      while (profileCard.firstChild) topWrap.appendChild(profileCard.firstChild);
+      profileCard.appendChild(topWrap);
+
+      const qrBtn = document.createElement('button');
+      qrBtn.type = 'button';
+      qrBtn.className = 'kn-qr-trigger';
+      qrBtn.innerHTML = `${ICONS.qr}<span>Mã QR điểm danh</span>`;
+      qrBtn.onclick = openStudentQrModal;
+      profileCard.appendChild(qrBtn);
+    }
+
+    // 5. Thay emoji trong 3 thẻ KPI bằng icon box nét mảnh
+    const kpiIcons = [ICONS.book, ICONS.clock, ICONS.award];
+    document.querySelectorAll('.hv-kpi-card').forEach((card, idx) => {
+      const icoDiv = card.firstElementChild;
+      if (icoDiv && !icoDiv.classList.contains('kn-kpi-icon-box')) {
+        icoDiv.className = 'kn-kpi-icon-box';
+        icoDiv.removeAttribute('style');
+        icoDiv.innerHTML = kpiIcons[idx] || ICONS.book;
+      }
+    });
+
+    // 6. Bọc #myCoursesContainer vào bố cục 2 cột (thêm cột Buổi học sắp tới bên phải)
+    const secMy = document.getElementById('secMyCourses');
+    const myGrid = document.getElementById('myCoursesContainer');
+    if (secMy && myGrid && !document.getElementById('knOverviewGrid')) {
+      const h3 = secMy.querySelector('h3');
+      if (h3) h3.textContent = 'KHÓA HỌC CỦA TÔI';
+
+      const wrap = document.createElement('div');
+      wrap.id = 'knOverviewGrid';
+      wrap.className = 'kn-overview-grid';
+
+      const side = document.createElement('div');
+      side.id = 'knOverviewSide';
+      side.className = 'kn-side-stack';
+      side.innerHTML = `
+        <div class="kn-widget-card">
+          <div class="kn-widget-head">
+            <div class="kn-widget-title">${ICONS.calendar}<span>Buổi học sắp tới</span></div>
+            <a href="javascript:void(0)" onclick="openMySchedule()" style="font-size:12.5px;font-weight:700;color:#0284c7;text-decoration:none;">Chi tiết ›</a>
+          </div>
+          <div id="knNextSessionBody" style="font-size:13px;color:#64748b;">Đang đồng bộ lịch học...</div>
+        </div>
+        <div class="kn-widget-card">
+          <div class="kn-widget-head">
+            <div class="kn-widget-title">${ICONS.bag}<span>Lưu ý & Chuẩn bị đi bơi</span></div>
+          </div>
+          <ul class="kn-tip-list">
+            <li><span class="kn-tip-dot"></span><span>Có mặt trước giờ học <b>10 phút</b> để khởi động và quét mã QR điểm danh.</span></li>
+            <li><span class="kn-tip-dot"></span><span>Mang đầy đủ đồ bơi, kính bơi, mũ bơi và khăn tắm cá nhân.</span></li>
+          </ul>
+          <button type="button" class="kn-shop-shortcut" onclick="openHvGianHang()">Xem gian hàng dụng cụ bơi ›</button>
+        </div>
+      `;
+
+      myGrid.parentNode.insertBefore(wrap, myGrid);
+      wrap.appendChild(myGrid);
+      wrap.appendChild(side);
+    }
+  }
+
+  function renderNextSessionWidget() {
+    const body = document.getElementById('knNextSessionBody');
+    if (!body) return;
+
+    // Biến khung ngoài thành thẻ xanh gradient (chỉ làm 1 lần)
+    const card = body.closest('.kn-widget-card');
+    if (card && !card.classList.contains('kn-today-card')) {
+      card.className = 'kn-today-card';
+      card.innerHTML = `<div id="knNextSessionBody"></div>`;
+    }
+    const target = document.getElementById('knNextSessionBody');
+    if (!target) return;
+
+    const list = (typeof hvDashboardData !== 'undefined' && hvDashboardData?.khoaHocCuaToi) || [];
+    const activeCourses = list.filter(
+      (x) => x.TrangThaiDuyet === 'DaDuyet' && String(x.TrangThaiKhoaHoc || '').trim() !== 'DaTotNghiep'
+    );
+
+    const jsDay = new Date().getDay();
+    const todayCode = jsDay === 0 ? 8 : jsDay + 1;
+    const dayNames = { 2: 'Thứ 2', 3: 'Thứ 3', 4: 'Thứ 4', 5: 'Thứ 5', 6: 'Thứ 6', 7: 'Thứ 7', 8: 'Chủ nhật' };
+
+    const parseDays = (nhomNgay) => {
+      const str = String(nhomNgay || '').toLowerCase();
+      if (str.includes('hàng ngày') || str.includes('hang ngay') || str.includes('cả tuần')) {
+        return [2, 3, 4, 5, 6, 7, 8];
+      }
+      const days = [];
+      [...str.matchAll(/(?:^|[^\d])([2-7])(?!\d)/g)].forEach((m) => {
+        const d = Number(m[1]);
+        if (!days.includes(d)) days.push(d);
+      });
+      if (str.includes('cn') || str.includes('chủ nhật') || str.includes('chu nhat')) days.push(8);
+      return days;
+    };
+
+    const todayClasses = activeCourses
+      .map((item) => {
+        const maLop = item.MaLop || item.MaLopDeXuat || '';
+        const lop = (typeof dsLopHoc !== 'undefined' ? dsLopHoc : []).find((l) => l.MaLop === maLop);
+        const nhomNgay = item.NhomNgayHoc || lop?.NhomNgayHoc || '';
+        const lichCa = item.LichCaHoc || lop?.LichCaHoc || 'Theo lịch lớp';
+        const tenHLV = item.TenHLV || lop?.TenHLV || 'HLV CLB';
+        const timeMatch = String(lichCa).match(/\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/);
+        const gio = timeMatch ? timeMatch[0] : lichCa;
+        const lowerCa = lichCa.toLowerCase();
+        const buoi = lowerCa.includes('sáng') ? 'Buổi Sáng' : (lowerCa.includes('tối') ? 'Buổi Tối' : 'Buổi Chiều');
+        const suatMatch = String(lichCa).match(/Suất\s*\d+/i);
+        const suat = suatMatch ? suatMatch[0] : 'Ca bơi';
+
+        return {
+          tenKhoa: item.TenKhoaHoc || item.MaKhoaHoc,
+          maLop,
+          tenHLV,
+          gio,
+          buoi,
+          suat,
+          days: parseDays(nhomNgay)
+        };
+      })
+      .filter((c) => c.days.includes(todayCode));
+
+    const headerHtml = `
+      <div class="kn-today-head">
+        <div>
+          <h4 class="kn-today-title">Lịch học hôm nay</h4>
+          <div class="kn-today-sub">
+            ${todayClasses.length > 0
+              ? `Hôm nay (${dayNames[todayCode]}) bạn có ${todayClasses.length} buổi học`
+              : `Hôm nay (${dayNames[todayCode]}) bạn không có lịch học nào`}
+          </div>
+        </div>
+        <a href="javascript:void(0)" onclick="openMySchedule()" class="kn-today-link">Xem TKB ›</a>
+      </div>
+    `;
+
+    if (!todayClasses.length) {
+      target.innerHTML = `
+        ${headerHtml}
+        <div class="kn-today-empty">
+          Hôm nay bạn không có buổi học nào.<br/>
+          Nghỉ ngơi thư giãn và nhớ xem thời khóa biểu cho buổi bơi tiếp theo nhé!
+        </div>
+      `;
+      return;
+    }
+
+    target.innerHTML = `
+      ${headerHtml}
+      <div class="kn-today-scroll">
+        ${todayClasses.map((c) => `
+          <div class="kn-today-item">
+            <div class="kn-today-left">
+              <div class="kn-today-ico-circle">${ICONS.calendar}</div>
+              <div class="kn-today-session">${c.buoi}<br/>${c.suat}</div>
+            </div>
+            <div class="kn-today-right">
+              <div class="kn-today-course">${c.tenKhoa} (${c.maLop})</div>
+              <div class="kn-today-pills">
+                <span class="kn-today-pill">${c.gio}</span>
+                <span class="kn-today-pill">Bể KS Park View</span>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+function openStudentQrModal() {
+    const name = document.getElementById('hvProfileName')?.textContent || 'Học viên';
+    const maHV = (typeof hvDashboardData !== 'undefined' && hvDashboardData?.maHV)
+      || (typeof getCurrentMaHV === 'function' ? getCurrentMaHV(window._hvMyCoursesCache) : '')
+      || 'HV_KINHNGU';
+    document.getElementById('knQrName').textContent = name;
+    document.getElementById('knQrCodeText').textContent = `Mã học viên: ${maHV}`;
+    const qrData = encodeURIComponent(`KINHNGU_CHECKIN|${maHV}|${name}`);
+    document.getElementById('knQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${qrData}`;
+    document.getElementById('knStudentQrModal').style.display = 'flex';
+  }
+
+  if (typeof window.renderMyCourses === 'function') {
+    const _origRenderMyCourses = window.renderMyCourses;
+    window.renderMyCourses = function (...args) {
+      const res = _origRenderMyCourses.apply(this, args);
+      renderNextSessionWidget();
+      return res;
+    };
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    applyFixes();
+    const removeNavCenter = () => {
+      const navCenter = document.querySelector('.nav-center');
+      if (navCenter) navCenter.remove();
+    };
+    removeNavCenter();
+    setTimeout(removeNavCenter, 300);
+    setTimeout(renderNextSessionWidget, 600);
+  });
+})();
+</script>
+<script>
+  function toggleChangePwdBox(forceState) {
+    const box = document.getElementById('changePwdBox');
+    const arrow = document.getElementById('pwdArrowIcon');
+    if (!box) return;
+    const isOpen = typeof forceState === 'boolean' ? forceState : (box.style.display === 'none');
+    box.style.display = isOpen ? 'block' : 'none';
+    if (arrow) arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    if (!isOpen) {
+      document.getElementById('formChangePwd')?.reset();
+      const msg = document.getElementById('pwdMsg');
+      if (msg) msg.style.display = 'none';
+    }
+  }
+
+  async function submitChangePwd(e) {
+    e.preventDefault();
+    const oldPassword = document.getElementById('pwdOld').value.trim();
+    const newPassword = document.getElementById('pwdNew').value.trim();
+    const confirmPassword = document.getElementById('pwdConfirm').value.trim();
+    const msgEl = document.getElementById('pwdMsg');
+    const btn = document.getElementById('btnSavePwd');
+
+    const showMsg = (text, ok) => {
+      msgEl.textContent = text;
+      msgEl.style.color = ok ? '#15803d' : '#dc2626';
+      msgEl.style.display = 'block';
+    };
+
+    if (newPassword.length < 6) return showMsg('Mật khẩu mới phải có ít nhất 6 ký tự.', false);
+    if (newPassword !== confirmPassword) return showMsg('Mật khẩu xác nhận không khớp.', false);
+    if (oldPassword === newPassword) return showMsg('Mật khẩu mới phải khác mật khẩu hiện tại.', false);
+
+    const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
+    const user = raw ? JSON.parse(raw) : {};
+    const username = user.username || user.TenDangNhap || '';
+
+    btn.disabled = true;
+    btn.textContent = 'Đang lưu...';
+    try {
+      const res = await fetch(`${API_BASE}/hocvien/doi-mat-khau`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, oldPassword, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Đổi mật khẩu thất bại.');
+
+      showMsg('Đổi mật khẩu thành công!', true);
+      document.getElementById('formChangePwd').reset();
+      setTimeout(() => toggleChangePwdBox(false), 1500);
+    } catch (err) {
+      showMsg(err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Lưu mật khẩu mới';
+    }
+  }
+</script>
 </body>
 </html>

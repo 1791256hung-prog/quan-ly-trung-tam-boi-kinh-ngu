@@ -885,10 +885,12 @@
         <li data-tab="khoahoc" onclick="switchTab('khoahoc', this)">🏊 Quản lý Khóa học</li>
         <li data-tab="thoikhoabieu" onclick="switchTab('thoikhoabieu', this)">📅 Thời khóa biểu lớp</li>
         <li data-tab="giaovien" onclick="switchTab('giaovien', this)">👨‍🏫 Quản lý Huấn luyện viên</li>
+        <li data-tab="danhgia" onclick="switchTab('danhgia', this)">⭐ Đánh giá HLV</li>
 
         <li class="kn-menu-group">Tài chính & Kho</li>
         <li data-tab="doanhthu" onclick="switchTab('doanhthu', this)">💰 Quản lý Doanh thu</li>
         <li data-tab="luong" onclick="switchTab('luong', this)">💵 Tính lương HLV</li>
+        
         <li data-tab="kho" onclick="switchTab('kho', this)">🎒 Kho dụng cụ & Quà tặng</li>
 
         <li class="kn-menu-group">Hệ thống</li>
@@ -1825,19 +1827,158 @@
       </section>
       <!-- TAB: QUẢN LÝ HUẤN LUYỆN VIÊN -->
       <section id="giaovien" class="section">
-        <div class="card">
-          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <style>
+          #giaovien, #giaovien * { font-family: inherit; box-sizing: border-box; }
+          #giaovien .gv-shell {
+            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
+            padding: 22px 24px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+          }
+          #giaovien .gv-head {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9;
+          }
+          #giaovien .gv-title { margin: 0; font-size: 19px; font-weight: 700; color: #0f172a; }
+          #giaovien .gv-subtitle { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+          #giaovien .gv-actions { display: flex; gap: 8px; align-items: center; }
+          #giaovien .gv-btn-primary {
+            background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: none;
+            padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25); transition: all 0.2s ease;
+          }
+          #giaovien .gv-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(2, 132, 199, 0.35); }
+          #giaovien .gv-btn-ghost {
+            background: #f8fafc; color: #334155; border: 1px solid #cbd5e1;
+            padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s ease;
+          }
+          #giaovien .gv-btn-ghost:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+
+          #giaovien .gv-kpi-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 20px;
+          }
+          @media (max-width: 860px) { #giaovien .gv-kpi-grid { grid-template-columns: 1fr; } }
+          #giaovien .gv-kpi-card {
+            position: relative; overflow: hidden; border-radius: 14px; padding: 18px 20px;
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+            border: 1px solid transparent; transition: transform 0.22s ease, box-shadow 0.22s ease;
+          }
+          #giaovien .gv-kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+          #giaovien .gv-kpi-card:hover { transform: translateY(-3px); }
+          #giaovien .gv-kpi-blue { background: linear-gradient(135deg, #fff 0%, #e0f2fe 100%); border-color: #bae6fd; }
+          #giaovien .gv-kpi-blue::before { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+          #giaovien .gv-kpi-blue .gv-kpi-value { color: #0369a1; }
+          #giaovien .gv-kpi-blue .gv-kpi-icon { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+          #giaovien .gv-kpi-green { background: linear-gradient(135deg, #fff 0%, #dcfce7 100%); border-color: #bbf7d0; }
+          #giaovien .gv-kpi-green::before { background: linear-gradient(90deg, #059669, #34d399); }
+          #giaovien .gv-kpi-green .gv-kpi-value { color: #047857; }
+          #giaovien .gv-kpi-green .gv-kpi-icon { background: linear-gradient(135deg, #059669, #34d399); }
+          #giaovien .gv-kpi-amber { background: linear-gradient(135deg, #fff 0%, #fef3c7 100%); border-color: #fde68a; }
+          #giaovien .gv-kpi-amber::before { background: linear-gradient(90deg, #f59e0b, #fb923c); }
+          #giaovien .gv-kpi-amber .gv-kpi-icon { background: linear-gradient(135deg, #f59e0b, #f97316); }
+
+          #giaovien .gv-kpi-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #475569; }
+          #giaovien .gv-kpi-value { margin-top: 6px; font-size: 26px; font-weight: 800; line-height: 1.2; }
+          #giaovien .gv-kpi-sub { margin-top: 5px; font-size: 12.5px; color: #475569; }
+          #giaovien .gv-kpi-icon {
+            width: 42px; height: 42px; border-radius: 12px; display: flex;
+            align-items: center; justify-content: center; font-size: 19px; color: #fff; flex-shrink: 0;
+          }
+          #giaovien .gv-kpi-link {
+            margin-top: 10px; display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none;
+            border-radius: 9px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+          }
+          #giaovien .gv-pill {
+            padding: 7px 13px; border-radius: 999px; border: 1px solid #cbd5e1;
+            background: #ffffff; color: #475569; font-size: 12.5px; font-weight: 600;
+            cursor: pointer; transition: all 0.16s ease;
+          }
+          #giaovien .gv-pill:hover { border-color: #0284c7; color: #0284c7; }
+          #giaovien .gv-pill.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+          #giaovien .gv-workload-box {
+            margin-top: 22px; padding: 18px 20px; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 14px;
+          }
+          #giaovien .gv-workload-head {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+          }
+        </style>
+
+        <div class="gv-shell">
+          <div class="gv-head">
             <div>
-              <h3 style="margin:0; color:#0f172a;">Đội ngũ Huấn luyện viên (Giáo viên)</h3>
-              <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Quản lý hồ sơ, chuyên môn, tài khoản đăng nhập và phân công lớp giảng dạy.</p>
+              <h3 class="gv-title">Đội ngũ Huấn luyện viên (Giáo viên)</h3>
+              <p class="gv-subtitle">Quản lý hồ sơ chuyên môn, tài khoản giảng dạy và cân đối lịch đứng lớp.</p>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" onclick="openModalGiaoVien()">+ Thêm HLV mới</button>
-              <button type="button" onclick="loadQuanLyGiaoVien()" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; padding:9px 14px; border-radius:10px; font-weight:600; cursor:pointer;">🔄 Làm mới</button>
+            <div class="gv-actions">
+              <button type="button" class="gv-btn-ghost" onclick="loadQuanLyGiaoVien()">🔄 Làm mới</button>
+              <button type="button" class="gv-btn-primary" onclick="openModalGiaoVien()">+ Thêm HLV mới</button>
             </div>
           </div>
 
-          <div id="gvCardsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:18px; margin-top:18px;"></div>
+          <!-- 3 thẻ KPI -->
+          <div id="gvKpiBar" class="gv-kpi-grid">
+            <div class="gv-kpi-card gv-kpi-blue">
+              <div>
+                <div class="gv-kpi-label">Đội ngũ hoạt động</div>
+                <div id="kpiTongHLV" class="gv-kpi-value">0 HLV</div>
+                <div class="gv-kpi-sub">Sẵn sàng phụ trách lớp tại bể</div>
+              </div>
+              <div class="gv-kpi-icon">👨‍🏫</div>
+            </div>
+
+            <div class="gv-kpi-card gv-kpi-green">
+              <div>
+                <div class="gv-kpi-label">Tổng lớp phân công</div>
+                <div id="kpiTongLopHLV" class="gv-kpi-value">0 lớp</div>
+                <div id="kpiTrungBinhLop" class="gv-kpi-sub">Trung bình 0 lớp / HLV</div>
+              </div>
+              <div class="gv-kpi-icon">📅</div>
+            </div>
+
+            <div class="gv-kpi-card gv-kpi-amber">
+              <div>
+                <div class="gv-kpi-label">Chất lượng giảng dạy</div>
+                <div class="gv-kpi-sub" style="margin-top:6px; color:#334155; font-weight:600;">
+                  Điểm sao &amp; nhận xét từ học viên
+                </div>
+                <button type="button" class="gv-kpi-link" onclick="switchTab('danhgia')">
+                  ⭐ Xem đánh giá HLV →
+                </button>
+              </div>
+              <div class="gv-kpi-icon">⭐</div>
+            </div>
+          </div>
+
+          <!-- Thanh tìm kiếm & lọc chuyên môn -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+            <input id="gvSearchInput" type="text" oninput="filterGiaoVienCards()" placeholder="🔍 Tìm theo tên HLV, mã GV hoặc mã lớp (vd: LOP01)..."
+              style="flex:1; min-width:220px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:13.5px; background:#fff; outline:none;" />
+            <div id="gvFilterPills" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="gv-pill active" onclick="setGvChuyenMonFilter('', this)">Tất cả</button>
+              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Trẻ em', this)">Trẻ em</button>
+              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Người lớn', this)">Người lớn &amp; Nâng cao</button>
+              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Kèm riêng', this)">Kèm riêng 1:1</button>
+            </div>
+          </div>
+
+          <!-- Lưới thẻ HLV -->
+          <div id="gvCardsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:18px;"></div>
+
+          <!-- Phân bổ tải giảng dạy -->
+          <div class="gv-workload-box">
+            <div class="gv-workload-head">
+              <div>
+                <h4 style="margin:0; font-size:15.5px; font-weight:700; color:#0f172a;">📊 Phân bổ tải giảng dạy theo Huấn luyện viên</h4>
+                <p style="margin:3px 0 0; font-size:12.5px; color:#64748b;">Đối chiếu số lớp đang đứng để ưu tiên xếp lớp mới cho HLV còn trống ca.</p>
+              </div>
+              <button type="button" class="gv-btn-ghost" onclick="switchTab('thoikhoabieu')">
+                📅 Điều phối lịch dạy →
+              </button>
+            </div>
+            <div id="gvWorkloadBars" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
         </div>
       </section>
 
@@ -1885,14 +2026,220 @@
         </div>
       </div>
 
-      
-              <!-- TAB: TÍNH LƯƠNG HUẤN LUYỆN VIÊN -->
+      <!-- TAB: ĐÁNH GIÁ HUẤN LUYỆN VIÊN -->
+      <section id="danhgia" class="section">
+        <style>
+          #danhgia .dg-overview-layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 18px;
+            margin-top: 16px;
+            align-items: start;
+          }
+          @media (max-width: 1024px) {
+            #danhgia .dg-overview-layout { grid-template-columns: 1fr; }
+          }
+
+          /* Hộp Rating Breakdown (5 sao -> 1 sao) */
+          #danhgia .dg-summary-box {
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+          }
+          #danhgia .dg-score-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px dashed #e2e8f0;
+          }
+          #danhgia .dg-score-num {
+            font-size: 40px;
+            font-weight: 800;
+            line-height: 1;
+            color: #0f172a;
+          }
+          #danhgia .dg-score-max {
+            font-size: 14px;
+            font-weight: 600;
+            color: #94a3b8;
+          }
+          #danhgia .dg-stars-big {
+            color: #f59e0b;
+            font-size: 17px;
+            letter-spacing: 1.5px;
+          }
+          #danhgia .dg-bar-row {
+            display: grid;
+            grid-template-columns: 36px 1fr 56px;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            color: #475569;
+          }
+          #danhgia .dg-bar-row:last-child { margin-bottom: 0; }
+          #danhgia .dg-bar-track {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+          }
+          #danhgia .dg-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+          }
+
+          /* Lưới thẻ HLV có click để lọc */
+          #danhgia .dg-hlv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+            gap: 14px;
+          }
+          #danhgia .dg-hlv-card {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-top: 3px solid #0284c7;
+            border-radius: 14px;
+            padding: 15px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          }
+          #danhgia .dg-hlv-card:hover {
+            border-color: #7dd3fc;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(2, 132, 199, 0.1);
+          }
+          #danhgia .dg-hlv-card.is-filtered {
+            border: 2px solid #0284c7;
+            background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 55%);
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14), 0 8px 20px rgba(2, 132, 199, 0.14);
+          }
+          #danhgia .dg-filter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+          }
+
+          /* 3 thanh tiến độ mini cho từng tiêu chí */
+          #danhgia .dg-crit-list {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+          }
+          #danhgia .dg-crit-item {
+            display: grid;
+            grid-template-columns: 62px 1fr 30px;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #475569;
+          }
+          #danhgia .dg-crit-track {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+          }
+          #danhgia .dg-crit-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+          }
+
+          /* Nhãn cảm xúc & tô màu cảnh báo */
+          #danhgia .dg-sent-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+          }
+          #danhgia .dg-sent-great { background: #dcfce7; color: #15803d; }
+          #danhgia .dg-sent-good  { background: #e0f2fe; color: #0369a1; }
+          #danhgia .dg-sent-warn  { background: #ffedd5; color: #c2410c; }
+          #danhgia .dg-sent-alert { background: #fee2e2; color: #b91c1c; }
+
+          #danhgia tr.dg-row-warn { background: #fff7ed; }
+          #danhgia tr.dg-row-warn td:first-child { border-left: 4px solid #f97316; }
+          #danhgia tr.dg-row-alert { background: #fef2f2; }
+          #danhgia tr.dg-row-alert td:first-child { border-left: 4px solid #dc2626; }
+        </style>
+
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="margin:0; color:#0f172a;">⭐ Tổng hợp đánh giá &amp; Xếp hạng Huấn luyện viên</h3>
+              <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Bấm trực tiếp vào thẻ của từng HLV để lọc nhanh phản hồi, bấm lần nữa để xem tất cả.</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="qlFilterMaGV" onchange="loadQuanLyDanhGia()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13.5px; background:#fff;">
+                <option value="ALL">Tất cả Huấn luyện viên</option>
+              </select>
+              <button type="button" class="btn btn-primary" onclick="loadQuanLyDanhGia(true)">🔄 Làm mới</button>
+            </div>
+          </div>
+
+          <div class="dg-overview-layout">
+            <!-- Hộp phân bổ sao (Rating Breakdown) -->
+            <div id="qlRatingBreakdown" class="dg-summary-box">
+              <div style="color:#64748b; font-size:13px;">Đang tính phân bổ sao...</div>
+            </div>
+
+            <!-- Lưới thẻ HLV -->
+            <div id="qlDanhGiaStats" class="dg-hlv-grid">
+              <div style="color:#64748b;">Đang tải thống kê đánh giá...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0; color:#0f172a;">💬 Danh sách phản hồi chi tiết từ học viên</h3>
+            <div id="qlTableFilterTag"></div>
+          </div>
+          <div style="overflow-x:auto; margin-top:12px;">
+            <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
+              <thead>
+                <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left; color:#475569;">
+                  <th style="padding:12px 14px;">Học viên</th>
+                  <th style="padding:12px 14px;">HLV &amp; Khóa học</th>
+                  <th style="padding:12px 14px;">Điểm đánh giá</th>
+                  <th style="padding:12px 14px;">Mức hài lòng</th>
+                  <th style="padding:12px 14px;">Nhận xét chi tiết</th>
+                  <th style="padding:12px 14px;">Ngày gửi</th>
+                </tr>
+              </thead>
+              <tbody id="qlDanhGiaTableBody">
+                <tr><td colspan="6" style="padding:20px; text-align:center; color:#94a3b8;">Đang tải dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <!-- TAB: TÍNH LƯƠNG HUẤN LUYỆN VIÊN -->
       <section id="luong" class="section">
         <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-    <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('luong', 'Bảng tính lương Huấn luyện viên', 'Bang_Tinh_Luong_HLV')">
-      📥 Xuất Excel Bảng lương
-    </button>
-  </div>
+          <button type="button" class="btn-excel" onclick="knXuatExcelTuTab('luong', 'Bảng tính lương Huấn luyện viên', 'Bang_Tinh_Luong_HLV')">
+            📥 Xuất Excel Bảng lương
+          </button>
+        </div>
         <div class="card">
           <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div>
@@ -1931,7 +2278,6 @@
           </div>
         </div>
       </section>
-
       <!-- MODAL CHI TIẾT LƯƠNG HLV -->
       <div id="modalChiTietLuong" class="modal-overlay hidden" onclick="if(event.target === this) closeModalChiTietLuong()">
         <div class="modal-box" style="max-width:760px;">
@@ -2633,6 +2979,7 @@
         totnghiep: 'Quản lý Học viên & Tốt nghiệp',
         taikhoan: 'Quản lý tài khoản người dùng',
         giaovien: 'Quản lý Huấn luyện viên',
+        danhgia: 'Đánh giá & Phản hồi Huấn luyện viên',
         luong: 'Tính lương Huấn luyện viên'
 
 
@@ -2646,6 +2993,7 @@
       if (tabId === 'hocbu') loadHocBu();
       if (tabId === 'kho') loadKhoVaQuaTang();
       if (tabId === 'giaovien') loadQuanLyGiaoVien();
+      if (tabId === 'danhgia') loadQuanLyDanhGia();
       if (tabId === 'luong') loadBangLuongHLV();
 
 
@@ -7417,5 +7765,315 @@ async function luuDangKyTrucTiep() {
 })();
 </script>
 <script src="in-phieu.js"></script>
+<script>
+  let _qlDanhGiaLoadedHLV = false;
+  let _qlDanhGiaAllHLV = [];
+
+  function openQuanLyDanhGia() {
+    switchTab('danhgia');
+  }
+
+  function chonLocHLVDanhGia(maGV) {
+    const filterEl = document.getElementById('qlFilterMaGV');
+    if (!filterEl) return;
+    filterEl.value = (filterEl.value === maGV) ? 'ALL' : maGV;
+    loadQuanLyDanhGia();
+  }
+
+  function getScoreColor(val) {
+    const n = Number(val || 0);
+    if (n >= 4.5) return '#16a34a';
+    if (n >= 3.5) return '#0284c7';
+    if (n >= 2.5) return '#f59e0b';
+    return '#dc2626';
+  }
+
+  function renderCritBar(label, val) {
+    const num = Number(val || 0);
+    const pct = Math.min(100, Math.max(0, (num / 5) * 100));
+    const color = getScoreColor(num);
+    return `
+      <div class="dg-crit-item">
+        <span>${label}</span>
+        <div class="dg-crit-track">
+          <div class="dg-crit-fill" style="width:${pct}%; background:${color};"></div>
+        </div>
+        <strong style="text-align:right; color:${color};">${num > 0 ? num.toFixed(1) : '—'}</strong>
+      </div>
+    `;
+  }
+
+  function renderRatingBreakdown(chiTiet, scopeLabel) {
+    const box = document.getElementById('qlRatingBreakdown');
+    if (!box) return;
+
+    const total = chiTiet.length;
+    const avg = total
+      ? (chiTiet.reduce((sum, x) => sum + Number(x.SoSao || 0), 0) / total)
+      : 0;
+    const fullStars = Math.round(avg);
+    const starStr = '★'.repeat(fullStars) + '☆'.repeat(Math.max(0, 5 - fullStars));
+
+    const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    chiTiet.forEach(item => {
+      const s = Math.min(5, Math.max(1, Math.round(Number(item.SoSao || 0))));
+      if (Number(item.SoSao || 0) > 0) counts[s]++;
+    });
+
+    const barColors = { 5: '#16a34a', 4: '#0284c7', 3: '#f59e0b', 2: '#f97316', 1: '#dc2626' };
+    const barsHtml = [5, 4, 3, 2, 1].map(star => {
+      const c = counts[star];
+      const pct = total ? Math.round((c / total) * 100) : 0;
+      return `
+        <div class="dg-bar-row">
+          <strong style="color:#334155;">${star} ★</strong>
+          <div class="dg-bar-track">
+            <div class="dg-bar-fill" style="width:${pct}%; background:${barColors[star]};"></div>
+          </div>
+          <span style="text-align:right; color:#64748b; font-size:12px;">${c} (${pct}%)</span>
+        </div>
+      `;
+    }).join('');
+
+    box.innerHTML = `
+      <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748b; margin-bottom:10px;">
+        📊 Phân bổ sao — ${scopeLabel}
+      </div>
+      <div class="dg-score-hero">
+        <div>
+          <span class="dg-score-num">${avg.toFixed(1)}</span>
+          <span class="dg-score-max">/ 5.0</span>
+        </div>
+        <div>
+          <div class="dg-stars-big">${starStr}</div>
+          <div style="font-size:12.5px; color:#64748b; margin-top:3px;">
+            Dựa trên <b>${total}</b> lượt đánh giá
+          </div>
+        </div>
+      </div>
+      <div>${barsHtml}</div>
+    `;
+  }
+
+  async function loadQuanLyDanhGia(forceReload = false) {
+    const filterEl = document.getElementById('qlFilterMaGV');
+    const maGV = filterEl ? filterEl.value : 'ALL';
+    const statsEl = document.getElementById('qlDanhGiaStats');
+    const tbody = document.getElementById('qlDanhGiaTableBody');
+    const tagEl = document.getElementById('qlTableFilterTag');
+
+    try {
+      const apiBase = (typeof API_BASE !== 'undefined') ? API_BASE : '/api';
+
+      if (forceReload || !_qlDanhGiaAllHLV.length) {
+        const resAll = await fetch(`${apiBase}/quanly/danhgia-hlv?maGV=ALL`);
+        const dataAll = await resAll.json();
+        if (!resAll.ok) throw new Error(dataAll.error || 'Không tải được dữ liệu đánh giá.');
+        _qlDanhGiaAllHLV = dataAll.thongKeHLV || [];
+
+        if (filterEl) {
+          const prevVal = filterEl.value || 'ALL';
+          filterEl.innerHTML = '<option value="ALL">Tất cả Huấn luyện viên</option>' +
+            _qlDanhGiaAllHLV.map(gv => `<option value="${gv.MaGV}">${gv.HoTen} (${gv.MaGV})</option>`).join('');
+          filterEl.value = prevVal;
+          _qlDanhGiaLoadedHLV = true;
+        }
+      }
+
+      const res = await fetch(`${apiBase}/quanly/danhgia-hlv?maGV=${encodeURIComponent(maGV)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không tải được dữ liệu đánh giá.');
+
+      const thongKe = _qlDanhGiaAllHLV.length ? _qlDanhGiaAllHLV : (data.thongKeHLV || []);
+      const chiTiet = data.chiTiet || [];
+
+      const activeGV = thongKe.find(g => g.MaGV === maGV);
+      const scopeLabel = (maGV !== 'ALL' && activeGV) ? activeGV.HoTen : 'Toàn trung tâm';
+
+      renderRatingBreakdown(chiTiet, scopeLabel);
+
+      if (!thongKe.length) {
+        statsEl.innerHTML = `<div style="color:#64748b;">Chưa có dữ liệu huấn luyện viên.</div>`;
+      } else {
+        statsEl.innerHTML = thongKe.map(gv => {
+          const isSelected = maGV === gv.MaGV;
+          const diemTB = Number(gv.DiemTrungBinh || 0);
+          return `
+            <div class="dg-hlv-card ${isSelected ? 'is-filtered' : ''}" onclick="chonLocHLVDanhGia('${gv.MaGV}')" title="Bấm để lọc phản hồi của ${gv.HoTen}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-weight:800; color:#0f172a; font-size:15px;">${gv.HoTen}</span>
+                    ${isSelected ? '<span class="dg-filter-pill">● Đang lọc</span>' : ''}
+                  </div>
+                  <div style="font-size:12px; color:#64748b; margin-top:2px;">${gv.ChuyenMon || 'Huấn luyện viên'} • ${gv.MaGV}</div>
+                </div>
+                <span style="background:#fef3c7; color:#b45309; font-weight:800; font-size:13px; padding:4px 9px; border-radius:999px; white-space:nowrap;">
+                  ★ ${diemTB.toFixed(1)}
+                </span>
+              </div>
+
+              <div class="dg-crit-list">
+                ${renderCritBar('Tận tâm', gv.TBTanTam)}
+                ${renderCritBar('Dễ hiểu', gv.TBDeHieu)}
+                ${renderCritBar('An toàn', gv.TBAnToan)}
+              </div>
+
+              <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                <span style="color:#0284c7; font-weight:700;">${gv.SoLuotDanhGia} lượt đánh giá</span>
+                <span style="color:#64748b;">${isSelected ? 'Bấm để bỏ lọc' : 'Bấm để xem →'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (tagEl) {
+        tagEl.innerHTML = (maGV !== 'ALL' && activeGV)
+          ? `<button type="button" onclick="chonLocHLVDanhGia('${maGV}')" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:700; cursor:pointer;">
+               Đang lọc: ${activeGV.HoTen} (${chiTiet.length}) ✕
+             </button>`
+          : `<span style="font-size:12.5px; color:#64748b; font-weight:600;">Tổng cộng ${chiTiet.length} phản hồi</span>`;
+      }
+
+      if (!chiTiet.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="padding:22px; text-align:center; color:#64748b;">Chưa có lượt đánh giá nào cho mục đang chọn.</td></tr>`;
+      } else {
+        tbody.innerHTML = chiTiet.map(item => {
+          const d = item.NgayCapNhat || item.NgayDanhGia;
+          const dateStr = d ? new Date(d).toLocaleDateString('vi-VN') : '—';
+          const soSao = Number(item.SoSao || 0);
+          const stars = '★'.repeat(Math.round(soSao)) + '☆'.repeat(Math.max(0, 5 - Math.round(soSao)));
+
+          let rowClass = '';
+          let sentBadge = '';
+          if (soSao >= 5) {
+            sentBadge = '<span class="dg-sent-badge dg-sent-great">● Rất hài lòng</span>';
+          } else if (soSao === 4) {
+            sentBadge = '<span class="dg-sent-badge dg-sent-good">● Hài lòng</span>';
+          } else if (soSao === 3) {
+            rowClass = 'dg-row-warn';
+            sentBadge = '<span class="dg-sent-badge dg-sent-warn">⚠️ Cần lưu ý</span>';
+          } else {
+            rowClass = 'dg-row-alert';
+            sentBadge = '<span class="dg-sent-badge dg-sent-alert">⚠️ Cần lưu ý</span>';
+          }
+
+          return `
+            <tr class="${rowClass}" style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:12px 14px;">
+                <div style="font-weight:700; color:#0f172a;">${item.TenHocVien}</div>
+                <div style="font-size:12px; color:#64748b;">${item.MaHV} • #${item.MaPhieuDK}</div>
+              </td>
+              <td style="padding:12px 14px;">
+                <div style="font-weight:700; color:#0369a1;">${item.TenGV}</div>
+                <div style="font-size:12px; color:#64748b;">${item.TenKhoaHoc} (${item.MaLop})</div>
+              </td>
+              <td style="padding:12px 14px; white-space:nowrap;">
+                <div style="color:${soSao <= 3 ? '#dc2626' : '#d97706'}; font-weight:700; letter-spacing:1px;">${stars} (${soSao}/5)</div>
+                <div style="font-size:11.5px; color:#64748b;">TT: ${item.SaoTanTam} • DH: ${item.SaoDeHieu} • AT: ${item.SaoAnToan}</div>
+              </td>
+              <td style="padding:12px 14px;">${sentBadge}</td>
+              <td style="padding:12px 14px; max-width:280px; color:#334155;">
+                ${item.NhanXet ? item.NhanXet : '<span style="color:#94a3b8; font-style:italic;">Không có nhận xét</span>'}
+              </td>
+              <td style="padding:12px 14px; color:#64748b; white-space:nowrap;">${dateStr}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    } catch (err) {
+      statsEl.innerHTML = `<div style="color:#dc2626;">Lỗi: ${err.message}</div>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="padding:18px; text-align:center; color:#dc2626;">${err.message}</td></tr>`;
+    }
+  }
+</script>
+<script>
+  let _gvSelectedChuyenMon = '';
+
+  function setGvChuyenMonFilter(keyword, btn) {
+    _gvSelectedChuyenMon = (keyword || '').toLowerCase();
+    document.querySelectorAll('#gvFilterPills .gv-pill').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    filterGiaoVienCards();
+  }
+
+  function getGvCardsInSection() {
+    const grid = document.getElementById('gvCardsGrid');
+    return grid ? Array.from(grid.children).filter(el => el.tagName === 'DIV') : [];
+  }
+
+  function filterGiaoVienCards() {
+    const q = (document.getElementById('gvSearchInput')?.value || '').trim().toLowerCase();
+    getGvCardsInSection().forEach(card => {
+      const txt = card.textContent.toLowerCase();
+      const matchText = !q || txt.includes(q);
+      const matchSpec = !_gvSelectedChuyenMon || txt.includes(_gvSelectedChuyenMon);
+      card.style.display = (matchText && matchSpec) ? '' : 'none';
+    });
+  }
+
+  function syncGiaoVienDashboard() {
+    const rows = (typeof dsQuanLyGV !== 'undefined' && Array.isArray(dsQuanLyGV) && dsQuanLyGV.length)
+      ? dsQuanLyGV.map(gv => ({
+          maGV: gv.MaGV || '',
+          hoTen: gv.HoTen || gv.MaGV || '—',
+          soLop: Number(gv.SoLopDangDay || 0)
+        }))
+      : [];
+
+    if (!rows.length) return;
+
+    const tongLop = rows.reduce((s, r) => s + r.soLop, 0);
+    const maxLop = Math.max(8, ...rows.map(r => r.soLop));
+
+    const elTongHLV = document.getElementById('kpiTongHLV');
+    const elTongLop = document.getElementById('kpiTongLopHLV');
+    const elTB = document.getElementById('kpiTrungBinhLop');
+    const barsEl = document.getElementById('gvWorkloadBars');
+
+    if (elTongHLV) elTongHLV.textContent = `${rows.length} HLV`;
+    if (elTongLop) elTongLop.textContent = `${tongLop} lớp`;
+    if (elTB) elTB.textContent = `Trung bình ${(tongLop / rows.length).toFixed(1)} lớp / HLV`;
+
+    if (barsEl) {
+      barsEl.innerHTML = rows.map(r => {
+        const pct = Math.min(100, Math.round((r.soLop / maxLop) * 100));
+        const isHigh = r.soLop >= 6;
+        const barColor = isHigh ? '#f59e0b' : '#0284c7';
+        const badge = isHigh
+          ? '<span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">Cao tải</span>'
+          : '<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">Còn trống lịch</span>';
+        return `
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:13px;">
+              <div><b>${r.hoTen}</b> <span style="color:#64748b;">(${r.maGV})</span> ${badge}</div>
+              <div style="font-weight:800; color:${barColor};">${r.soLop} lớp</div>
+            </div>
+            <div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:999px; transition:width .35s ease;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Tự động chạy syncGiaoVienDashboard ngay sau mỗi lần vẽ thẻ HLV
+  if (typeof window.renderGiaoVienCards === 'function') {
+    const _origRenderGV = window.renderGiaoVienCards;
+    window.renderGiaoVienCards = function () {
+      _origRenderGV.apply(this, arguments);
+      syncGiaoVienDashboard();
+      filterGiaoVienCards();
+    };
+  }
+
+  const _gvGridEl = document.getElementById('gvCardsGrid');
+  if (_gvGridEl) {
+    new MutationObserver(() => syncGiaoVienDashboard()).observe(_gvGridEl, { childList: true });
+    setTimeout(syncGiaoVienDashboard, 500);
+  }
+</script>
 </body>
 </html>

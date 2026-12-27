@@ -5369,10 +5369,10 @@ app.get('/api/quanly/danhgia-hlv', async (req, res) => {
                     dg.NgayDanhGia,
                     dg.NgayCapNhat
                 FROM dbo.DANH_GIA_HLV dg
-                JOIN dbo.GIAO_VIEN gv     ON dg.MaGV = gv.MaGV
-                JOIN dbo.HOC_VIEN hv      ON dg.MaHV = hv.MaHV
-                JOIN dbo.PHIEU_DANG_KY p  ON dg.MaPhieuDK = p.MaPhieuDK
-                JOIN dbo.KHOA_HOC kh      ON p.MaKhoaHoc = kh.MaKhoaHoc
+                LEFT JOIN dbo.GIAO_VIEN gv ON dg.MaGV = gv.MaGV
+                LEFT JOIN dbo.HOC_VIEN hv      ON dg.MaHV = hv.MaHV
+                LEFT JOIN dbo.PHIEU_DANG_KY p  ON dg.MaPhieuDK = p.MaPhieuDK
+                LEFT JOIN dbo.KHOA_HOC kh      ON p.MaKhoaHoc = kh.MaKhoaHoc
                 WHERE (@maGV IS NULL OR dg.MaGV = @maGV)
                 ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
             `);
@@ -5414,8 +5414,8 @@ app.get('/api/giaovien/:maGV/danhgia', async (req, res) => {
                     dg.NhanXet,
                     COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) AS NgayDanhGia
                 FROM dbo.DANH_GIA_HLV dg
-                JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
-                JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
+                LEFT JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
+                LEFT JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
                 WHERE dg.MaGV = @maGV
                 ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
             `);
