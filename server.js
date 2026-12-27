@@ -5826,7 +5826,490 @@ app.get('/api/in-phieu-xuat-kho/:maChungTu', async (req, res) => {
     }
 });
 
+// ============================================================
+// CHUYỂN LỚP HỌC VIÊN & GỘP / CHUYỂN CẢ LỚP (TRANSACTION)
+// ============================================================
 
+// Hàm phụ: đồng bộ lại SiSoHienTai và TrangThaiLop chuẩn theo PHIEU_DANG_KY
+async function _dongBoSiSoLopTrongTx(tx, maLop) {
+  const rLop = await new sql.Request(tx)
+    .input('maLop', sql.VarChar(20), maLop)
+    .query(`
+      SELECT l.MaLop, l.MaKhoaHoc, l.TrangThaiLop
+      FROM dbo.LOP_HOC l
+      WHERE l.MaLop = @maLop
+    `);
+  if (!rLop.recordset.length) return;
+  const lop = rLop.recordset[0];
+
+  const rKH = await new sql.Request(tx)
+    .input('maKH', sql.VarChar(20), lop.MaKhoaHoc)
+    .query(`SELECT * FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @maKH`);
+  const kh = rKH.recordset[0] || {};
+  const siSoToiDa = Number(kh.SiSoToiDa ?? kh.SoLuongToiDa ?? kh.SiSoMax ?? 5);
+
+  const rCnt = await new sql.Request(tx)
+    .input('maLop', sql.VarChar(20), maLop)
+    .query(`
+      SELECT COUNT(*) AS Total
+      FROM dbo.PHIEU_DANG_KY
+      WHERE MaLop = @maLop
+        AND ISNULL(TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+        AND ISNULL(TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+    `);
+  const siSoMoi = Number(rCnt.recordset[0]?.Total || 0);
+
+  // Giữ đúng kiểu chữ (có dấu / không dấu) mà bảng LOP_HOC đang dùng
+  const dungTiengViet = /Đang|đầy|mở/i.test(String(lop.TrangThaiLop || ''));
+  const ttMoi = siSoMoi >= siSoToiDa
+    ? (dungTiengViet ? 'Đã đầy' : 'DaDay')
+    : (dungTiengViet ? 'Đang mở' : 'DangMo');
+
+  await new sql.Request(tx)
+    .input('maLop', sql.VarChar(20), maLop)
+    .input('siSo', sql.Int, siSoMoi)
+    .input('tt', sql.NVarChar(30), ttMoi)
+    .query(`
+      UPDATE dbo.LOP_HOC
+      SET SiSoHienTai = @siSo,
+          TrangThaiLop = @tt
+      WHERE MaLop = @maLop
+    `);
+}
+
+// 1. Lấy danh sách lớp đích phù hợp (cùng khóa) + sĩ số thực tế + lịch sử chuyển lớp
+app.get('/api/quanly/lop-chuyen-phu-hop', async (req, res) => {
+  try {
+    const maPhieuDK = String(req.query.maPhieuDK || '').trim();
+    let maLopHienTai = String(req.query.maLopHienTai || '').trim();
+    const pool = await poolPromise;
+
+    let thongTinNguon = null;
+    let maKhoaHoc = '';
+
+    if (maPhieuDK) {
+      const rPDK = await pool.request()
+        .input('maPDK', sql.VarChar(20), maPhieuDK)
+        .query(`
+          SELECT
+            p.MaPhieuDK, p.MaHV, p.MaKhoaHoc, p.MaLop,
+            p.SoBuoiDaHoc, p.TrangThaiKhoaHoc,
+            hv.HoTen AS TenHocVien, hv.SoDienThoai,
+            kh.TenKhoaHoc,
+            l.NhomNgayHoc, gv.HoTen AS TenGV
+          FROM dbo.PHIEU_DANG_KY p
+          JOIN dbo.HOC_VIEN hv       ON p.MaHV = hv.MaHV
+          JOIN dbo.KHOA_HOC kh       ON p.MaKhoaHoc = kh.MaKhoaHoc
+          LEFT JOIN dbo.LOP_HOC l    ON p.MaLop = l.MaLop
+          LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+          WHERE p.MaPhieuDK = @maPDK
+        `);
+      if (!rPDK.recordset.length) {
+        return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký.' });
+      }
+      thongTinNguon = rPDK.recordset[0];
+      maLopHienTai = String(thongTinNguon.MaLop || '').trim();
+      maKhoaHoc = String(thongTinNguon.MaKhoaHoc || '').trim();
+    } else if (maLopHienTai) {
+      const rLop = await pool.request()
+        .input('maLop', sql.VarChar(20), maLopHienTai)
+        .query(`
+          SELECT
+            l.MaLop, l.MaKhoaHoc, l.NhomNgayHoc, l.SiSoHienTai, l.TrangThaiLop,
+            kh.TenKhoaHoc, gv.HoTen AS TenGV
+          FROM dbo.LOP_HOC l
+          JOIN dbo.KHOA_HOC kh       ON l.MaKhoaHoc = kh.MaKhoaHoc
+          LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+          WHERE l.MaLop = @maLop
+        `);
+      if (!rLop.recordset.length) {
+        return res.status(404).json({ error: 'Không tìm thấy lớp nguồn.' });
+      }
+      thongTinNguon = rLop.recordset[0];
+      maKhoaHoc = String(thongTinNguon.MaKhoaHoc || '').trim();
+
+      const rDSHV = await pool.request()
+        .input('maLop', sql.VarChar(20), maLopHienTai)
+        .query(`
+          SELECT p.MaPhieuDK, p.MaHV, hv.HoTen, p.SoBuoiDaHoc
+          FROM dbo.PHIEU_DANG_KY p
+          JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+          WHERE p.MaLop = @maLop
+            AND ISNULL(p.TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+            AND ISNULL(p.TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+          ORDER BY hv.HoTen
+        `);
+      thongTinNguon.DanhSachHocVien = rDSHV.recordset || [];
+      thongTinNguon.SoHocVienDangHoc = thongTinNguon.DanhSachHocVien.length;
+    } else {
+      return res.status(400).json({ error: 'Thiếu mã phiếu đăng ký hoặc mã lớp hiện tại.' });
+    }
+
+    // Lấy sĩ số tối đa của khóa học
+    const rKH = await pool.request()
+      .input('maKH', sql.VarChar(20), maKhoaHoc)
+      .query(`SELECT * FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @maKH`);
+    const khRow = rKH.recordset[0] || {};
+    const siSoToiDa = Number(khRow.SiSoToiDa ?? khRow.SoLuongToiDa ?? khRow.SiSoMax ?? 5);
+
+    // Lấy toàn bộ lớp đích cùng khóa (khác lớp hiện tại)
+    const rDich = await pool.request()
+      .input('maKH', sql.VarChar(20), maKhoaHoc)
+      .input('maLopCu', sql.VarChar(20), maLopHienTai)
+      .query(`
+        SELECT
+          l.MaLop, l.MaKhoaHoc, l.MaGV, l.NhomNgayHoc, l.TrangThaiLop,
+          gv.HoTen AS TenGV,
+          (
+            SELECT COUNT(*)
+            FROM dbo.PHIEU_DANG_KY p
+            WHERE p.MaLop = l.MaLop
+              AND ISNULL(p.TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+              AND ISNULL(p.TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+          ) AS SiSoThucTe
+        FROM dbo.LOP_HOC l
+        LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+        WHERE l.MaKhoaHoc = @maKH
+          AND l.MaLop <> @maLopCu
+        ORDER BY l.MaLop
+      `);
+
+    // Gắn thông tin ca học cho từng lớp đích (nếu bảng LOP_CA_HOC có dữ liệu)
+    const caMap = {};
+    try {
+      const rCa = await pool.request().query(`
+        SELECT lc.MaLop, c.*
+        FROM dbo.LOP_CA_HOC lc
+        JOIN dbo.CA_HOC c ON lc.MaCa = c.MaCa
+      `);
+      (rCa.recordset || []).forEach(c => {
+        const key = String(c.MaLop || '').trim();
+        const gio = (c.GioBatDau && c.GioKetThuc)
+          ? `${String(c.GioBatDau).slice(0, 5)}-${String(c.GioKetThuc).slice(0, 5)}`
+          : (c.KhungGio || c.TenCa || c.MaCa || '');
+        if (!caMap[key]) caMap[key] = [];
+        if (gio && !caMap[key].includes(gio)) caMap[key].push(gio);
+      });
+    } catch (_) {}
+
+    const danhSachLopDich = (rDich.recordset || []).map(l => {
+      const siSo = Number(l.SiSoThucTe || 0);
+      const choTrong = Math.max(0, siSoToiDa - siSo);
+      return {
+        MaLop: String(l.MaLop).trim(),
+        MaGV: String(l.MaGV || '').trim(),
+        TenGV: l.TenGV || l.MaGV || 'Chưa phân công',
+        NhomNgayHoc: l.NhomNgayHoc || '',
+        CaHoc: (caMap[String(l.MaLop).trim()] || []).join(', '),
+        SiSoThucTe: siSo,
+        SiSoToiDa: siSoToiDa,
+        ChoTrong: choTrong,
+        TrangThaiLop: l.TrangThaiLop || ''
+      };
+    });
+
+    // Lấy lịch sử chuyển lớp liên quan
+    let lichSu = [];
+    try {
+      const reqLS = pool.request();
+      let whereClause = '';
+      if (maPhieuDK) {
+        reqLS.input('maPDK', sql.VarChar(20), maPhieuDK);
+        whereClause = 'WHERE ls.MaPhieuDK = @maPDK';
+      } else {
+        reqLS.input('maLop', sql.VarChar(20), maLopHienTai);
+        whereClause = 'WHERE ls.MaLopCu = @maLop OR ls.MaLopMoi = @maLop';
+      }
+      const rLS = await reqLS.query(`
+        SELECT TOP 10
+          ls.MaChuyen, ls.MaPhieuDK, ls.MaLopCu, ls.MaLopMoi,
+          ls.LoaiThaoTac, ls.LyDo, ls.NgayChuyen,
+          hv.HoTen AS TenHocVien
+        FROM dbo.LICH_SU_CHUYEN_LOP ls
+        LEFT JOIN dbo.PHIEU_DANG_KY p ON ls.MaPhieuDK = p.MaPhieuDK
+        LEFT JOIN dbo.HOC_VIEN hv     ON p.MaHV = hv.MaHV
+        ${whereClause}
+        ORDER BY ls.NgayChuyen DESC
+      `);
+      lichSu = rLS.recordset || [];
+    } catch (_) {}
+
+    res.json({ thongTinNguon, siSoToiDa, danhSachLopDich, lichSu });
+  } catch (err) {
+    console.error('Lỗi lấy lớp chuyển phù hợp:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2. Chuyển 1 học viên sang lớp mới (kiểm tra sĩ số + trùng lịch + ghi lịch sử)
+app.post('/api/quanly/chuyen-hoc-vien', async (req, res) => {
+  const maPhieuDK = String(req.body.maPhieuDK || '').trim();
+  const maLopMoi = String(req.body.maLopMoi || '').trim();
+  const lyDo = String(req.body.lyDo || '').trim() || 'Điều chuyển theo yêu cầu quản lý';
+  const maQL = req.body.maQL ? String(req.body.maQL).trim() : null;
+  const boQuaTrungLich = Boolean(req.body.boQuaTrungLich);
+
+  if (!maPhieuDK || !maLopMoi) {
+    return res.status(400).json({ error: 'Thiếu mã phiếu đăng ký hoặc lớp đích.' });
+  }
+
+  const pool = await poolPromise;
+  const tx = new sql.Transaction(pool);
+  let txStarted = false;
+
+  try {
+    await tx.begin();
+    txStarted = true;
+
+    const rPDK = await new sql.Request(tx)
+      .input('maPDK', sql.VarChar(20), maPhieuDK)
+      .query(`
+        SELECT p.MaPhieuDK, p.MaHV, p.MaKhoaHoc, p.MaLop, p.TrangThaiKhoaHoc, p.SoBuoiDaHoc, hv.HoTen
+        FROM dbo.PHIEU_DANG_KY p
+        JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+        WHERE p.MaPhieuDK = @maPDK
+      `);
+    if (!rPDK.recordset.length) {
+      await tx.rollback(); txStarted = false;
+      return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký.' });
+    }
+    const pdk = rPDK.recordset[0];
+    const maLopCu = String(pdk.MaLop || '').trim();
+
+    if (pdk.TrangThaiKhoaHoc === 'DaTotNghiep') {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: 'Học viên đã tốt nghiệp, không thể chuyển lớp.' });
+    }
+    if (!maLopCu) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: 'Phiếu đăng ký chưa được xếp lớp ban đầu.' });
+    }
+    if (maLopCu === maLopMoi) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: 'Lớp mới trùng với lớp hiện tại.' });
+    }
+
+    // Kiểm tra lớp đích cùng khóa học
+    const rLopDich = await new sql.Request(tx)
+      .input('maLopMoi', sql.VarChar(20), maLopMoi)
+      .query(`SELECT MaLop, MaKhoaHoc, NhomNgayHoc FROM dbo.LOP_HOC WHERE MaLop = @maLopMoi`);
+    if (!rLopDich.recordset.length) {
+      await tx.rollback(); txStarted = false;
+      return res.status(404).json({ error: 'Không tìm thấy lớp đích.' });
+    }
+    const lopDich = rLopDich.recordset[0];
+    if (String(lopDich.MaKhoaHoc).trim() !== String(pdk.MaKhoaHoc).trim()) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: 'Chỉ cho phép chuyển giữa các lớp trong cùng một Khóa học.' });
+    }
+
+    // Kiểm tra sĩ số tối đa của lớp đích
+    const rKH = await new sql.Request(tx)
+      .input('maKH', sql.VarChar(20), pdk.MaKhoaHoc)
+      .query(`SELECT * FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @maKH`);
+    const kh = rKH.recordset[0] || {};
+    const siSoToiDa = Number(kh.SiSoToiDa ?? kh.SoLuongToiDa ?? kh.SiSoMax ?? 5);
+
+    const rCntDich = await new sql.Request(tx)
+      .input('maLopMoi', sql.VarChar(20), maLopMoi)
+      .query(`
+        SELECT COUNT(*) AS Total
+        FROM dbo.PHIEU_DANG_KY
+        WHERE MaLop = @maLopMoi
+          AND ISNULL(TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+          AND ISNULL(TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+      `);
+    const siSoDich = Number(rCntDich.recordset[0]?.Total || 0);
+    if (siSoDich >= siSoToiDa) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: `Lớp ${maLopMoi} đã đủ sĩ số (${siSoDich}/${siSoToiDa}), không thể nhận thêm!` });
+    }
+
+    // Kiểm tra trùng lịch nếu học viên đang học song song lớp khác
+    if (!boQuaTrungLich && lopDich.NhomNgayHoc && lopDich.NhomNgayHoc !== 'LinhHoat') {
+      try {
+        const rTrung = await new sql.Request(tx)
+          .input('maHV', sql.VarChar(20), pdk.MaHV)
+          .input('maPDK', sql.VarChar(20), maPhieuDK)
+          .input('maLopMoi', sql.VarChar(20), maLopMoi)
+          .input('nhomNgay', sql.VarChar(20), lopDich.NhomNgayHoc)
+          .query(`
+            SELECT TOP 1 p2.MaLop, l2.NhomNgayHoc
+            FROM dbo.PHIEU_DANG_KY p2
+            JOIN dbo.LOP_HOC l2      ON p2.MaLop = l2.MaLop
+            JOIN dbo.LOP_CA_HOC lc2  ON l2.MaLop = lc2.MaLop
+            JOIN dbo.LOP_CA_HOC lcM  ON lcM.MaLop = @maLopMoi AND lcM.MaCa = lc2.MaCa
+            WHERE p2.MaHV = @maHV
+              AND p2.MaPhieuDK <> @maPDK
+              AND ISNULL(p2.TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+              AND l2.NhomNgayHoc = @nhomNgay
+          `);
+        if (rTrung.recordset.length) {
+          const t = rTrung.recordset[0];
+          await tx.rollback(); txStarted = false;
+          return res.status(409).json({
+            conflict: true,
+            error: `Học viên ${pdk.HoTen} đang học lớp ${t.MaLop} trùng ca và lịch (${t.NhomNgayHoc}) với lớp ${maLopMoi}.`
+          });
+        }
+      } catch (_) {}
+    }
+
+    // Cập nhật MaLop (giữ nguyên toàn bộ SoBuoiDaHoc & bảng DIEM_DANH)
+    await new sql.Request(tx)
+      .input('maPDK', sql.VarChar(20), maPhieuDK)
+      .input('maLopMoi', sql.VarChar(20), maLopMoi)
+      .query(`UPDATE dbo.PHIEU_DANG_KY SET MaLop = @maLopMoi WHERE MaPhieuDK = @maPDK`);
+
+    // Đồng bộ lại sĩ số & trạng thái 2 lớp
+    await _dongBoSiSoLopTrongTx(tx, maLopCu);
+    await _dongBoSiSoLopTrongTx(tx, maLopMoi);
+
+    // Lưu lịch sử chuyển lớp
+    await new sql.Request(tx)
+      .input('maPDK', sql.VarChar(20), maPhieuDK)
+      .input('maLopCu', sql.VarChar(20), maLopCu)
+      .input('maLopMoi', sql.VarChar(20), maLopMoi)
+      .input('lyDo', sql.NVarChar(300), lyDo)
+      .input('maQL', sql.VarChar(20), maQL)
+      .query(`
+        INSERT INTO dbo.LICH_SU_CHUYEN_LOP (MaPhieuDK, MaLopCu, MaLopMoi, LoaiThaoTac, LyDo, MaQL)
+        VALUES (@maPDK, @maLopCu, @maLopMoi, N'ChuyenLe', @lyDo, @maQL)
+      `);
+
+    await tx.commit();
+    txStarted = false;
+
+    res.json({
+      message: `Đã chuyển học viên ${pdk.HoTen} từ ${maLopCu} sang ${maLopMoi} (bảo toàn ${pdk.SoBuoiDaHoc} buổi đã học).`,
+      maLopCu,
+      maLopMoi
+    });
+  } catch (err) {
+    if (txStarted) { try { await tx.rollback(); } catch (_) {} }
+    console.error('Lỗi chuyển học viên:', err);
+    res.status(500).json({ error: 'Lỗi server: ' + err.message });
+  }
+});
+
+// 3. Gộp / Chuyển toàn bộ học viên đang học từ lớp nguồn sang lớp đích
+app.post('/api/quanly/gop-lop', async (req, res) => {
+  const maLopNguon = String(req.body.maLopNguon || '').trim();
+  const maLopDich = String(req.body.maLopDich || '').trim();
+  const lyDo = String(req.body.lyDo || '').trim() || `Gộp lớp ${maLopNguon} sang ${maLopDich}`;
+  const maQL = req.body.maQL ? String(req.body.maQL).trim() : null;
+
+  if (!maLopNguon || !maLopDich) {
+    return res.status(400).json({ error: 'Thiếu mã lớp nguồn hoặc lớp đích.' });
+  }
+  if (maLopNguon === maLopDich) {
+    return res.status(400).json({ error: 'Lớp nguồn và lớp đích không được trùng nhau.' });
+  }
+
+  const pool = await poolPromise;
+  const tx = new sql.Transaction(pool);
+  let txStarted = false;
+
+  try {
+    await tx.begin();
+    txStarted = true;
+
+    const rLops = await new sql.Request(tx)
+      .input('nguon', sql.VarChar(20), maLopNguon)
+      .input('dich', sql.VarChar(20), maLopDich)
+      .query(`SELECT MaLop, MaKhoaHoc FROM dbo.LOP_HOC WHERE MaLop IN (@nguon, @dich)`);
+    const lopN = rLops.recordset.find(x => String(x.MaLop).trim() === maLopNguon);
+    const lopD = rLops.recordset.find(x => String(x.MaLop).trim() === maLopDich);
+
+    if (!lopN || !lopD) {
+      await tx.rollback(); txStarted = false;
+      return res.status(404).json({ error: 'Không tìm thấy lớp nguồn hoặc lớp đích.' });
+    }
+    if (String(lopN.MaKhoaHoc).trim() !== String(lopD.MaKhoaHoc).trim()) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: 'Chỉ có thể gộp hai lớp thuộc cùng một Khóa học.' });
+    }
+
+    // Lấy danh sách học viên đang học ở lớp nguồn
+    const rDS = await new sql.Request(tx)
+      .input('nguon', sql.VarChar(20), maLopNguon)
+      .query(`
+        SELECT MaPhieuDK
+        FROM dbo.PHIEU_DANG_KY
+        WHERE MaLop = @nguon
+          AND ISNULL(TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+          AND ISNULL(TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+      `);
+    const dsChuyen = rDS.recordset || [];
+    if (!dsChuyen.length) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({ error: `Lớp ${maLopNguon} hiện không có học viên đang học nào để chuyển.` });
+    }
+
+    // Kiểm tra tổng chỗ trống của lớp đích
+    const rKH = await new sql.Request(tx)
+      .input('maKH', sql.VarChar(20), lopD.MaKhoaHoc)
+      .query(`SELECT * FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @maKH`);
+    const kh = rKH.recordset[0] || {};
+    const siSoToiDa = Number(kh.SiSoToiDa ?? kh.SoLuongToiDa ?? kh.SiSoMax ?? 5);
+
+    const rCntDich = await new sql.Request(tx)
+      .input('dich', sql.VarChar(20), maLopDich)
+      .query(`
+        SELECT COUNT(*) AS Total
+        FROM dbo.PHIEU_DANG_KY
+        WHERE MaLop = @dich
+          AND ISNULL(TrangThaiKhoaHoc, N'') <> N'DaTotNghiep'
+          AND ISNULL(TrangThaiDuyet, N'') NOT IN (N'TuChoi', N'Huy', N'DaHuy', N'Từ chối', N'Đã hủy', N'ChoDuyet', N'Chờ duyệt')
+      `);
+    const siSoDich = Number(rCntDich.recordset[0]?.Total || 0);
+    const choTrong = Math.max(0, siSoToiDa - siSoDich);
+
+    if (dsChuyen.length > choTrong) {
+      await tx.rollback(); txStarted = false;
+      return res.status(400).json({
+        error: `Lớp ${maLopDich} chỉ còn ${choTrong}/${siSoToiDa} chỗ trống, không đủ tiếp nhận ${dsChuyen.length} học viên từ ${maLopNguon}!`
+      });
+    }
+
+    // Chuyển từng phiếu & ghi lịch sử
+    for (const row of dsChuyen) {
+      const maPDK = String(row.MaPhieuDK).trim();
+      await new sql.Request(tx)
+        .input('maPDK', sql.VarChar(20), maPDK)
+        .input('dich', sql.VarChar(20), maLopDich)
+        .query(`UPDATE dbo.PHIEU_DANG_KY SET MaLop = @dich WHERE MaPhieuDK = @maPDK`);
+
+      await new sql.Request(tx)
+        .input('maPDK', sql.VarChar(20), maPDK)
+        .input('nguon', sql.VarChar(20), maLopNguon)
+        .input('dich', sql.VarChar(20), maLopDich)
+        .input('lyDo', sql.NVarChar(300), lyDo)
+        .input('maQL', sql.VarChar(20), maQL)
+        .query(`
+          INSERT INTO dbo.LICH_SU_CHUYEN_LOP (MaPhieuDK, MaLopCu, MaLopMoi, LoaiThaoTac, LyDo, MaQL)
+          VALUES (@maPDK, @nguon, @dich, N'GopLop', @lyDo, @maQL)
+        `);
+    }
+
+    await _dongBoSiSoLopTrongTx(tx, maLopNguon);
+    await _dongBoSiSoLopTrongTx(tx, maLopDich);
+
+    await tx.commit();
+    txStarted = false;
+
+    res.json({
+      message: `Đã chuyển toàn bộ ${dsChuyen.length} học viên từ ${maLopNguon} sang ${maLopDich} thành công!`,
+      soLuongDaChuyen: dsChuyen.length,
+      maLopNguon,
+      maLopDich
+    });
+  } catch (err) {
+    if (txStarted) { try { await tx.rollback(); } catch (_) {} }
+    console.error('Lỗi gộp lớp:', err);
+    res.status(500).json({ error: 'Lỗi server: ' + err.message });
+  }
+});
 app.listen(3000, () => {
     console.log('Server đang chạy tại: http://localhost:3000');
 });

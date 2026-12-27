@@ -956,23 +956,390 @@
 
       <!-- TAB 1: TỔNG QUAN HỆ THỐNG -->
       <section id="tongquan" class="section active">
+        <style>
+          @keyframes ovFadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes ovGlowFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+            50%      { transform: translate(-14px, 10px) scale(1.1); opacity: 0.72; }
+          }
+
+          /* ===== 1. BANNER CHÀO MỪNG: XANH ĐẠI DƯƠNG ĐỒNG BỘ TAB ĐÁNH GIÁ ===== */
+          #tongquan .ov-hero {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            padding: 24px 28px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #0b2545 0%, #07477a 52%, #0284c7 100%) !important;
+            border: 1px solid rgba(125, 211, 252, 0.28);
+            box-shadow: 0 14px 30px rgba(2, 132, 199, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            margin-bottom: 20px;
+            animation: ovFadeUp 0.35s ease both;
+          }
+          #tongquan .ov-hero::before,
+          #tongquan .ov-hero::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+          }
+          #tongquan .ov-hero::before {
+            width: 240px; height: 240px; top: -95px; right: 16%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, transparent 70%);
+            animation: ovGlowFloat 8s ease-in-out infinite;
+          }
+          #tongquan .ov-hero::after {
+            width: 190px; height: 190px; bottom: -85px; left: -40px;
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.28) 0%, transparent 70%);
+            animation: ovGlowFloat 10s ease-in-out infinite reverse;
+          }
+          #tongquan .ov-hero > * { position: relative; z-index: 1; }
+          #tongquan .ov-hero-left h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+          }
+          #tongquan .ov-hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+          }
+          #tongquan .ov-hero-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(6px);
+            color: #e0f2fe;
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 4px 11px;
+            border-radius: 999px;
+          }
+          #tongquan .ov-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+          }
+          #tongquan .ov-qbtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            backdrop-filter: blur(6px);
+            transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+          }
+          #tongquan .ov-qbtn:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: translateY(-2px);
+          }
+          #tongquan .ov-qbtn.primary {
+            background: #ffffff;
+            color: #0369a1;
+            border-color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(11, 37, 69, 0.22);
+          }
+          #tongquan .ov-qbtn.primary:hover {
+            background: #f0f9ff;
+            box-shadow: 0 10px 22px rgba(11, 37, 69, 0.28);
+          }
+
+          /* ===== 2. 4 THẺ KPI PASTEL DỊU, KHÔNG VIỀN GẮT ===== */
+          #tongquan .ov-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+          }
+          @media (max-width: 1180px) { #tongquan .ov-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+          @media (max-width: 640px)  { #tongquan .ov-kpi-grid { grid-template-columns: 1fr; } }
+
+          #tongquan .ov-kpi-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            padding: 18px 20px;
+            border: 1px solid #dbeafe !important;
+            border-top: 1px solid #dbeafe !important;
+            background: linear-gradient(155deg, #ffffff 42%, #f0f9ff 100%) !important;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+            animation: ovFadeUp 0.42s ease both;
+          }
+          #tongquan .ov-kpi-card::before { display: none !important; }
+          #tongquan .ov-kpi-card::after {
+            content: '';
+            position: absolute;
+            width: 135px; height: 135px; top: -58px; right: -46px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #bae6fd 0%, transparent 70%);
+            opacity: 0.55;
+            pointer-events: none;
+          }
+          #tongquan .ov-kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 26px rgba(15, 23, 42, 0.07);
+          }
+          #tongquan .ov-kpi-card.amber {
+            background: linear-gradient(155deg, #ffffff 42%, #fffbeb 100%) !important;
+            border-color: #fef3c7 !important;
+            animation-delay: 0.05s;
+          }
+          #tongquan .ov-kpi-card.amber::after { background: radial-gradient(circle, #fde68a 0%, transparent 70%); }
+          #tongquan .ov-kpi-card.green {
+            background: linear-gradient(155deg, #ffffff 42%, #f0fdf4 100%) !important;
+            border-color: #dcfce7 !important;
+            animation-delay: 0.1s;
+          }
+          #tongquan .ov-kpi-card.green::after { background: radial-gradient(circle, #bbf7d0 0%, transparent 70%); }
+          #tongquan .ov-kpi-card.purple {
+            background: linear-gradient(155deg, #ffffff 42%, #f5f3ff 100%) !important;
+            border-color: #ede9fe !important;
+            animation-delay: 0.15s;
+          }
+          #tongquan .ov-kpi-card.purple::after { background: radial-gradient(circle, #ddd6fe 0%, transparent 70%); }
+
+          #tongquan .ov-kpi-top {
+            position: relative; z-index: 1;
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+          }
+          #tongquan .ov-kpi-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+          }
+          #tongquan .ov-kpi-value {
+            margin-top: 6px;
+            font-size: 27px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+          }
+          #tongquan .ov-kpi-card.purple .ov-kpi-value { font-size: 22px; color: #0284c7; }
+          #tongquan .ov-kpi-icon {
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            background: #e0f2fe; color: #0284c7;
+            flex-shrink: 0;
+          }
+          #tongquan .ov-kpi-card.amber .ov-kpi-icon  { background: #fef3c7; color: #d97706; }
+          #tongquan .ov-kpi-card.green .ov-kpi-icon  { background: #dcfce7; color: #059669; }
+          #tongquan .ov-kpi-card.purple .ov-kpi-icon { background: #ede9fe; color: #7c3aed; }
+          #tongquan .ov-kpi-foot {
+            position: relative; z-index: 1;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.28);
+            font-size: 12px; color: #64748b;
+          }
+
+          /* ===== THẺ NỘI DUNG CHUNG ===== */
+          #tongquan .ov-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px 22px;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.035);
+            display: flex;
+            flex-direction: column;
+            animation: ovFadeUp 0.45s ease both;
+          }
+          #tongquan .ov-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+          }
+          #tongquan .ov-card-head h3 {
+            margin: 0;
+            font-size: 15.5px;
+            font-weight: 800;
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.01em;
+          }
+          #tongquan .ov-head-icon {
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #f0f9ff; color: #0284c7;
+            flex-shrink: 0;
+          }
+          #tongquan .ov-link-btn {
+            background: #f8fafc;
+            color: #0369a1;
+            border: 1px solid #e2e8f0;
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+          }
+          #tongquan .ov-link-btn:hover {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff;
+          }
+
+          /* ===== 3. HÀNG BIỂU ĐỒ ===== */
+          #tongquan .ov-mid-grid {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
+          }
+          @media (max-width: 1024px) { #tongquan .ov-mid-grid { grid-template-columns: 1fr; } }
+
+          /* ===== 4. LỊCH DẠY HÔM NAY TOÀN CHIỀU RỘNG (XÓA SẠCH MẢNG TRẮNG) ===== */
+          #tongquan .ov-today-card {
+            margin-bottom: 18px;
+          }
+          #tongquan #ovTodayList.today-list {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+            gap: 12px !important;
+          }
+
+          /* ===== 5. HAI CỘT VẬN HÀNH CÂN ĐỐI CHIỀU CAO ===== */
+          #tongquan .ov-ops-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
+            align-items: stretch;
+          }
+          @media (max-width: 1024px) { #tongquan .ov-ops-grid { grid-template-columns: 1fr; } }
+
+          #tongquan #ovClassCapacity,
+          #tongquan #ovRecentTickets {
+            max-height: 375px !important;
+            overflow-y: auto !important;
+            padding-right: 6px;
+          }
+          #tongquan #ovClassCapacity::-webkit-scrollbar,
+          #tongquan #ovRecentTickets::-webkit-scrollbar { width: 5px; }
+          #tongquan #ovClassCapacity::-webkit-scrollbar-track,
+          #tongquan #ovRecentTickets::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+          #tongquan #ovClassCapacity::-webkit-scrollbar-thumb,
+          #tongquan #ovRecentTickets::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+          #tongquan #ovClassCapacity::-webkit-scrollbar-thumb:hover,
+          #tongquan #ovRecentTickets::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+          /* ===== 6. THANH THÔNG TIN TRUNG TÂM 3 CỘT ĐỀU NGANG ===== */
+          #tongquan .ov-policy-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 16px !important;
+            margin-top: 0 !important;
+          }
+          @media (max-width: 960px) { #tongquan .ov-policy-grid { grid-template-columns: 1fr !important; } }
+
+          #tongquan .ov-policy-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+          }
+          #tongquan .ov-policy-item:hover {
+            transform: translateY(-3px);
+            border-color: #bae6fd;
+            box-shadow: 0 10px 22px rgba(2, 132, 199, 0.08);
+          }
+          #tongquan .ov-policy-icon {
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+          }
+          #tongquan .ov-policy-icon.ic-blue  { background: #e0f2fe; color: #0284c7; }
+          #tongquan .ov-policy-icon.ic-teal  { background: #ccfbf1; color: #0f766e; }
+          #tongquan .ov-policy-icon.ic-amber { background: #fef3c7; color: #d97706; }
+          #tongquan .ov-policy-item strong {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+          }
+          #tongquan .ov-policy-item span {
+            display: block;
+            font-size: 12.5px;
+            color: #64748b;
+            line-height: 1.5;
+          }
+        </style>
+
+        <!-- TẦNG 1: BANNER CHÀO MỪNG & THAO TÁC NHANH -->
         <div class="ov-hero">
           <div class="ov-hero-left">
-            <h2 id="ovGreeting">Xin chào, Quản lý Trung tâm 👋</h2>
+            <h2 id="ovGreeting">Xin chào, Quản lý Trung tâm</h2>
             <div class="ov-hero-meta">
-              <span id="ovTodayDate">📅 Đang cập nhật ngày...</span>
-              <span>📍 Bể bơi KS Park View Huế</span>
-              <span id="ovTodayNhom">🏊 Nhóm lịch hôm nay: —</span>
+              <span id="ovTodayDate">Đang cập nhật ngày...</span>
+              <span>Bể bơi KS Park View Huế</span>
+              <span id="ovTodayNhom">Nhóm lịch hôm nay: —</span>
             </div>
           </div>
           <div class="ov-quick-actions">
-            <button type="button" class="ov-qbtn primary" onclick="openAddLopModal()">+ Mở lớp mới</button>
-            <button type="button" class="ov-qbtn" onclick="switchTab('khoahoc'); toggleFormKhoaHoc(true)">+ Thêm khóa học</button>
-            <button type="button" class="ov-qbtn" onclick="goTodaySchedule()">📅 Lịch hôm nay</button>
-            <button type="button" class="ov-qbtn" onclick="switchTab('duyetphieu')">📝 Duyệt phiếu</button>
+            <button type="button" class="ov-qbtn primary" onclick="openAddLopModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Mở lớp mới
+            </button>
+            <button type="button" class="ov-qbtn" onclick="switchTab('khoahoc'); toggleFormKhoaHoc(true)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Thêm khóa học
+            </button>
+            <button type="button" class="ov-qbtn" onclick="goTodaySchedule()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Lịch hôm nay
+            </button>
+            <button type="button" class="ov-qbtn" onclick="switchTab('duyetphieu')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              Duyệt phiếu
+            </button>
           </div>
         </div>
 
+        <!-- TẦNG 2: 4 THẺ CHỈ SỐ KPI -->
         <div class="ov-kpi-grid">
           <div class="ov-kpi-card" onclick="switchTab('thoikhoabieu')" title="Xem chi tiết các lớp đang học">
             <div class="ov-kpi-top">
@@ -980,7 +1347,9 @@
                 <div class="ov-kpi-label">Học viên đang học</div>
                 <div class="ov-kpi-value" id="statHV">0</div>
               </div>
-              <div class="ov-kpi-icon">🏊</div>
+              <div class="ov-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
             </div>
             <div class="ov-kpi-foot">
               <span id="statHVCapacity">Đang tính sức chứa...</span>
@@ -994,7 +1363,9 @@
                 <div class="ov-kpi-label">Phiếu chờ duyệt</div>
                 <div class="ov-kpi-value" id="statChoDuyet">0</div>
               </div>
-              <div class="ov-kpi-icon">📝</div>
+              <div class="ov-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
             </div>
             <div class="ov-kpi-foot">
               <span id="statTienChoDuyet">Dự kiến: 0 ₫</span>
@@ -1008,7 +1379,9 @@
                 <div class="ov-kpi-label">Lớp học đang mở</div>
                 <div class="ov-kpi-value" id="statLop">0</div>
               </div>
-              <div class="ov-kpi-icon">📅</div>
+              <div class="ov-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
             </div>
             <div class="ov-kpi-foot">
               <span id="statLopSub">0 lớp đầy • 0 khóa học</span>
@@ -1020,9 +1393,11 @@
             <div class="ov-kpi-top">
               <div>
                 <div class="ov-kpi-label">Doanh thu kỳ gần nhất</div>
-                <div class="ov-kpi-value" id="statDoanhThuNhanh" style="font-size: 22px; color: #0284c7;">0 ₫</div>
+                <div class="ov-kpi-value" id="statDoanhThuNhanh">0 ₫</div>
               </div>
-              <div class="ov-kpi-icon">💰</div>
+              <div class="ov-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </div>
             </div>
             <div class="ov-kpi-foot">
               <span id="statDoanhThuSub">0 phiếu đã thu</span>
@@ -1031,10 +1406,11 @@
           </div>
         </div>
 
+        <!-- TẦNG 3: 2 BIỂU ĐỒ PHÂN TÍCH DOANH THU -->
         <div class="ov-mid-grid">
           <div class="ov-card">
             <div class="ov-card-head">
-              <h3 id="ovChartThangTitle">📈 Xu hướng doanh thu năm 2026</h3>
+              <h3 id="ovChartThangTitle">Xu hướng doanh thu năm 2026</h3>
               <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Xem chi tiết →</button>
             </div>
             <div class="ov-chart-box">
@@ -1044,7 +1420,12 @@
 
           <div class="ov-card">
             <div class="ov-card-head">
-              <h3>🎯 Cơ cấu doanh thu theo Khóa học</h3>
+              <h3>
+                <span class="ov-head-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                </span>
+                Cơ cấu doanh thu theo Khóa học
+              </h3>
               <button type="button" class="ov-link-btn" onclick="switchTab('khoahoc')">Bảng giá →</button>
             </div>
             <div class="ov-chart-box">
@@ -1053,86 +1434,78 @@
           </div>
         </div>
 
-        <div class="ov-bottom-grid">
+        <!-- TẦNG 4: LỊCH DẠY HÔM NAY (TOÀN CHIỀU RỘNG, XẾP LƯỚI NGANG) -->
+        <div class="ov-card ov-today-card">
+          <div class="ov-card-head">
+            <h3 id="ovTodayScheduleTitle">Lịch dạy hôm nay</h3>
+            <button type="button" class="ov-link-btn" onclick="goTodaySchedule()">Mở toàn bộ TKB →</button>
+          </div>
+          <div id="ovTodayList" class="today-list">
+            <p style="color:#94a3b8; font-size:13px;">Đang tải lịch dạy hôm nay...</p>
+          </div>
+          <div id="ovTodayBuBox" class="today-bu-banner hidden"></div>
+        </div>
+
+        <!-- TẦNG 5: 2 CỘT VẬN HÀNH BẰNG CHIỀU CAO -->
+        <div class="ov-ops-grid">
           <div class="ov-card">
             <div class="ov-card-head">
-              <h3 id="ovTodayScheduleTitle">📅 Lịch dạy hôm nay</h3>
-              <button type="button" class="ov-link-btn" onclick="goTodaySchedule()">Mở toàn bộ TKB →</button>
+              <h3>
+                <span class="ov-head-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </span>
+                Sĩ số &amp; Mức lấp đầy các lớp
+              </h3>
+              <button type="button" class="ov-link-btn" onclick="openAddLopModal()">+ Mở lớp</button>
             </div>
-            <div id="ovTodayList" class="today-list">
-              <p style="color:#94a3b8; font-size:13px;">Đang tải lịch dạy hôm nay...</p>
-            </div>
-            <div id="ovTodayBuBox" class="today-bu-banner hidden"></div>
+            <div id="ovClassCapacity" class="cap-list"></div>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 18px;">
-            <div class="ov-card">
-              <div class="ov-card-head">
-                <h3>📊 Sĩ số & Mức lấp đầy các lớp</h3>
-                <button type="button" class="ov-link-btn" onclick="openAddLopModal()">+ Mở lớp</button>
-              </div>
-              <style>
-          #ovClassCapacity {
-            max-height: 495px !important;
-            overflow-y: auto !important;
-            padding-right: 6px;
-          }
-          #ovClassCapacity::-webkit-scrollbar {
-            width: 6px;
-          }
-          #ovClassCapacity::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 999px;
-          }
-          #ovClassCapacity::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 999px;
-          }
-          #ovClassCapacity::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-          }
-        </style>
-        <div id="ovClassCapacity" class="cap-list"></div>
+          <div class="ov-card">
+            <div class="ov-card-head">
+              <h3>
+                <span class="ov-head-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </span>
+                Phiếu thu / Đăng ký gần đây
+              </h3>
+              <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
             </div>
+            <div id="ovRecentTickets" class="recent-list"></div>
+          </div>
+        </div>
 
-    <div class="ov-card kn-recent-full">
-    <div class="ov-card-head">
-      <h3>🧾 Phiếu thu / Đăng ký gần đây</h3>
-      <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
-    </div>
-    <div id="ovRecentTickets" class="recent-list"></div>
-  </div>
-
+        <!-- TẦNG 6: THÔNG TIN VẬN HÀNH TRUNG TÂM (3 CỘT NGANG ĐỀU) -->
         <div class="ov-policy-grid">
           <div class="ov-policy-item">
-            <div class="ov-policy-icon">📍</div>
+            <div class="ov-policy-icon ic-blue">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
             <div>
               <strong>Địa điểm giảng dạy</strong>
               <span>Bể bơi Khách sạn Park View — 09 Ngô Quyền / 02 Trần Cao Vân, TP. Huế.</span>
             </div>
           </div>
-          <div class="ov-policy-item">
 
-            <div class="ov-policy-icon">⏰</div>
+          <div class="ov-policy-item">
+            <div class="ov-policy-icon ic-teal">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
             <div>
               <strong>Khung giờ hoạt động</strong>
               <span>Thứ 2 – Thứ 7 gồm 9 suất/ngày (Sáng 05:30–09:30, Chiều tối 15:30–20:30).</span>
             </div>
           </div>
+
           <div class="ov-policy-item">
-            <div class="ov-policy-icon">🎁</div>
+            <div class="ov-policy-icon ic-amber">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            </div>
             <div>
               <strong>Chính sách ưu đãi nhóm Trẻ em</strong>
               <span>Từ 02 trẻ tặng kính/mũ bơi; từ 03 trẻ giảm 100.000₫/học viên (tự kiểm soát tồn kho).</span>
             </div>
-        </div>
-
-        <div class="ov-card kn-recent-full" style="margin-top: 20px;">
-          <div class="ov-card-head">
-            <h3>🧾 Phiếu thu / Đăng ký gần đây</h3>
-            <button type="button" class="ov-link-btn" onclick="switchTab('doanhthu')">Sổ chi tiết →</button>
           </div>
-          <div id="ovRecentTickets" class="recent-list"></div>
         </div>
       </section>
       <!-- TAB 2: QUẢN LÝ KHÓA HỌC -->
@@ -1205,12 +1578,7 @@
                 <option value="3-5-7">Chỉ lịch Thứ 3 - 5 - 7</option>
                 <option value="LinhHoat">Chỉ lớp Linh hoạt</option>
               </select>
-                            <select id="filterNgay" onchange="renderThoiKhoaBieu()">
-                <option value="ALL">Tất cả lịch học</option>
-                <option value="2-4-6">Chỉ lịch Thứ 2 - 4 - 6</option>
-                <option value="3-5-7">Chỉ lịch Thứ 3 - 5 - 7</option>
-                <option value="LinhHoat">Chỉ lớp Linh hoạt</option>
-              </select>
+                           
               <select id="filterHLV" onchange="renderThoiKhoaBieu()">
                 <option value="ALL">Tất cả HLV</option>
               </select>
@@ -1828,92 +2196,461 @@
       <!-- TAB: QUẢN LÝ HUẤN LUYỆN VIÊN -->
       <section id="giaovien" class="section">
         <style>
-          #giaovien, #giaovien * { font-family: inherit; box-sizing: border-box; }
+          @keyframes gvFadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+
           #giaovien .gv-shell {
-            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
-            padding: 22px 24px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px 26px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
           }
+
+          /* Header + Ô tìm kiếm gọn đặt dưới nút Thêm HLV */
           #giaovien .gv-head {
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f1f5f9;
           }
-          #giaovien .gv-title { margin: 0; font-size: 19px; font-weight: 700; color: #0f172a; }
-          #giaovien .gv-subtitle { margin: 4px 0 0; font-size: 13px; color: #64748b; }
-          #giaovien .gv-actions { display: flex; gap: 8px; align-items: center; }
+          #giaovien .gv-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+          }
+          #giaovien .gv-subtitle {
+            margin: 5px 0 0;
+            font-size: 13.5px;
+            color: #64748b;
+          }
+          #giaovien .gv-head-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+          }
+          #giaovien .gv-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+          }
           #giaovien .gv-btn-primary {
-            background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: none;
-            padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-            cursor: pointer; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25); transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #ffffff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
           }
-          #giaovien .gv-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(2, 132, 199, 0.35); }
+          #giaovien .gv-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.34);
+          }
           #giaovien .gv-btn-ghost {
-            background: #f8fafc; color: #334155; border: 1px solid #cbd5e1;
-            padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
-            cursor: pointer; transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            padding: 8px 13px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
           }
-          #giaovien .gv-btn-ghost:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+          #giaovien .gv-btn-ghost:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #0f172a;
+          }
 
+          /* Ô tìm kiếm mini có gu */
+          #giaovien .gv-search-box {
+            position: relative;
+            width: 276px;
+            max-width: 100%;
+          }
+          #giaovien .gv-search-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            pointer-events: none;
+            display: flex;
+          }
+          #giaovien .gv-search-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 12px 7px 34px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #0f172a;
+            background: #f8fafc;
+            outline: none;
+            transition: all 0.2s ease;
+          }
+          #giaovien .gv-search-input::placeholder {
+            color: #94a3b8;
+          }
+          #giaovien .gv-search-input:focus {
+            background: #ffffff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+          }
+
+          /* 3 thẻ KPI tinh gọn */
           #giaovien .gv-kpi-grid {
-            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 20px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin: 20px 0 22px;
           }
-          @media (max-width: 860px) { #giaovien .gv-kpi-grid { grid-template-columns: 1fr; } }
+          @media (max-width: 860px) {
+            #giaovien .gv-kpi-grid { grid-template-columns: 1fr; }
+            #giaovien .gv-head-right { align-items: stretch; width: 100%; }
+            #giaovien .gv-search-box { width: 100%; }
+          }
           #giaovien .gv-kpi-card {
-            position: relative; overflow: hidden; border-radius: 14px; padding: 18px 20px;
-            display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-            border: 1px solid transparent; transition: transform 0.22s ease, box-shadow 0.22s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+            animation: gvFadeUp 0.4s ease both;
           }
-          #giaovien .gv-kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
-          #giaovien .gv-kpi-card:hover { transform: translateY(-3px); }
-          #giaovien .gv-kpi-blue { background: linear-gradient(135deg, #fff 0%, #e0f2fe 100%); border-color: #bae6fd; }
-          #giaovien .gv-kpi-blue::before { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+          #giaovien .gv-kpi-card::after {
+            content: '';
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            top: -55px;
+            right: -45px;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.55;
+          }
+          #giaovien .gv-kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
+          }
+          #giaovien .gv-kpi-blue {
+            background: linear-gradient(155deg, #ffffff 40%, #f0f9ff 100%);
+            border-color: #dbeafe;
+          }
+          #giaovien .gv-kpi-blue::after { background: radial-gradient(circle, #bae6fd 0%, transparent 70%); }
           #giaovien .gv-kpi-blue .gv-kpi-value { color: #0369a1; }
-          #giaovien .gv-kpi-blue .gv-kpi-icon { background: linear-gradient(135deg, #0284c7, #38bdf8); }
-          #giaovien .gv-kpi-green { background: linear-gradient(135deg, #fff 0%, #dcfce7 100%); border-color: #bbf7d0; }
-          #giaovien .gv-kpi-green::before { background: linear-gradient(90deg, #059669, #34d399); }
-          #giaovien .gv-kpi-green .gv-kpi-value { color: #047857; }
-          #giaovien .gv-kpi-green .gv-kpi-icon { background: linear-gradient(135deg, #059669, #34d399); }
-          #giaovien .gv-kpi-amber { background: linear-gradient(135deg, #fff 0%, #fef3c7 100%); border-color: #fde68a; }
-          #giaovien .gv-kpi-amber::before { background: linear-gradient(90deg, #f59e0b, #fb923c); }
-          #giaovien .gv-kpi-amber .gv-kpi-icon { background: linear-gradient(135deg, #f59e0b, #f97316); }
+          #giaovien .gv-kpi-blue .gv-kpi-icon { background: #e0f2fe; color: #0284c7; }
 
-          #giaovien .gv-kpi-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #475569; }
-          #giaovien .gv-kpi-value { margin-top: 6px; font-size: 26px; font-weight: 800; line-height: 1.2; }
-          #giaovien .gv-kpi-sub { margin-top: 5px; font-size: 12.5px; color: #475569; }
+          #giaovien .gv-kpi-green {
+            background: linear-gradient(155deg, #ffffff 40%, #f0fdf4 100%);
+            border-color: #dcfce7;
+            animation-delay: 0.06s;
+          }
+          #giaovien .gv-kpi-green::after { background: radial-gradient(circle, #bbf7d0 0%, transparent 70%); }
+          #giaovien .gv-kpi-green .gv-kpi-value { color: #047857; }
+          #giaovien .gv-kpi-green .gv-kpi-icon { background: #dcfce7; color: #059669; }
+
+          #giaovien .gv-kpi-amber {
+            background: linear-gradient(155deg, #ffffff 40%, #fffbeb 100%);
+            border-color: #fef3c7;
+            animation-delay: 0.12s;
+          }
+          #giaovien .gv-kpi-amber::after { background: radial-gradient(circle, #fde68a 0%, transparent 70%); }
+          #giaovien .gv-kpi-amber .gv-kpi-icon { background: #fef3c7; color: #d97706; }
+
+          #giaovien .gv-kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #64748b;
+          }
+          #giaovien .gv-kpi-value {
+            margin-top: 6px;
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+          }
+          #giaovien .gv-kpi-sub {
+            margin-top: 5px;
+            font-size: 12.5px;
+            color: #64748b;
+          }
           #giaovien .gv-kpi-icon {
-            width: 42px; height: 42px; border-radius: 12px; display: flex;
-            align-items: center; justify-content: center; font-size: 19px; color: #fff; flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
           }
           #giaovien .gv-kpi-link {
-            margin-top: 10px; display: inline-flex; align-items: center; gap: 6px;
-            background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none;
-            border-radius: 9px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f172a;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            padding: 7px 13px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.18s ease, transform 0.18s ease;
           }
-          #giaovien .gv-pill {
-            padding: 7px 13px; border-radius: 999px; border: 1px solid #cbd5e1;
-            background: #ffffff; color: #475569; font-size: 12.5px; font-weight: 600;
-            cursor: pointer; transition: all 0.16s ease;
+          #giaovien .gv-kpi-link:hover {
+            background: #0284c7;
+            transform: translateX(2px);
           }
-          #giaovien .gv-pill:hover { border-color: #0284c7; color: #0284c7; }
-          #giaovien .gv-pill.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+
+          /* Lưới thẻ HLV đều chiều cao & hiện đại */
+          #giaovien #gvCardsGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 18px;
+            align-items: stretch;
+          }
+          #giaovien .gv-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+            animation: gvFadeUp 0.45s ease both;
+          }
+          #giaovien .gv-card:hover {
+            transform: translateY(-4px);
+            border-color: #7dd3fc;
+            box-shadow: 0 14px 28px rgba(2, 132, 199, 0.1);
+          }
+          #giaovien .gv-avatar-wrap {
+            width: 72px;
+            height: 86px;
+            border-radius: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #e0f2fe;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #0369a1;
+          }
+          #giaovien .gv-avatar-wrap img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            object-position: center;
+            transform: scale(1.2);
+            transform-origin: center;
+          }
+          #giaovien .gv-code-pill {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #0369a1;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            padding: 2px 8px;
+            border-radius: 6px;
+          }
+          #giaovien .gv-status-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+          }
+          #giaovien .gv-status-dot.is-active { background: #f0fdf4; color: #15803d; }
+          #giaovien .gv-status-dot.is-locked { background: #fef2f2; color: #b91c1c; }
+          #giaovien .gv-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            color: #64748b;
+            margin-top: 3px;
+          }
+          #giaovien .gv-card-body {
+            flex: 1;
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 13px;
+            padding: 13px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+          }
+          #giaovien .gv-spec-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+          }
+          #giaovien .gv-spec-val {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-top: 2px;
+          }
+          #giaovien .gv-class-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+          }
+          #giaovien .gv-class-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            padding: 3px 8px;
+            font-size: 11.5px;
+            color: #334155;
+          }
+          #giaovien .gv-class-chip b {
+            color: #0f172a;
+            font-weight: 700;
+          }
+          #giaovien .gv-class-chip span {
+            color: #64748b;
+            font-size: 11px;
+          }
+          #giaovien .gv-card-foot {
+            margin-top: auto;
+            display: flex;
+            gap: 9px;
+            padding-top: 4px;
+          }
+          #giaovien .gv-btn-card-edit {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+          }
+          #giaovien .gv-btn-card-edit:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #0f172a;
+          }
+          #giaovien .gv-btn-card-cal {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #f0f9ff;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+          }
+          #giaovien .gv-btn-card-cal:hover {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff;
+          }
+
+          /* Phân bổ tải giảng dạy */
           #giaovien .gv-workload-box {
-            margin-top: 22px; padding: 18px 20px; background: #f8fafc;
-            border: 1px solid #e2e8f0; border-radius: 14px;
+            margin-top: 22px;
+            padding: 18px 20px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
           }
           #giaovien .gv-workload-head {
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
           }
         </style>
 
         <div class="gv-shell">
           <div class="gv-head">
             <div>
-              <h3 class="gv-title">Đội ngũ Huấn luyện viên (Giáo viên)</h3>
+              <h3 class="gv-title">Đội ngũ Huấn luyện viên</h3>
               <p class="gv-subtitle">Quản lý hồ sơ chuyên môn, tài khoản giảng dạy và cân đối lịch đứng lớp.</p>
             </div>
-            <div class="gv-actions">
-              <button type="button" class="gv-btn-ghost" onclick="loadQuanLyGiaoVien()">🔄 Làm mới</button>
-              <button type="button" class="gv-btn-primary" onclick="openModalGiaoVien()">+ Thêm HLV mới</button>
+
+            <div class="gv-head-right">
+              <div class="gv-actions">
+                <button type="button" class="gv-btn-ghost" onclick="loadQuanLyGiaoVien()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                  Làm mới
+                </button>
+                <button type="button" class="gv-btn-primary" onclick="openModalGiaoVien()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm HLV mới
+                </button>
+              </div>
+
+              <div class="gv-search-box">
+                <span class="gv-search-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input id="gvSearchInput" class="gv-search-input" type="text" oninput="filterGiaoVienCards()" placeholder="Tìm tên HLV, mã GV hoặc mã lớp..." />
+              </div>
             </div>
           </div>
 
@@ -1925,7 +2662,9 @@
                 <div id="kpiTongHLV" class="gv-kpi-value">0 HLV</div>
                 <div class="gv-kpi-sub">Sẵn sàng phụ trách lớp tại bể</div>
               </div>
-              <div class="gv-kpi-icon">👨‍🏫</div>
+              <div class="gv-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
             </div>
 
             <div class="gv-kpi-card gv-kpi-green">
@@ -1934,7 +2673,9 @@
                 <div id="kpiTongLopHLV" class="gv-kpi-value">0 lớp</div>
                 <div id="kpiTrungBinhLop" class="gv-kpi-sub">Trung bình 0 lớp / HLV</div>
               </div>
-              <div class="gv-kpi-icon">📅</div>
+              <div class="gv-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
             </div>
 
             <div class="gv-kpi-card gv-kpi-amber">
@@ -1944,37 +2685,27 @@
                   Điểm sao &amp; nhận xét từ học viên
                 </div>
                 <button type="button" class="gv-kpi-link" onclick="switchTab('danhgia')">
-                  ⭐ Xem đánh giá HLV →
+                  Xem đánh giá HLV →
                 </button>
               </div>
-              <div class="gv-kpi-icon">⭐</div>
-            </div>
-          </div>
-
-          <!-- Thanh tìm kiếm & lọc chuyên môn -->
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
-            <input id="gvSearchInput" type="text" oninput="filterGiaoVienCards()" placeholder="🔍 Tìm theo tên HLV, mã GV hoặc mã lớp (vd: LOP01)..."
-              style="flex:1; min-width:220px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:13.5px; background:#fff; outline:none;" />
-            <div id="gvFilterPills" style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="gv-pill active" onclick="setGvChuyenMonFilter('', this)">Tất cả</button>
-              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Trẻ em', this)">Trẻ em</button>
-              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Người lớn', this)">Người lớn &amp; Nâng cao</button>
-              <button type="button" class="gv-pill" onclick="setGvChuyenMonFilter('Kèm riêng', this)">Kèm riêng 1:1</button>
+              <div class="gv-kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
             </div>
           </div>
 
           <!-- Lưới thẻ HLV -->
-          <div id="gvCardsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:18px;"></div>
+          <div id="gvCardsGrid"></div>
 
           <!-- Phân bổ tải giảng dạy -->
           <div class="gv-workload-box">
             <div class="gv-workload-head">
               <div>
-                <h4 style="margin:0; font-size:15.5px; font-weight:700; color:#0f172a;">📊 Phân bổ tải giảng dạy theo Huấn luyện viên</h4>
+                <h4 style="margin:0; font-size:15.5px; font-weight:700; color:#0f172a;">Phân bổ tải giảng dạy theo Huấn luyện viên</h4>
                 <p style="margin:3px 0 0; font-size:12.5px; color:#64748b;">Đối chiếu số lớp đang đứng để ưu tiên xếp lớp mới cho HLV còn trống ca.</p>
               </div>
               <button type="button" class="gv-btn-ghost" onclick="switchTab('thoikhoabieu')">
-                📅 Điều phối lịch dạy →
+                Điều phối lịch dạy →
               </button>
             </div>
             <div id="gvWorkloadBars" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -2119,36 +2850,152 @@
             overflow: hidden;
           }
           #danhgia .dg-bar-fill {
+            position: relative;
+            overflow: hidden;
             height: 100%;
             border-radius: 999px;
-            transition: width 0.35s ease;
+            transform-origin: left center;
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: dgBarGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          #danhgia .dg-bar-fill::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
+            animation: dgShimmer 2.6s ease-in-out infinite;
+          }
+
+          /* ===== HIỆU ỨNG CHUYỂN ĐỘNG ===== */
+          @keyframes dgWaterGlow {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+            50%      { transform: translate(-14px, 10px) scale(1.12); opacity: 0.78; }
+          }
+          @keyframes dgBarGrow {
+            from { transform: scaleX(0); }
+            to   { transform: scaleX(1); }
+          }
+          @keyframes dgShimmer {
+            0%   { transform: translateX(-120%); }
+            100% { transform: translateX(220%); }
+          }
+          @keyframes dgCardRise {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes dgStarPulse {
+            0%, 100% { text-shadow: 0 0 8px rgba(251, 191, 36, 0.35); }
+            50%      { text-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
+          }
+
+          /* ===== KHỐI PHÂN BỔ SAO TOÀN TRUNG TÂM: NỀN XANH ĐẠI DƯƠNG KHÁC BIỆT ===== */
+          #danhgia #qlRatingBreakdown {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(145deg, #0b2545 0%, #07477a 52%, #0284c7 100%) !important;
+            border: 1px solid rgba(125, 211, 252, 0.35) !important;
+            border-radius: 16px;
+            box-shadow: 0 14px 32px rgba(2, 132, 199, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            animation: dgCardRise 0.45s ease both;
+            transition: transform 0.28s ease, box-shadow 0.28s ease;
+          }
+          #danhgia #qlRatingBreakdown:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 38px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+          }
+          #danhgia #qlRatingBreakdown::before,
+          #danhgia #qlRatingBreakdown::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+          }
+          #danhgia #qlRatingBreakdown::before {
+            width: 210px;
+            height: 210px;
+            top: -75px;
+            right: -65px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, transparent 70%);
+            animation: dgWaterGlow 7s ease-in-out infinite;
+          }
+          #danhgia #qlRatingBreakdown::after {
+            width: 170px;
+            height: 170px;
+            bottom: -70px;
+            left: -55px;
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.35) 0%, transparent 70%);
+            animation: dgWaterGlow 9s ease-in-out infinite reverse;
+          }
+          #danhgia #qlRatingBreakdown > * {
+            position: relative;
+            z-index: 1;
+          }
+          #danhgia #qlRatingBreakdown > div:first-child {
+            color: #bae6fd !important;
+            letter-spacing: 0.06em;
+          }
+          #danhgia #qlRatingBreakdown .dg-score-hero {
+            border-bottom: 1px dashed rgba(186, 230, 253, 0.32) !important;
+          }
+          #danhgia #qlRatingBreakdown .dg-score-num {
+            color: #ffffff !important;
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+          }
+          #danhgia #qlRatingBreakdown .dg-score-max {
+            color: #7dd3fc !important;
+          }
+          #danhgia #qlRatingBreakdown .dg-score-hero div {
+            color: #e0f2fe !important;
+          }
+          #danhgia #qlRatingBreakdown .dg-score-hero b {
+            color: #ffffff !important;
+          }
+          #danhgia #qlRatingBreakdown .dg-stars-big {
+            color: #fbbf24 !important;
+            animation: dgStarPulse 2.8s ease-in-out infinite;
+          }
+          #danhgia #qlRatingBreakdown .dg-bar-row strong {
+            color: #f8fafc !important;
+          }
+          #danhgia #qlRatingBreakdown .dg-bar-row span {
+            color: #bae6fd !important;
+            font-weight: 600;
+          }
+          #danhgia #qlRatingBreakdown .dg-bar-track {
+            background: rgba(255, 255, 255, 0.18) !important;
           }
 
           /* Lưới thẻ HLV có click để lọc */
           #danhgia .dg-hlv-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 14px;
           }
           #danhgia .dg-hlv-card {
-            background: #ffffff;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
             border: 1.5px solid #e2e8f0;
             border-top: 3px solid #0284c7;
             border-radius: 14px;
             padding: 15px 16px;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            animation: dgCardRise 0.45s ease both;
           }
+          #danhgia .dg-hlv-card:nth-child(2) { animation-delay: 0.08s; }
+          #danhgia .dg-hlv-card:nth-child(3) { animation-delay: 0.16s; }
+          #danhgia .dg-hlv-card:nth-child(4) { animation-delay: 0.24s; }
           #danhgia .dg-hlv-card:hover {
-            border-color: #7dd3fc;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 18px rgba(2, 132, 199, 0.1);
+            border-color: #38bdf8;
+            transform: translateY(-5px);
+            box-shadow: 0 14px 28px rgba(2, 132, 199, 0.14);
           }
           #danhgia .dg-hlv-card.is-filtered {
             border: 2px solid #0284c7;
-            background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 55%);
-            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14), 0 8px 20px rgba(2, 132, 199, 0.14);
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.16), 0 12px 24px rgba(2, 132, 199, 0.16);
           }
           #danhgia .dg-filter-pill {
             display: inline-flex;
@@ -2188,7 +3035,9 @@
           #danhgia .dg-crit-fill {
             height: 100%;
             border-radius: 999px;
-            transition: width 0.35s ease;
+            transform-origin: left center;
+            transition: width 0.4s ease;
+            animation: dgBarGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
           }
 
           /* Nhãn cảm xúc & tô màu cảnh báo */
@@ -2207,6 +3056,12 @@
           #danhgia .dg-sent-warn  { background: #ffedd5; color: #c2410c; }
           #danhgia .dg-sent-alert { background: #fee2e2; color: #b91c1c; }
 
+          #danhgia #qlDanhGiaTableBody tr {
+            transition: background-color 0.2s ease;
+          }
+          #danhgia #qlDanhGiaTableBody tr:hover {
+            background-color: #f0f9ff;
+          }
           #danhgia tr.dg-row-warn { background: #fff7ed; }
           #danhgia tr.dg-row-warn td:first-child { border-left: 4px solid #f97316; }
           #danhgia tr.dg-row-alert { background: #fef2f2; }
@@ -3536,15 +4391,38 @@
       renderThoiKhoaBieu();
     }
 
-    function renderLopCard(l) {
+function renderLopCard(l) {
       const isFlex = l.ngay === 'LinhHoat';
+      const siSoHienTai = parseInt(String(l.siSo || '0').split('/')[0], 10) || 0;
+      const isFull = l.trangThai === 'Đã đầy';
+
       return `
-        <div class="class-box ${isFlex ? 'linh-hoat' : ''}" onclick="openClassModal('${l.maLop}')" title="Bấm để xem danh sách học viên">
-          <strong>${l.maLop}</strong> - ${l.tenKhoa}<br />
-          <span style="font-size:12px; color:#475569;">${l.hlv} | Sĩ số: ${l.siSo}</span>
-          <span class="badge ${l.trangThai === 'Đã đầy' ? 'badge-orange' : 'badge-green'}">${l.trangThai}</span>
-          ${isFlex ? '<span class="badge badge-purple">Linh hoạt</span>' : ''}
-          <div class="class-hint">👆 Bấm để xem danh sách học viên</div>
+        <div class="class-box ${isFlex ? 'linh-hoat' : ''}" onclick="openClassModal('${l.maLop}')" title="Bấm vào thẻ để xem danh sách học viên"
+             style="padding:11px 13px; border-radius:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:14px; color:#0f172a;">${l.maLop}</strong>
+              ${isFlex ? '<span class="badge badge-purple" style="font-size:10.5px;">Linh hoạt</span>' : ''}
+            </div>
+            <span class="badge ${isFull ? 'badge-orange' : 'badge-green'}" style="font-size:11px; margin:0;">${l.trangThai}</span>
+          </div>
+
+          <div style="font-size:13px; color:#1e293b; font-weight:600; margin-top:4px; line-height:1.35;">
+            ${l.tenKhoa}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; padding-top:7px; border-top:1px dashed #e2e8f0;">
+            <span style="font-size:12px; color:#64748b;">
+              ${l.hlv} • <b style="color:#0f172a;">${l.siSo}</b>
+            </span>
+            ${siSoHienTai > 0 ? `
+              <button type="button" onclick="event.stopPropagation(); openGopLopModal('${l.maLop}')"
+                title="Gộp hoặc chuyển toàn bộ học viên của lớp này"
+                style="background:#f8fafc; color:#0369a1; border:1px solid #cbd5e1; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">
+                ⇄ Gộp lớp
+              </button>
+            ` : ''}
+          </div>
         </div>
       `;
     }
@@ -5811,7 +6689,7 @@ renderBangDungCu()
           } else {
             const btns = [];
 
-            if (item.DanhGiaHLV === 'Dat') {
+if (item.DanhGiaHLV === 'Dat') {
               btns.push(`<button type="button" onclick="quyetDinhTotNghiep('${item.MaPhieuDK}', 'DaTotNghiep')" style="background:#16a34a;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">🎓 ${_duBuoi ? 'Chốt tốt nghiệp' : 'Chốt tốt nghiệp sớm'}</button>`);
               if (!_duBuoi) {
                 btns.push(`<span style="background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;">⚡ Cấp tốc (${_daHoc}/${_tongBuoi} buổi)</span>`);
@@ -5826,6 +6704,10 @@ renderBangDungCu()
               }
             } else {
               btns.push(`<span style="background:#f8fafc;color:#64748b;border:1px solid #e2e8f0;padding:5px 9px;border-radius:8px;font-size:11.5px;font-weight:600;">⏳ Chờ HLV đánh giá</span>`);
+            }
+
+            if (item.MaLop) {
+              btns.push(`<button type="button" onclick="openChuyenLopModal('${item.MaPhieuDK}')" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:5px 9px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">🔄 Chuyển lớp</button>`);
             }
 
             actionHtml = `<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">${btns.join('')}</div>`;
@@ -6939,43 +7821,80 @@ async function luuDangKyTrucTiep() {
         return;
       }
 
-      grid.innerHTML = dsQuanLyGV.map(gv => {
+      grid.innerHTML = dsQuanLyGV.map((gv, idx) => {
         const maLower = String(gv.MaGV || '').trim().toLowerCase();
         const initials = (gv.HoTen || 'GV').trim().split(/\s+/).slice(-1)[0].charAt(0).toUpperCase();
         const imgPng = `images/${maLower}.png`;
         const imgJpg = `images/${maLower}.jpg`;
         const isKhoa = gv.TrangThaiTK === 'Khoa';
 
+        const lopItems = String(gv.DanhSachLop || '')
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        const chipsHtml = lopItems.length
+          ? lopItems.map(item => {
+              const m = item.match(/^([^\s(]+)\s*(.*)$/);
+              const code = m ? m[1] : item;
+              const sched = m && m[2] ? m[2] : '';
+              return `<span class="gv-class-chip"><b>${code}</b>${sched ? `<span>${sched}</span>` : ''}</span>`;
+            }).join('')
+          : '<span style="font-size:12px; color:#94a3b8; font-style:italic;">Chưa phân công lớp</span>';
+
         return `
-          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 3px 12px rgba(15,23,42,.05); display:flex; flex-direction:column; gap:14px;">
+          <div class="gv-card" style="animation-delay:${idx * 0.06}s;">
             <div style="display:flex; gap:14px; align-items:center;">
-              <div style="width:74px; height:88px; border-radius:12px; overflow:hidden; flex-shrink:0; background:#e0f2fe; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:#0369a1;">
+              <div class="gv-avatar-wrap">
                 <img src="${imgPng}" alt="${gv.HoTen}"
-                     style="width:100%; height:100%; display:block; object-fit:cover; object-position:center; transform:scale(1.2); transform-origin:center;"
                      onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${imgJpg}';}else{this.style.display='none';this.parentElement.textContent='${initials}';}" />
               </div>
+
               <div style="min-width:0; flex:1;">
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-                  <span class="badge badge-blue">${gv.MaGV}</span>
-                  ${isKhoa
-                    ? '<span class="badge badge-red">🔒 Đã khóa</span>'
-                    : '<span class="badge badge-green">● Đang hoạt động</span>'}
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:5px;">
+                  <span class="gv-code-pill">${gv.MaGV}</span>
+                  <span class="gv-status-dot ${isKhoa ? 'is-locked' : 'is-active'}">
+                    ${isKhoa ? '● Đã khóa' : '● Đang hoạt động'}
+                  </span>
                 </div>
-                <div style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:3px;">${gv.HoTen}</div>
-                <div style="font-size:13px; color:#475569;">📞 ${gv.SoDienThoai || 'Chưa cập nhật'}</div>
-                <div style="font-size:12px; color:#64748b; margin-top:2px;">👤 TK: <b>${gv.TenDangNhap || '—'}</b></div>
+                <div style="font-size:16.5px; font-weight:800; color:#0f172a; line-height:1.25;">${gv.HoTen}</div>
+                <div class="gv-meta-row">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <span>${gv.SoDienThoai || 'Chưa cập nhật'}</span>
+                </div>
+                <div class="gv-meta-row">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>TK: <b style="color:#334155;">${gv.TenDangNhap || '—'}</b></span>
+                </div>
               </div>
             </div>
 
-            <div style="background:#f8fafc; border-radius:10px; padding:10px 12px; font-size:13px; color:#334155; line-height:1.5;">
-              <div><strong>🏅 Chuyên môn:</strong> ${gv.ChuyenMon || 'Đào tạo bơi cơ bản & nâng cao'}</div>
-              <div style="margin-top:4px;"><strong>🏊 Đang phụ trách:</strong> <b style="color:#0284c7;">${gv.SoLopDangDay || 0} lớp</b>${gv.DanhSachLop ? `<br/><span style="font-size:12px; color:#64748b;">${gv.DanhSachLop}</span>` : ''}</div>
+            <div class="gv-card-body">
+              <div>
+                <div class="gv-spec-label">Chuyên môn chính</div>
+                <div class="gv-spec-val">${gv.ChuyenMon || 'Đào tạo bơi cơ bản & nâng cao'}</div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="gv-spec-label">Lớp đang phụ trách</span>
+                  <span style="font-size:12px; font-weight:700; color:#0284c7; background:#e0f2fe; padding:2px 8px; border-radius:999px;">
+                    ${gv.SoLopDangDay || 0} lớp
+                  </span>
+                </div>
+                <div class="gv-class-chips">${chipsHtml}</div>
+              </div>
             </div>
 
-            <div style="display:flex; gap:8px; margin-top:auto;">
-              <button type="button" class="btn-edit" style="flex:1;" onclick="openModalGiaoVien('${gv.MaGV}')">✏️ Sửa hồ sơ</button>
-              <button type="button" onclick="xemLichDayHLV('${String(gv.HoTen || '').replace(/'/g, "\\'")}')" style="flex:1; background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">📅 Xem lịch dạy</button>
-
+            <div class="gv-card-foot">
+              <button type="button" class="gv-btn-card-edit" onclick="openModalGiaoVien('${gv.MaGV}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Sửa hồ sơ
+              </button>
+              <button type="button" class="gv-btn-card-cal" onclick="xemLichDayHLV('${String(gv.HoTen || '').replace(/'/g, "\\'")}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Xem lịch dạy
+              </button>
             </div>
           </div>
         `;
@@ -7556,7 +8475,6 @@ async function luuDangKyTrucTiep() {
     }
   
   </script>
-  <script src="kinhngu-chat.js"></script>
   <script src="kinhngu-nav.js"></script>
 <script>
   /**
@@ -8170,6 +9088,278 @@ async function luuDangKyTrucTiep() {
   if (_gvGridEl) {
     new MutationObserver(() => syncGiaoVienDashboard()).observe(_gvGridEl, { childList: true });
     setTimeout(syncGiaoVienDashboard, 500);
+  }
+</script>
+<!-- MODAL CHUYỂN LỚP HỌC VIÊN & GỘP LỚP -->
+<div id="modalChuyenLop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <style>
+    #modalChuyenLop .cl-box {
+      background:#fff; width:100%; max-width:640px; max-height:90vh; overflow-y:auto;
+      border-radius:18px; box-shadow:0 24px 60px rgba(15,23,42,.25); padding:22px 24px;
+    }
+    #modalChuyenLop .cl-target-list { display:grid; gap:10px; max-height:240px; overflow-y:auto; margin-top:8px; }
+    #modalChuyenLop .cl-target-card {
+      border:1.5px solid #e2e8f0; border-radius:12px; padding:11px 14px; cursor:pointer;
+      display:flex; justify-content:space-between; align-items:center; gap:10px; transition:all .15s ease;
+    }
+    #modalChuyenLop .cl-target-card:hover:not(.is-full) { border-color:#38bdf8; background:#f0f9ff; }
+    #modalChuyenLop .cl-target-card.is-selected { border-color:#0284c7; background:#e0f2fe; box-shadow:0 0 0 2px rgba(2,132,199,.15); }
+    #modalChuyenLop .cl-target-card.is-full { opacity:.52; background:#f8fafc; cursor:not-allowed; }
+    #modalChuyenLop .cl-chip {
+      border:1px solid #cbd5e1; background:#f8fafc; color:#334155; border-radius:999px;
+      padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer;
+    }
+    #modalChuyenLop .cl-chip:hover { border-color:#0284c7; color:#0284c7; background:#f0f9ff; }
+  </style>
+
+  <div class="cl-box" onclick="event.stopPropagation()">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 id="clModalTitle" style="margin:0; font-size:18px; color:#0f172a;">🔄 Chuyển lớp học viên</h3>
+        <div id="clModalSub" style="font-size:12.5px; color:#64748b; margin-top:3px;">Bảo toàn toàn bộ số buổi đã điểm danh và tự cập nhật sĩ số 2 lớp.</div>
+      </div>
+      <button type="button" onclick="closeChuyenLopModal()" style="border:none; background:#f1f5f9; width:32px; height:32px; border-radius:999px; font-size:16px; cursor:pointer; color:#475569;">✕</button>
+    </div>
+
+    <!-- Thông tin hiện tại -->
+    <div id="clSourceInfo" style="margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; font-size:13.5px; color:#334155;">
+      Đang tải thông tin...
+    </div>
+
+    <!-- Danh sách lớp đích phù hợp -->
+    <div style="margin-top:14px;">
+      <label style="font-size:13px; font-weight:700; color:#0f172a;">Chọn lớp đích cùng khóa học:</label>
+      <div id="clTargetList" class="cl-target-list"></div>
+    </div>
+
+    <!-- Lý do chuyển -->
+    <div style="margin-top:14px;">
+      <label style="font-size:13px; font-weight:700; color:#0f172a;">Lý do chuyển / gộp lớp:</label>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px;">
+        <button type="button" class="cl-chip" onclick="chonLyDoNhanh('Học viên đổi lịch học cá nhân')">Đổi lịch cá nhân</button>
+        <button type="button" class="cl-chip" onclick="chonLyDoNhanh('Đổi sang Huấn luyện viên khác')">Đổi HLV</button>
+        <button type="button" class="cl-chip" onclick="chonLyDoNhanh('Gộp lớp ít học viên để tối ưu ca dạy')">Gộp lớp ít HV</button>
+        <button type="button" class="cl-chip" onclick="chonLyDoNhanh('Điều phối lại tải giảng dạy của HLV')">Điều phối tải HLV</button>
+      </div>
+      <input id="clLyDoInput" type="text" placeholder="Nhập lý do chuyển lớp..."
+        style="width:100%; box-sizing:border-box; padding:9px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13.5px;" />
+    </div>
+
+    <!-- Nút hành động -->
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+      <button type="button" onclick="closeChuyenLopModal()" style="padding:9px 16px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-weight:600; cursor:pointer;">Hủy</button>
+      <button type="button" id="clBtnSubmit" onclick="xacNhanChuyenLop()" disabled
+        style="padding:9px 18px; border-radius:10px; border:none; background:#0284c7; color:#fff; font-weight:700; cursor:pointer;">
+        ✅ Xác nhận chuyển
+      </button>
+    </div>
+
+    <!-- Lịch sử chuyển lớp -->
+    <div style="margin-top:18px; padding-top:14px; border-top:1px dashed #cbd5e1;">
+      <div style="font-size:12.5px; font-weight:700; color:#475569; margin-bottom:8px;">📜 Lịch sử chuyển lớp gần đây</div>
+      <div id="clHistoryBox" style="font-size:12.5px; color:#64748b;">Chưa có lịch sử chuyển lớp.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const _clState = { mode: 'single', maPhieuDK: '', maLopNguon: '', maLopDich: '', soCanChuyen: 1 };
+
+  function closeChuyenLopModal() {
+    const m = document.getElementById('modalChuyenLop');
+    if (m) m.style.display = 'none';
+  }
+
+  function chonLyDoNhanh(text) {
+    const el = document.getElementById('clLyDoInput');
+    if (el) el.value = text;
+  }
+
+  function chonLopDichChuyen(maLop, duCho) {
+    if (!duCho) return;
+    _clState.maLopDich = maLop;
+    document.querySelectorAll('#clTargetList .cl-target-card').forEach(el => {
+      el.classList.toggle('is-selected', el.dataset.malop === maLop);
+    });
+    const btn = document.getElementById('clBtnSubmit');
+    if (btn) btn.disabled = false;
+  }
+
+  function _renderLichSuChuyenLop(list) {
+    const box = document.getElementById('clHistoryBox');
+    if (!box) return;
+    if (!list || !list.length) {
+      box.innerHTML = '<span style="color:#94a3b8; font-style:italic;">Chưa ghi nhận lượt chuyển lớp nào.</span>';
+      return;
+    }
+    box.innerHTML = list.map(x => {
+      const ngay = x.NgayChuyen ? new Date(x.NgayChuyen).toLocaleString('vi-VN') : '';
+      const tag = x.LoaiThaoTac === 'GopLop'
+        ? '<span style="background:#ede9fe;color:#6d28d9;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:700;">Gộp lớp</span>'
+        : '<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:700;">Chuyển lẻ</span>';
+      return `
+        <div style="padding:7px 10px; background:#f8fafc; border-radius:8px; margin-bottom:6px; border:1px solid #f1f5f9;">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>${tag} <b>${x.TenHocVien || x.MaPhieuDK}</b>: <b>${x.MaLopCu}</b> → <b style="color:#0284c7;">${x.MaLopMoi}</b></span>
+            <span style="color:#94a3b8; font-size:11.5px;">${ngay}</span>
+          </div>
+          ${x.LyDo ? `<div style="color:#475569; margin-top:2px;">Lý do: ${x.LyDo}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function _renderDanhSachLopDich(ds, soCanChuyen) {
+    const listEl = document.getElementById('clTargetList');
+    if (!ds || !ds.length) {
+      listEl.innerHTML = '<div style="padding:14px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">Không có lớp nào khác thuộc cùng khóa học này.</div>';
+      return;
+    }
+    listEl.innerHTML = ds.map(l => {
+      const duCho = Number(l.ChoTrong || 0) >= soCanChuyen;
+      const badge = duCho
+        ? `<span style="background:#dcfce7;color:#15803d;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;">Còn ${l.ChoTrong}/${l.SiSoToiDa} chỗ</span>`
+        : `<span style="background:#fee2e2;color:#b91c1c;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;">${l.ChoTrong === 0 ? 'Đã đầy' : `Chỉ còn ${l.ChoTrong} chỗ`}</span>`;
+      return `
+        <div class="cl-target-card ${duCho ? '' : 'is-full'}" data-malop="${l.MaLop}"
+             onclick="chonLopDichChuyen('${l.MaLop}', ${duCho})">
+          <div>
+            <div style="font-weight:800; color:#0f172a; font-size:14px;">${l.MaLop} • HLV ${l.TenGV}</div>
+            <div style="font-size:12px; color:#64748b; margin-top:2px;">
+              Lịch: <b>${l.NhomNgayHoc || 'Linh hoạt'}</b>${l.CaHoc ? ` • Ca ${l.CaHoc}` : ''} • Hiện có ${l.SiSoThucTe}/${l.SiSoToiDa} HV
+            </div>
+          </div>
+          ${badge}
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function openChuyenLopModal(maPhieuDK) {
+    _clState.mode = 'single';
+    _clState.maPhieuDK = maPhieuDK;
+    _clState.maLopNguon = '';
+    _clState.maLopDich = '';
+    _clState.soCanChuyen = 1;
+
+    document.getElementById('clModalTitle').textContent = '🔄 Chuyển lớp cho học viên';
+    document.getElementById('clModalSub').textContent = 'Chỉ hiển thị các lớp cùng Khóa học. Toàn bộ số buổi đã điểm danh được giữ nguyên.';
+    document.getElementById('clLyDoInput').value = '';
+    document.getElementById('clBtnSubmit').disabled = true;
+    document.getElementById('clBtnSubmit').textContent = '✅ Xác nhận chuyển lớp';
+    document.getElementById('clSourceInfo').innerHTML = 'Đang tải thông tin học viên...';
+    document.getElementById('clTargetList').innerHTML = '';
+    document.getElementById('modalChuyenLop').style.display = 'flex';
+
+    try {
+      const apiBase = (typeof API_BASE !== 'undefined') ? API_BASE : '/api';
+      const res = await fetch(`${apiBase}/quanly/lop-chuyen-phu-hop?maPhieuDK=${encodeURIComponent(maPhieuDK)}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không tải được dữ liệu chuyển lớp.');
+
+      const s = data.thongTinNguon;
+      _clState.maLopNguon = s.MaLop || '';
+      document.getElementById('clSourceInfo').innerHTML = `
+        <div style="font-weight:800; color:#0f172a; font-size:15px;">${s.TenHocVien} <span style="font-weight:600; color:#64748b; font-size:12.5px;">(${s.MaHV} • #${s.MaPhieuDK})</span></div>
+        <div style="margin-top:4px;">Khóa học: <b>${s.TenKhoaHoc}</b></div>
+        <div style="margin-top:2px;">Lớp hiện tại: <b style="color:#0284c7;">${s.MaLop || 'Chưa xếp'}</b> (${s.NhomNgayHoc || '—'} • HLV ${s.TenGV || '—'}) • Đã học: <b>${s.SoBuoiDaHoc || 0} buổi</b></div>
+      `;
+      _renderDanhSachLopDich(data.danhSachLopDich, 1);
+      _renderLichSuChuyenLop(data.lichSu);
+    } catch (err) {
+      document.getElementById('clSourceInfo').innerHTML = `<span style="color:#dc2626;">Lỗi: ${err.message}</span>`;
+    }
+  }
+
+  async function openGopLopModal(maLopNguon) {
+    _clState.mode = 'merge';
+    _clState.maPhieuDK = '';
+    _clState.maLopNguon = maLopNguon;
+    _clState.maLopDich = '';
+
+    document.getElementById('clModalTitle').textContent = `👥 Gộp / Chuyển cả lớp ${maLopNguon}`;
+    document.getElementById('clModalSub').textContent = 'Chuyển hàng loạt toàn bộ học viên đang học sang lớp đích cùng khóa còn đủ chỗ.';
+    document.getElementById('clLyDoInput').value = `Gộp lớp ${maLopNguon} để tối ưu ca dạy`;
+    document.getElementById('clBtnSubmit').disabled = true;
+    document.getElementById('clBtnSubmit').textContent = '👥 Xác nhận gộp lớp';
+    document.getElementById('clSourceInfo').innerHTML = 'Đang tải danh sách học viên của lớp...';
+    document.getElementById('clTargetList').innerHTML = '';
+    document.getElementById('modalChuyenLop').style.display = 'flex';
+
+    try {
+      const apiBase = (typeof API_BASE !== 'undefined') ? API_BASE : '/api';
+      const res = await fetch(`${apiBase}/quanly/lop-chuyen-phu-hop?maLopHienTai=${encodeURIComponent(maLopNguon)}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không tải được thông tin lớp.');
+
+      const s = data.thongTinNguon;
+      const dsHV = s.DanhSachHocVien || [];
+      _clState.soCanChuyen = Math.max(1, dsHV.length);
+
+      const tenList = dsHV.length
+        ? dsHV.map(h => `<span style="display:inline-block; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; margin:3px 4px 0 0;">${h.HoTen} (${h.SoBuoiDaHoc || 0}b)</span>`).join('')
+        : '<span style="color:#dc2626; font-weight:600;">Lớp này hiện có 0 học viên đang học (không cần gộp).</span>';
+
+      document.getElementById('clSourceInfo').innerHTML = `
+        <div style="font-weight:800; color:#0f172a; font-size:15px;">Lớp nguồn: ${s.MaLop} — ${s.TenKhoaHoc}</div>
+        <div style="margin-top:4px;">HLV: <b>${s.TenGV || '—'}</b> • Lịch: <b>${s.NhomNgayHoc || '—'}</b> • Cần chuyển: <b style="color:#0284c7;">${dsHV.length} học viên</b></div>
+        <div style="margin-top:6px;">${tenList}</div>
+      `;
+      _renderDanhSachLopDich(data.danhSachLopDich, dsHV.length || 999);
+      _renderLichSuChuyenLop(data.lichSu);
+    } catch (err) {
+      document.getElementById('clSourceInfo').innerHTML = `<span style="color:#dc2626;">Lỗi: ${err.message}</span>`;
+    }
+  }
+
+  async function xacNhanChuyenLop(boQuaTrungLich = false) {
+    if (!_clState.maLopDich) return alert('Hãy chọn một lớp đích trước!');
+    const lyDo = (document.getElementById('clLyDoInput')?.value || '').trim();
+    const maQL = (typeof currentUser !== 'undefined' && (currentUser?.maQL || currentUser?.id)) ? (currentUser.maQL || currentUser.id) : null;
+    const btn = document.getElementById('clBtnSubmit');
+    const apiBase = (typeof API_BASE !== 'undefined') ? API_BASE : '/api';
+
+    btn.disabled = true;
+    btn.textContent = 'Đang xử lý...';
+
+    try {
+      const url = _clState.mode === 'merge'
+        ? `${apiBase}/quanly/gop-lop`
+        : `${apiBase}/quanly/chuyen-hoc-vien`;
+      const payload = _clState.mode === 'merge'
+        ? { maLopNguon: _clState.maLopNguon, maLopDich: _clState.maLopDich, lyDo, maQL }
+        : { maPhieuDK: _clState.maPhieuDK, maLopMoi: _clState.maLopDich, lyDo, maQL, boQuaTrungLich };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (res.status === 409 && data.conflict) {
+        const tiepTuc = confirm(`⚠️ CẢNH BÁO TRÙNG LỊCH:\n${data.error}\n\nBạn vẫn muốn chuyển học viên sang lớp ${_clState.maLopDich}?`);
+        if (tiepTuc) return xacNhanChuyenLop(true);
+        btn.disabled = false;
+        btn.textContent = '✅ Xác nhận chuyển lớp';
+        return;
+      }
+
+      if (!res.ok) throw new Error(data.error || 'Chuyển lớp thất bại.');
+
+      alert('✅ ' + data.message);
+      closeChuyenLopModal();
+
+      // Đồng bộ lại các tab liên quan
+      if (typeof loadHocVienTotNghiep === 'function') loadHocVienTotNghiep();
+      if (typeof loadThoiKhoaBieu === 'function') loadThoiKhoaBieu();
+      if (typeof loadQuanLyGiaoVien === 'function') loadQuanLyGiaoVien();
+      if (typeof loadTinhLuong === 'function') loadTinhLuong();
+    } catch (err) {
+      alert('Lỗi: ' + err.message);
+      btn.disabled = false;
+      btn.textContent = _clState.mode === 'merge' ? '👥 Xác nhận gộp lớp' : '✅ Xác nhận chuyển lớp';
+    }
   }
 </script>
 </body>
