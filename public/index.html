@@ -2223,6 +2223,10 @@
     </div>
   </section>
 
+
+
+
+
   <!-- 12. FOOTER -->
   <footer>
     <div class="container footer-inner">
@@ -2384,7 +2388,7 @@
 
       let list = [];
       try {
-        const res = await fetch('/api/public/danh-gia');
+        const res = await fetch('/api/public/danh-gia', { cache: 'no-store' });
         if (res.ok) {
           const dbRows = await res.json();
           const defaultNames = ['Chị Hoàng Lan Anh', 'Anh Nguyễn Đức Huy', 'Chị Trần Thu Hà', 'Bạn Võ Minh Quân', 'Anh Phạm Tấn Đạt', 'Chị Lê Bảo Ngọc'];

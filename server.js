@@ -5107,7 +5107,7 @@ app.put('/api/quanly/luong/:maBangLuong/chitra', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
-// API công khai lấy đánh giá mới nhất từ bảng DANH_GIA_HLV hiển thị ra trang chủ
+// API công khai lấy đánh giá đã ghim từ bảng DANH_GIA_HLV hiển thị ra trang chủ
 app.get('/api/public/danh-gia', async (req, res) => {
   try {
     const pool = await poolPromise;
@@ -5116,21 +5116,23 @@ app.get('/api/public/danh-gia', async (req, res) => {
         dg.MaDanhGia,
         dg.SoSao,
         dg.NhanXet,
-        dg.NgayDanhGia,
+        COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) AS NgayDanhGia,
         gv.HoTen AS TenGV,
         hv.HoTen AS TenHV,
         kh.TenKhoaHoc
       FROM dbo.DANH_GIA_HLV dg
-      LEFT JOIN dbo.GIAO_VIEN gv ON dg.MaGV = gv.MaGV
-      LEFT JOIN dbo.PHIEU_DANG_KY pdk ON dg.MaPhieuDK = pdk.MaPhieuDK
-      LEFT JOIN dbo.HOC_VIEN hv ON pdk.MaHV = hv.MaHV
-      LEFT JOIN dbo.KHOA_HOC kh ON pdk.MaKhoaHoc = kh.MaKhoaHoc
-      WHERE dg.NhanXet IS NOT NULL AND LTRIM(RTRIM(dg.NhanXet)) <> N''
-      ORDER BY dg.SoSao DESC, dg.NgayDanhGia DESC
+      LEFT JOIN dbo.GIAO_VIEN gv    ON dg.MaGV = gv.MaGV
+      LEFT JOIN dbo.HOC_VIEN hv     ON dg.MaHV = hv.MaHV
+      LEFT JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
+      LEFT JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
+      WHERE ISNULL(dg.HienThiTrangChu, 0) = 1
+      ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
     `);
-    res.json(result.recordset);
+
+    res.json(result.recordset || []);
   } catch (err) {
-    res.json([]); // Nếu lỗi bảng thì trả mảng rỗng để trang chủ dùng dữ liệu dự phòng
+    console.error('Lỗi lấy đánh giá trang chủ:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 // =========================================================================
@@ -5367,12 +5369,13 @@ app.get('/api/quanly/danhgia-hlv', async (req, res) => {
                     dg.SaoAnToan,
                     dg.NhanXet,
                     dg.NgayDanhGia,
-                    dg.NgayCapNhat
+                    dg.NgayCapNhat,
+                    ISNULL(dg.HienThiTrangChu, 0) AS HienThiTrangChu
                 FROM dbo.DANH_GIA_HLV dg
-                LEFT JOIN dbo.GIAO_VIEN gv ON dg.MaGV = gv.MaGV
-                LEFT JOIN dbo.HOC_VIEN hv      ON dg.MaHV = hv.MaHV
-                LEFT JOIN dbo.PHIEU_DANG_KY p  ON dg.MaPhieuDK = p.MaPhieuDK
-                LEFT JOIN dbo.KHOA_HOC kh      ON p.MaKhoaHoc = kh.MaKhoaHoc
+                LEFT JOIN dbo.GIAO_VIEN gv    ON dg.MaGV = gv.MaGV
+                LEFT JOIN dbo.HOC_VIEN hv     ON dg.MaHV = hv.MaHV
+                LEFT JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
+                LEFT JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
                 WHERE (@maGV IS NULL OR dg.MaGV = @maGV)
                 ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
             `);
@@ -5387,7 +5390,7 @@ app.get('/api/quanly/danhgia-hlv', async (req, res) => {
     }
 });
 
-// 5. HLV xem đánh giá của riêng mình (ẨN DANH hoàn toàn học viên, không lộ phản hồi nội bộ)
+// 4A. HLV xem đánh giá của riêng mình (ẨN DANH hoàn toàn học viên, không lộ phản hồi nội bộ)
 app.get('/api/giaovien/:maGV/danhgia', async (req, res) => {
     try {
         const { maGV } = req.params;
@@ -5426,6 +5429,65 @@ app.get('/api/giaovien/:maGV/danhgia', async (req, res) => {
         });
     } catch (err) {
         console.error('Lỗi lấy đánh giá ẩn danh HLV:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 5. Quản lý bật / tắt ghim đánh giá lên Trang chủ
+app.put('/api/quanly/danhgia-hlv/:maPhieuDK/ghim', async (req, res) => {
+    try {
+        const maPhieuDK = String(req.params.maPhieuDK || '').trim();
+        const hienThi = req.body.hienThi ? 1 : 0;
+        const pool = await poolPromise;
+
+        const result = await pool.request()
+            .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+            .input('hienThi', sql.Bit, hienThi)
+            .query(`
+                UPDATE dbo.DANH_GIA_HLV
+                SET HienThiTrangChu = @hienThi
+                WHERE MaPhieuDK = @maPhieuDK
+            `);
+
+        if (!result.rowsAffected[0]) {
+            return res.status(404).json({ error: 'Không tìm thấy đánh giá để cập nhật.' });
+        }
+
+        res.json({
+            message: hienThi ? 'Đã ghim nhận xét lên Trang chủ!' : 'Đã gỡ nhận xét khỏi Trang chủ.',
+            hienThi: Boolean(hienThi)
+        });
+    } catch (err) {
+        console.error('Lỗi ghim đánh giá lên Trang chủ:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 5A. API công khai lấy các đánh giá đã ghim hiển thị trên index.html
+app.get('/api/public/danhgia-trangchu', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().query(`
+            SELECT TOP 6
+                dg.MaPhieuDK,
+                dg.SoSao,
+                dg.NhanXet,
+                COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) AS NgayGui,
+                hv.HoTen AS TenHocVien,
+                kh.TenKhoaHoc,
+                gv.HoTen AS TenGV
+            FROM dbo.DANH_GIA_HLV dg
+            LEFT JOIN dbo.GIAO_VIEN gv    ON dg.MaGV = gv.MaGV
+            LEFT JOIN dbo.HOC_VIEN hv     ON dg.MaHV = hv.MaHV
+            LEFT JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
+            LEFT JOIN dbo.KHOA_HOC kh     ON p.MaKhoaHoc = kh.MaKhoaHoc
+            WHERE ISNULL(dg.HienThiTrangChu, 0) = 1
+            ORDER BY COALESCE(dg.NgayCapNhat, dg.NgayDanhGia) DESC;
+        `);
+
+        res.json(result.recordset || []);
+    } catch (err) {
+        console.error('Lỗi lấy đánh giá trang chủ:', err);
         res.status(500).json({ error: err.message });
     }
 });

@@ -2028,7 +2028,38 @@
 
       <!-- TAB: ĐÁNH GIÁ HUẤN LUYỆN VIÊN -->
       <section id="danhgia" class="section">
-        <style>
+  
+       <style>
+          #danhgia .dg-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+#danhgia .dg-pin-btn:hover {
+  border-color: #0284c7;
+  color: #0284c7;
+  background: #f0f9ff;
+}
+#danhgia .dg-pin-btn.pinned {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+#danhgia .dg-pin-btn.pinned:hover {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #b91c1c;
+}
           #danhgia .dg-overview-layout {
             display: grid;
             grid-template-columns: 320px 1fr;
@@ -2224,6 +2255,7 @@
                   <th style="padding:12px 14px;">Mức hài lòng</th>
                   <th style="padding:12px 14px;">Nhận xét chi tiết</th>
                   <th style="padding:12px 14px;">Ngày gửi</th>
+                  <th style="padding:12px 14px; text-align:center;">Trang chủ</th>
                 </tr>
               </thead>
               <tbody id="qlDanhGiaTableBody">
@@ -5276,8 +5308,8 @@ if (statusCode === 'CHO') {
             : `<span style="background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">Sẵn sàng</span>`);
 
         const btnBan = loai === 'KinhDoanh'
-          ? `<button type="button" onclick="xuatBanKho('${dc.MaDungCu}', '${tenEsc}', ${Number(dc.GiaBan || 0)})" ${ton <= 0 ? 'disabled' : ''} style="background:#ffedd5;color:#c2410c;border:1px solid #fdba74;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">🛒 Xuất bán</button>`
-          : '';
+        ? `<button type="button" onclick="xuatBanKho('${dc.MaDungCu}', '${tenEsc}', ${Number(dc.GiaBan || 0)})" style="background:#ffedd5;color:#c2410c;border:1px solid #fdba74;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">🛒 Xuất bán</button>`
+        : '';
 
         return `
           <tr style="border-bottom:1px solid #f1f5f9;">
@@ -5592,19 +5624,51 @@ renderBangDungCu()
       loadKhoVaQuaTang();
     }
 
-    async function xuatBanKho(maDungCu, tenDungCu, giaBan) {
-      const sl = prompt(`Nhập số lượng xuất bán cho "${tenDungCu}" (Đơn giá: ${giaBan.toLocaleString('vi-VN')} đ):`, '1');
-      if (sl === null) return;
-      const res = await fetch(`${KHO_ROOT}/api/kho/dungcu/${maDungCu}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ xuatBan: Number(sl) })
+   async function xuatBanKho(maDungCu, tenDungCu, giaBan) {
+  const dc = (khoDataCache.dungCu || []).find(x => String(x.MaDungCu).trim() === String(maDungCu).trim()) || {};
+  if (Number(dc.SoLuongTon || 0) <= 0) {
+    return alert(`"${tenDungCu}" hiện đã hết hàng trong kho (tồn = 0). Hãy nhập thêm kho trước khi xuất bán!`);
+  }
+
+  const sl = prompt(`Nhập số lượng xuất bán cho "${tenDungCu}" (Đơn giá: ${Number(giaBan || 0).toLocaleString('vi-VN')} đ):`, '1');
+  if (sl === null) return;
+  const soLuong = Number(sl);
+  if (!soLuong || soLuong <= 0) return alert('Số lượng xuất bán phải lớn hơn 0!');
+
+  const res = await fetch(`${KHO_ROOT}/api/kho/dungcu/${encodeURIComponent(maDungCu)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ xuatBan: soLuong })
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.error || 'Lỗi xuất bán');
+
+  if (typeof inPhieuXuatKhoTrucTiep === 'function') {
+    const muonIn = confirm((data.message || 'Xuất bán thành công!') + '\n\nBạn có muốn in hóa đơn thanh toán ngay không?');
+    if (muonIn) {
+      inPhieuXuatKhoTrucTiep({
+        MaPhieu: data.maPhieuXuat || data.maPX || ('BL-' + Date.now().toString().slice(-6)),
+        LoaiXuat: 'BanLe',
+        NgayLap: new Date(),
+        GhiChu: `Xuất bán lẻ trực tiếp tại quầy (${tenDungCu})`,
+        TenQuanLy: (typeof currentUser !== 'undefined' && currentUser?.name) ? currentUser.name : '',
+        Items: [{
+          MaDungCu: maDungCu,
+          TenDungCu: tenDungCu,
+          DonViTinh: dc.DonViTinh || 'Cái',
+          SoLuong: soLuong,
+          DonGiaBan: Number(giaBan || 0),
+          DonGiaNhap: Number(dc.GiaNhap || 0)
+        }]
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || 'Lỗi xuất bán');
-      alert(data.message);
-      loadKhoVaQuaTang();
     }
+  } else {
+    alert(data.message || 'Xuất bán thành công!');
+  }
+
+  loadKhoVaQuaTang();
+  if (typeof loadDoanhThu === 'function') loadDoanhThu();
+}
 
 
     async function submitPhatQua(e) {
@@ -6527,7 +6591,8 @@ async function luuPhieuKho() {
   }
 
   document.getElementById('modalKhoNX').style.display = 'none';
-  location.reload();
+  if (typeof loadKhoVaQuaTang === 'function') loadKhoVaQuaTang();
+  if (typeof loadDoanhThu === 'function') loadDoanhThu();
 }
 
 
@@ -6884,9 +6949,9 @@ async function luuDangKyTrucTiep() {
         return `
           <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 3px 12px rgba(15,23,42,.05); display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; gap:14px; align-items:center;">
-              <div style="width:74px; height:88px; border-radius:12px; overflow:hidden; flex-shrink:0; background:#e0f2fe; border:2px solid #bae6fd; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:#0369a1;">
+              <div style="width:74px; height:88px; border-radius:12px; overflow:hidden; flex-shrink:0; background:#e0f2fe; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:#0369a1;">
                 <img src="${imgPng}" alt="${gv.HoTen}"
-                     style="width:100%; height:100%; object-fit:cover; object-position:top;"
+                     style="width:100%; height:100%; display:block; object-fit:cover; object-position:center; transform:scale(1.2); transform-origin:center;"
                      onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${imgJpg}';}else{this.style.display='none';this.parentElement.textContent='${initials}';}" />
               </div>
               <div style="min-width:0; flex:1;">
@@ -7855,6 +7920,27 @@ async function luuDangKyTrucTiep() {
     `;
   }
 
+  async function toggleGhimTrangChu(maPhieuDK, trangThaiMoi, btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = 'Đang lưu...';
+    }
+    try {
+      const apiBase = (typeof API_BASE !== 'undefined') ? API_BASE : '/api';
+      const res = await fetch(`${apiBase}/quanly/danhgia-hlv/${encodeURIComponent(maPhieuDK)}/ghim`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hienThi: trangThaiMoi })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không cập nhật được trạng thái ghim.');
+      await loadQuanLyDanhGia();
+    } catch (err) {
+      alert('Lỗi: ' + err.message);
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
   async function loadQuanLyDanhGia(forceReload = false) {
     const filterEl = document.getElementById('qlFilterMaGV');
     const maGV = filterEl ? filterEl.value : 'ALL';
@@ -7937,7 +8023,7 @@ async function luuDangKyTrucTiep() {
       }
 
       if (!chiTiet.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="padding:22px; text-align:center; color:#64748b;">Chưa có lượt đánh giá nào cho mục đang chọn.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="padding:22px; text-align:center; color:#64748b;">Chưa có lượt đánh giá nào cho mục đang chọn.</td></tr>`;
       } else {
         tbody.innerHTML = chiTiet.map(item => {
           const d = item.NgayCapNhat || item.NgayDanhGia;
@@ -7959,6 +8045,9 @@ async function luuDangKyTrucTiep() {
             sentBadge = '<span class="dg-sent-badge dg-sent-alert">⚠️ Cần lưu ý</span>';
           }
 
+          const isPinned = Boolean(item.HienThiTrangChu);
+          const maPDKSafe = String(item.MaPhieuDK || '').trim().replace(/'/g, "\\'");
+
           return `
             <tr class="${rowClass}" style="border-bottom:1px solid #f1f5f9;">
               <td style="padding:12px 14px;">
@@ -7978,13 +8067,21 @@ async function luuDangKyTrucTiep() {
                 ${item.NhanXet ? item.NhanXet : '<span style="color:#94a3b8; font-style:italic;">Không có nhận xét</span>'}
               </td>
               <td style="padding:12px 14px; color:#64748b; white-space:nowrap;">${dateStr}</td>
+              <td style="padding:12px 14px; text-align:center;">
+                <button type="button"
+                  class="dg-pin-btn ${isPinned ? 'pinned' : ''}"
+                  onclick="toggleGhimTrangChu('${maPDKSafe}', ${isPinned ? 'false' : 'true'}, this)"
+                  title="${isPinned ? 'Bấm để gỡ khỏi Trang chủ' : 'Bấm để ghim lên mục Cảm nhận học viên ở Trang chủ'}">
+                  ${isPinned ? '✅ Đang hiện (Bỏ ghim)' : '📌 Ghim trang chủ'}
+                </button>
+              </td>
             </tr>
           `;
         }).join('');
       }
     } catch (err) {
       statsEl.innerHTML = `<div style="color:#dc2626;">Lỗi: ${err.message}</div>`;
-      tbody.innerHTML = `<tr><td colspan="6" style="padding:18px; text-align:center; color:#dc2626;">${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="padding:18px; text-align:center; color:#dc2626;">${err.message}</td></tr>`;
     }
   }
 </script>
