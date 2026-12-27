@@ -309,6 +309,89 @@
       .main { margin-left: 0; max-width: 100%; padding: 16px; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+        /* === ĐỔI TÔNG MÀU XANH NAVY ĐẬM (CHỈ ĐỔI MÀU) === */
+    .sidebar {
+      background: linear-gradient(180deg, #0b1c2e 0%, #0f2740 55%, #0c2238 100%);
+    }
+    .brand {
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    .btn-view-home {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+    }
+    .btn-view-home:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+    .gv-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .nav-btn {
+      color: #cbd5e1;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .nav-btn.active {
+      background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+    .nav-pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+    }
+    .nav-btn.active .nav-pill {
+      background: rgba(255, 255, 255, 0.26);
+      color: #ffffff;
+    }
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+    }
+
+    /* Đồng bộ màu cho banner lịch hôm nay, cột hôm nay & số liệu 4 thẻ KPI */
+    .today-banner {
+      background: linear-gradient(135deg, #0b1c2e 0%, #0e3a5d 55%, #0284c7 100%);
+      box-shadow: 0 6px 18px rgba(11, 28, 46, 0.22);
+    }
+    .tkb-table th.col-today {
+      background: #0f2d4a;
+    }
+    .stat-card strong { color: #0369a1; }
+    .stat-card.green strong { color: #16a34a; }
+    .stat-card.orange strong { color: #d97706; }
+    .stat-card.purple strong { color: #7c3aed; }
+
+    /* (Tùy chọn) Tô thanh tiêu đề trên cùng sang nền xanh đậm giống ảnh trái — xóa 14 dòng dưới nếu muốn giữ nền sáng */
+    .header-bar {
+      background: linear-gradient(135deg, #0b1c2e 0%, #0e3a5d 55%, #0284c7 100%);
+      padding: 18px 22px;
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(11, 28, 46, 0.16);
+    }
+    .header-bar h1 { color: #ffffff; }
+    .header-bar p { color: #bae6fd; }
+    .today-pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f0f9ff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .header-bar .btn-outline {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .header-bar .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
   </style>
 </head>
 <body>
