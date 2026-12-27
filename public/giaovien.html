@@ -392,6 +392,63 @@
       background: rgba(255, 255, 255, 0.24);
     }
 
+  
+  /* ===== THANH GẬP ĐỔI MẬT KHẨU (GIÁO VIÊN) ===== */
+.gv-hoso-wrap {
+  max-width: 760px;
+}
+.gv-pwd-acc {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+}
+.gv-pwd-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.gv-pwd-toggle:hover {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.gv-pwd-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.gv-pwd-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #dcfce7;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gv-pwd-box {
+  margin-top: 12px;
+  padding: 18px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.gv-pwd-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
   </style>
 </head>
 <body>
@@ -726,7 +783,7 @@
         <div class="form-grid" style="margin-bottom:16px;background:#f8fafc;padding:12px;border-radius:10px;">
           <div class="field">
             <label>Ngày phụ đạo</label>
-            <input type="date" id="bsNgay" />
+            <input type="date" id="bsNgay" onchange="taiHocBoSung()" />
           </div>
           <div class="field">
             <label>Ca phụ đạo thực tế</label>
@@ -804,48 +861,66 @@
 
     <!-- ==================== TAB 6: HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU ==================== -->
     <section id="tab-hoso" class="tab-section">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:18px;">
-        <div class="card">
-          <div class="card-title">👤 Thông tin cá nhân &amp; Chuyên môn</div>
-          <div class="card-sub">Cập nhật họ tên, số điện thoại liên hệ và mô tả chuyên môn giảng dạy.</div>
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <div class="field">
-              <label>Mã giáo viên / Tên đăng nhập</label>
-              <input id="hsMaGV" type="text" disabled style="background:#f1f5f9;" />
-            </div>
-            <div class="field">
-              <label>Họ và tên *</label>
-              <input id="hsHoTen" type="text" />
-            </div>
-            <div class="field">
-              <label>Số điện thoại</label>
-              <input id="hsSDT" type="text" />
-            </div>
-            <div class="field">
-              <label>Chuyên môn giảng dạy</label>
-              <textarea id="hsChuyenMon" rows="3" placeholder="VD: Bơi ếch, bơi sải trẻ em, kèm 1:1..."></textarea>
-            </div>
-            <button class="btn btn-primary" onclick="luuHoSoGV()">💾 Lưu thông tin cá nhân</button>
+      <div class="card gv-hoso-wrap">
+        <div class="card-title">👤 Thông tin cá nhân &amp; Chuyên môn</div>
+        <div class="card-sub">Cập nhật họ tên, số điện thoại liên hệ và mô tả chuyên môn giảng dạy.</div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field">
+            <label>Mã giáo viên / Tên đăng nhập</label>
+            <input id="hsMaGV" type="text" disabled style="background:#f1f5f9;" />
+          </div>
+          <div class="field">
+            <label>Họ và tên *</label>
+            <input id="hsHoTen" type="text" />
+          </div>
+          <div class="field">
+            <label>Số điện thoại</label>
+            <input id="hsSDT" type="text" />
+          </div>
+          <div class="field">
+            <label>Chuyên môn giảng dạy</label>
+            <textarea id="hsChuyenMon" rows="3" placeholder="VD: Bơi ếch, bơi sải trẻ em, kèm 1:1..."></textarea>
+          </div>
+          <div>
+            <button type="button" class="btn btn-primary" onclick="luuHoSoGV()">💾 Lưu thông tin cá nhân</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-title">🔐 Đổi mật khẩu tài khoản</div>
-          <div class="card-sub">Đổi mật khẩu đăng nhập do trung tâm cấp.</div>
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <div class="field">
-              <label>Mật khẩu hiện tại *</label>
-              <input id="mkCu" type="password" placeholder="Nhập mật khẩu đang dùng" />
+        <!-- THANH GẬP ĐỔI MẬT KHẨU (ẨN MẶC ĐỊNH) -->
+        <div class="gv-pwd-acc">
+          <button type="button" id="btnGvTogglePwd" class="gv-pwd-toggle" onclick="toggleGvPwdBox()">
+            <span class="gv-pwd-toggle-left">
+              <span class="gv-pwd-ic">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <span>
+                <strong style="display:block;font-size:14px;color:#0f172a;">Đổi mật khẩu tài khoản</strong>
+                <span style="display:block;font-size:12px;color:#64748b;font-weight:500;">Bấm vào đây để mở khung cập nhật mật khẩu mới</span>
+              </span>
+            </span>
+            <svg id="gvPwdArrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div id="gvChangePwdBox" class="gv-pwd-box" style="display:none;">
+            <div style="display:flex;flex-direction:column;gap:12px;max-width:460px;">
+              <div class="field">
+                <label>Mật khẩu hiện tại *</label>
+                <input id="mkCu" type="password" placeholder="Nhập mật khẩu đang dùng" />
+              </div>
+              <div class="field">
+                <label>Mật khẩu mới *</label>
+                <input id="mkMoi" type="password" placeholder="Ít nhất 4 ký tự" />
+              </div>
+              <div class="field">
+                <label>Nhập lại mật khẩu mới *</label>
+                <input id="mkXacNhan" type="password" placeholder="Nhập lại mật khẩu mới" />
+              </div>
+              <div class="gv-pwd-actions">
+                <button type="button" class="btn btn-green" onclick="doiMatKhauGV()">🔑 Xác nhận đổi mật khẩu</button>
+                <button type="button" class="btn btn-outline" onclick="toggleGvPwdBox(false)">Hủy</button>
+              </div>
             </div>
-            <div class="field">
-              <label>Mật khẩu mới *</label>
-              <input id="mkMoi" type="password" placeholder="Ít nhất 4 ký tự" />
-            </div>
-            <div class="field">
-              <label>Nhập lại mật khẩu mới *</label>
-              <input id="mkXacNhan" type="password" placeholder="Nhập lại mật khẩu mới" />
-            </div>
-            <button class="btn btn-green" onclick="doiMatKhauGV()">🔑 Xác nhận đổi mật khẩu</button>
           </div>
         </div>
       </div>
@@ -1614,7 +1689,19 @@
         return;
       }
 
-      tbody.innerHTML = list.map(hv => `
+      const ngayChon = document.getElementById('bsNgay')?.value || '';
+
+      tbody.innerHTML = list.map(hv => {
+        const ngayGanNhat = String(hv.NgayHocGanNhat || '').slice(0, 10);
+        const daDiemDanhNgayNay = Boolean(ngayChon && ngayGanNhat === ngayChon);
+
+        const nutDiemDanhBS = daDiemDanhNgayNay
+          ? `<button type="button" class="btn btn-sm" disabled style="background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;cursor:not-allowed;opacity:1;">✅ Đã điểm danh</button>`
+          : `<button type="button" class="btn btn-purple btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'HocBoSung')">
+              ➕ Điểm danh buổi ${Number(hv.SoBuoiDaHoc || 15) + 1}
+            </button>`;
+
+        return `
         <tr>
           <td><strong>${hv.HoTen}</strong><div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div></td>
           <td><strong>${hv.MaLop}</strong><div style="font-size:12px;color:#64748b;">${hv.TenKhoaHoc}</div></td>
@@ -1624,15 +1711,14 @@
             ? '<span class="badge b-green">✅ Đã Đạt (Chờ QL chốt)</span>'
             : '<span class="badge b-purple">Đang phụ đạo</span>'}</td>
           <td style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-purple btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'HocBoSung')">
-              ➕ Điểm danh buổi ${Number(hv.SoBuoiDaHoc || 15) + 1}
-            </button>
+            ${nutDiemDanhBS}
             ${hv.DanhGiaHLV !== 'Dat'
-              ? `<button class="btn btn-green btn-sm" onclick="danhGiaDatBoSung('${hv.MaPhieuDK}', '${hv.HoTen.replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
+              ? `<button type="button" class="btn btn-green btn-sm" onclick="danhGiaDatBoSung('${hv.MaPhieuDK}', '${hv.HoTen.replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
               : ''}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function danhGiaDatBoSung(maPhieuDK, hoTen) {
@@ -1763,6 +1849,20 @@
       showToast(data.message);
     }
 
+    function toggleGvPwdBox(forceState) {
+      const box = document.getElementById('gvChangePwdBox');
+      const arrow = document.getElementById('gvPwdArrow');
+      if (!box) return;
+      const isOpen = typeof forceState === 'boolean' ? forceState : (box.style.display === 'none');
+      box.style.display = isOpen ? 'block' : 'none';
+      if (arrow) arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      if (!isOpen) {
+        ['mkCu', 'mkMoi', 'mkXacNhan'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      }
+    }
     async function doiMatKhauGV() {
       const matKhauCu = document.getElementById('mkCu').value;
       const matKhauMoi = document.getElementById('mkMoi').value;

@@ -1054,7 +1054,300 @@ body { background: #f8fafc; }
   padding-top: 8px;
   border-top: 1px solid #f1f5f9;
 }
-  </style>
+ /* ===== TAB THÔNG TIN CÁ NHÂN KIỂU 2 THẺ SONG SONG ===== */
+#secProfile.hv-pf-wrap {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin-bottom: 24px;
+}
+.hv-pf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.hv-pf-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+.hv-pf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.hv-pf-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f0f9ff;
+  color: #0284c7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hv-pf-ic.is-green {
+  background: #dcfce7;
+  color: #059669;
+}
+.hv-pf-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.hv-pf-sub {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
+.hv-pf-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.hv-pf-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.hv-pf-field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+.hv-pf-input {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 13.5px;
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.hv-pf-input:focus {
+  background: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+.hv-pf-input.is-readonly {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 500;
+}
+.hv-pf-input.is-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.hv-pf-btn-green {
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.hv-pf-btn-green:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+.hv-pf-btn-green:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.hv-pf-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  font-size: 12.5px;
+  color: #0369a1;
+  line-height: 1.45;
+}
+@media (max-width: 860px) {
+  .hv-pf-grid,
+  .hv-pf-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
+ /* ===== THANH GẬP ĐỔI MẬT KHẨU ===== */
+.hv-pwd-acc {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+}
+.hv-pwd-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.hv-pwd-toggle:hover {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.hv-pwd-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.hv-pwd-box {
+  margin-top: 12px;
+  padding: 18px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.hv-pwd-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.hv-pwd-btn-save {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.18s ease;
+}
+.hv-pwd-btn-save:hover {
+  filter: brightness(1.06);
+}
+.hv-pwd-btn-cancel {
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hv-pwd-btn-cancel:hover {
+  background: #f1f5f9;
+}
+/* ===== THẺ LIÊN HỆ CLB SIDEBAR HỌC VIÊN ===== */
+.hv-club-body {
+  padding: 14px 15px 16px;
+}
+.hv-club-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: -0.01em;
+}
+.hv-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.hv-contact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #475569;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+.hv-contact-row:hover {
+  color: #0284c7;
+}
+.hv-contact-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #f0f9ff;
+  color: #0284c7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.hv-contact-row strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+.hv-social-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hv-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.hv-social-btn:hover {
+  transform: translateY(-1px);
+}
+.hv-social-fb {
+  background: #eff6ff;
+  color: #1877f2;
+  border: 1px solid #bfdbfe;
+}
+.hv-social-fb:hover {
+  background: #1877f2;
+  color: #ffffff;
+  border-color: #1877f2;
+  box-shadow: 0 6px 14px rgba(24, 119, 242, 0.25);
+}
+.hv-social-zalo {
+  background: #f0f9ff;
+  color: #0068ff;
+  border: 1px solid #bae6fd;
+}
+.hv-social-zalo:hover {
+  background: #0068ff;
+  color: #ffffff;
+  border-color: #0068ff;
+  box-shadow: 0 6px 14px rgba(0, 104, 255, 0.25);
+}
+ </style>
 </head>
 <body>
     <header class="navbar">
@@ -1117,12 +1410,43 @@ body { background: #f8fafc; }
 </div>
 <div class="hv-promo-card">
   <img src="images/checkin-2be.jpg" alt="Trung tâm dạy bơi Kình Ngư Huế" />
-  <div class="hv-promo-body">
-    <strong>CLB Bơi Kình Ngư Huế</strong>
-    📍 Bể bơi KS Park View — 02 Trần Cao Vân, TP. Huế<br />
-    🎁 Nhóm 2 bé tặng kính/mũ • Nhóm 3 bé giảm 100K/bé
-    <a class="hv-promo-call" href="tel:0911345369">📞 Hotline/Zalo: 0911 345 369</a>
+  <div class="hv-club-body">
+  <h4 class="hv-club-title">CLB Bơi Kình Ngư Huế</h4>
+
+  <div class="hv-contact-list">
+    <a class="hv-contact-row"
+       href="https://www.google.com/maps/search/?api=1&query=Bể+bơi+Khách+sạn+Park+View+02+Trần+Cao+Vân+Huế"
+       target="_blank" rel="noopener noreferrer" title="Mở chỉ đường trên Google Maps">
+      <span class="hv-contact-ic">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </span>
+      <span>Bể bơi KS Park View — 02 Trần Cao Vân, TP. Huế</span>
+    </a>
+
+    <a class="hv-contact-row" href="tel:0911345369" title="Gọi nhanh hotline CLB">
+      <span class="hv-contact-ic">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </span>
+      <span>Hotline: <strong>0911 345 369</strong></span>
+    </a>
   </div>
+
+  <div class="hv-social-grid">
+    <a class="hv-social-btn hv-social-fb"
+       href="https://www.facebook.com/CLBBoiKinhNguHue"
+       target="_blank" rel="noopener noreferrer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+      <span>Facebook</span>
+    </a>
+
+    <a class="hv-social-btn hv-social-zalo"
+       href="https://zalo.me/0911345369"
+       target="_blank" rel="noopener noreferrer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Zalo</span>
+    </a>
+  </div>
+
 </div>
 
 
@@ -1177,50 +1501,58 @@ body { background: #f8fafc; }
         </section>
 
 
-        <!-- THÔNG TIN CÁ NHÂN -->
-        <section id="secProfile" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:24px;">
-          <h3 style="margin:0 0 12px;color:#0f172a;">👤 Thông tin học viên</h3>
-          <div id="hvProfileDetail" style="line-height:1.9;color:#334155;font-size:14.5px;"></div>
-          <!-- KHUNG GẬP ĐỔI MẬT KHẨU -->
-          <div style="margin-top:20px;border-top:1px solid #e2e8f0;padding-top:16px;">
-            <button type="button" id="btnTogglePwd" onclick="toggleChangePwdBox()"
-              style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;color:#0f172a;transition:0.18s;">
-              <span style="display:flex;align-items:center;gap:9px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                Đổi mật khẩu tài khoản
+        <!-- THÔNG TIN CÁ NHÂN (2 THẺ SONG SONG) -->
+        <!-- THÔNG TIN CÁ NHÂN + KHUNG GẬP ĐỔI MẬT KHẨU -->
+        <section id="secProfile" class="hv-pf-wrap" style="display:none;">
+          <div class="hv-pf-card">
+            <div class="hv-pf-head">
+              <span class="hv-pf-ic">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </span>
-              <svg id="pwdArrowIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
+              <h3>Thông tin học viên</h3>
+            </div>
+            <p class="hv-pf-sub">Hồ sơ cá nhân, liên hệ và ghi chú sức khỏe dùng khi điểm danh tại bể bơi.</p>
 
-            <div id="changePwdBox" style="display:none;margin-top:12px;padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-              <form id="formChangePwd" onsubmit="submitChangePwd(event)" style="display:grid;gap:12px;max-width:440px;">
-                <div>
-                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Mật khẩu hiện tại *</label>
-                  <input type="password" id="pwdOld" required placeholder="Nhập mật khẩu đang dùng"
-                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
-                </div>
-                <div>
-                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Mật khẩu mới *</label>
-                  <input type="password" id="pwdNew" required minlength="6" placeholder="Ít nhất 6 ký tự"
-                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
-                </div>
-                <div>
-                  <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px;">Nhập lại mật khẩu mới *</label>
-                  <input type="password" id="pwdConfirm" required minlength="6" placeholder="Xác nhận lại mật khẩu mới"
-                    style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:13.5px;outline:none;" />
-                </div>
-                <div id="pwdMsg" style="font-size:13px;font-weight:600;display:none;"></div>
-                <div style="display:flex;gap:10px;margin-top:4px;">
-                  <button type="submit" id="btnSavePwd"
-                    style="padding:9px 18px;border:none;border-radius:10px;background:#0284c7;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
-                    Lưu mật khẩu mới
-                  </button>
-                  <button type="button" onclick="toggleChangePwdBox(false)"
-                    style="padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font-size:13.5px;font-weight:600;cursor:pointer;">
-                    Hủy
-                  </button>
-                </div>
-              </form>
+            <div id="hvProfileDetail" class="hv-pf-fields"></div>
+
+            <!-- THANH GẬP ĐỔI MẬT KHẨU (ẨN MẶC ĐỊNH) -->
+            <div class="hv-pwd-acc">
+              <button type="button" id="btnTogglePwd" class="hv-pwd-toggle" onclick="toggleChangePwdBox()">
+                <span class="hv-pwd-toggle-left">
+                  <span class="hv-pf-ic is-green">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <span>
+                    <strong style="display:block;font-size:14px;color:#0f172a;">Đổi mật khẩu tài khoản</strong>
+                    <span style="display:block;font-size:12px;color:#64748b;font-weight:500;">Bấm vào đây để mở khung cập nhật mật khẩu mới</span>
+                  </span>
+                </span>
+                <svg id="pwdArrowIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+
+              <div id="changePwdBox" class="hv-pwd-box" style="display:none;">
+                <form id="formChangePwd" onsubmit="submitChangePwd(event)" class="hv-pf-fields" style="max-width:460px;">
+                  <div class="hv-pf-field">
+                    <label for="pwdOld">Mật khẩu hiện tại *</label>
+                    <input type="password" id="pwdOld" class="hv-pf-input" required placeholder="Nhập mật khẩu đang dùng" />
+                  </div>
+                  <div class="hv-pf-field">
+                    <label for="pwdNew">Mật khẩu mới *</label>
+                    <input type="password" id="pwdNew" class="hv-pf-input" required minlength="6" placeholder="Ít nhất 6 ký tự" />
+                  </div>
+                  <div class="hv-pf-field">
+                    <label for="pwdConfirm">Nhập lại mật khẩu mới *</label>
+                    <input type="password" id="pwdConfirm" class="hv-pf-input" required minlength="6" placeholder="Xác nhận lại mật khẩu mới" />
+                  </div>
+
+                  <div id="pwdMsg" style="font-size:13px;font-weight:600;display:none;"></div>
+
+                  <div class="hv-pwd-actions">
+                    <button type="submit" id="btnSavePwd" class="hv-pwd-btn-save">Lưu mật khẩu mới</button>
+                    <button type="button" class="hv-pwd-btn-cancel" onclick="toggleChangePwdBox(false)">Hủy</button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </section>
@@ -2106,13 +2438,36 @@ body { background: #f8fafc; }
 
 
     function renderHvProfile(hv, username, maHV) {
+      const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const maVaTk = maHV ? `${maHV} (${username || 'chưa có TK'})` : (username || 'Chưa cấp');
+      const hoTen = hv?.HoTen || 'Chưa cập nhật';
+      const sdt = hv?.SoDienThoai || hv?.SDT || 'Chưa cập nhật';
+      const namSinh = hv?.NamSinh || hv?.NgaySinh || 'Chưa cập nhật';
+      const sucKhoe = hv?.TinhTrangSucKhoe || 'Bình thường';
+
       document.getElementById('hvProfileDetail').innerHTML = `
-        <div><b>Họ và tên:</b> ${hv?.HoTen || 'Chưa cập nhật'}</div>
-        <div><b>Mã học viên:</b> ${maHV || 'Chưa cấp'}</div>
-        <div><b>Tên đăng nhập:</b> ${username}</div>
-        <div><b>Số điện thoại:</b> ${hv?.SoDienThoai || hv?.SDT || 'Chưa cập nhật'}</div>
-        <div><b>Năm sinh / Ngày sinh:</b> ${hv?.NamSinh || hv?.NgaySinh || 'Chưa cập nhật'}</div>
-        <div><b>Tình trạng sức khỏe:</b> ${hv?.TinhTrangSucKhoe || 'Bình thường'}</div>
+        <div class="hv-pf-field">
+          <label>Mã học viên / Tên đăng nhập</label>
+          <input type="text" class="hv-pf-input is-muted" value="${esc(maVaTk)}" readonly />
+        </div>
+        <div class="hv-pf-field">
+          <label>Họ và tên</label>
+          <input type="text" class="hv-pf-input is-readonly" value="${esc(hoTen)}" readonly />
+        </div>
+        <div class="hv-pf-row-2">
+          <div class="hv-pf-field">
+            <label>Số điện thoại</label>
+            <input type="text" class="hv-pf-input is-readonly" value="${esc(sdt)}" readonly />
+          </div>
+          <div class="hv-pf-field">
+            <label>Năm sinh / Ngày sinh</label>
+            <input type="text" class="hv-pf-input is-readonly" value="${esc(namSinh)}" readonly />
+          </div>
+        </div>
+        <div class="hv-pf-field">
+          <label>Tình trạng sức khỏe</label>
+          <input type="text" class="hv-pf-input is-readonly" value="${esc(sucKhoe)}" readonly />
+        </div>
       `;
     }
 
@@ -4173,7 +4528,6 @@ function openStudentQrModal() {
       if (msg) msg.style.display = 'none';
     }
   }
-
   async function submitChangePwd(e) {
     e.preventDefault();
     const oldPassword = document.getElementById('pwdOld').value.trim();
@@ -4209,12 +4563,11 @@ function openStudentQrModal() {
 
       showMsg('Đổi mật khẩu thành công!', true);
       document.getElementById('formChangePwd').reset();
-      setTimeout(() => toggleChangePwdBox(false), 1500);
     } catch (err) {
       showMsg(err.message, false);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Lưu mật khẩu mới';
+      btn.textContent = 'Xác nhận đổi mật khẩu';
     }
   }
 </script>
