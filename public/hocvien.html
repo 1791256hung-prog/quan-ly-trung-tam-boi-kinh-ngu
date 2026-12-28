@@ -2426,6 +2426,7 @@ body { background: #f8fafc; }
                 🏊 Loại lớp: <b>${item.LoaiLop || 'Tiêu chuẩn'}</b> • Nhóm: <b>${item.SoLuongNhom || 1} HV</b>
                 ${item.MaLop ? `<br />📌 Lớp: <b>${item.MaLop}</b>${hlvInfo ? ` • HLV: <b>${hlvInfo.TenGV}</b>` : ''}` : ''}
               </div>
+              ${renderSwimTrackerPlaceholder(item, hlvInfo)}
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #f1f5f9;">
               <strong style="color:${isChoThanhToan ? '#dc2626' : '#0284c7'};">${hocPhi ? hocPhi.toLocaleString('vi-VN') + ' đ' : 'Theo học phí khóa'}</strong>
@@ -4569,6 +4570,578 @@ function openStudentQrModal() {
       btn.disabled = false;
       btn.textContent = 'Xác nhận đổi mật khẩu';
     }
+  }
+</script>
+<!-- ==================== SWIM TRACKER & NHẬT KÝ XUỐNG HỒ ==================== -->
+<style>
+  .kn-track-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f8fcff 0%, #eef8ff 100%);
+    border: 1px solid #bae6fd;
+    position: relative;
+    overflow: hidden;
+  }
+  .kn-track-box.is-done {
+    background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+    border-color: #86efac;
+  }
+  .kn-track-box.is-extra {
+    background: linear-gradient(180deg, #faf5ff 0%, #f3e8ff 100%);
+    border-color: #d8b4fe;
+  }
+  .kn-track-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .kn-track-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0369a1;
+  }
+  .kn-track-box.is-done .kn-track-title { color: #15803d; }
+  .kn-track-box.is-extra .kn-track-title { color: #7e22ce; }
+  .kn-track-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: #0284c7;
+    color: #fff;
+  }
+  .kn-track-box.is-done .kn-track-pill { background: #16a34a; }
+  .kn-track-box.is-extra .kn-track-pill { background: #7c3aed; }
+  .kn-track-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  /* Làn bơi có biểu tượng trượt */
+  .kn-lane-wrap {
+    position: relative;
+    padding: 8px 0 6px;
+  }
+  .kn-lane-bg {
+    position: relative;
+    height: 11px;
+    border-radius: 999px;
+    background: #dbeafe;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  .kn-track-box.is-done .kn-lane-bg { background: #bbf7d0; }
+  .kn-track-box.is-extra .kn-lane-bg { background: #e9d5ff; }
+  .kn-lane-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+  }
+  .kn-track-box.is-done .kn-lane-fill {
+    background: linear-gradient(90deg, #34d399 0%, #16a34a 100%);
+  }
+  .kn-track-box.is-extra .kn-lane-fill {
+    background: linear-gradient(90deg, #a78bfa 0%, #7c3aed 100%);
+  }
+  .kn-lane-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.38) 50%, transparent 75%);
+    background-size: 200% 100%;
+    animation: knWaveShine 2.6s linear infinite;
+  }
+  @keyframes knWaveShine {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .kn-swimmer-dot {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0284c7;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 2;
+  }
+  .kn-track-box.is-done .kn-swimmer-dot { border-color: #16a34a; }
+  .kn-track-box.is-extra .kn-swimmer-dot { border-color: #7c3aed; }
+  .kn-lane-flag {
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  /* 15 ô hộ chiếu xuống hồ */
+  .kn-dots-grid {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 8px;
+  }
+  @media (max-width: 520px) {
+    .kn-dots-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+  .kn-dot {
+    height: 21px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    transition: transform 0.15s ease;
+  }
+  .kn-dot:hover { transform: translateY(-1px); }
+  .kn-dot.is-regular {
+    background: #0284c7;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
+  }
+  .kn-dot.is-makeup {
+    background: #f59e0b;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.3);
+  }
+  .kn-dot.is-next {
+    background: #ffffff;
+    color: #0284c7;
+    border: 1.5px dashed #38bdf8;
+    animation: knNextPulse 1.8s ease-in-out infinite;
+  }
+  .kn-dot.is-remain {
+    background: rgba(255, 255, 255, 0.72);
+    color: #94a3b8;
+    border: 1px solid #cbd5e1;
+  }
+  @keyframes knNextPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+    50% { box-shadow: 0 0 0 4px rgba(56, 189, 248, 0); }
+  }
+
+  .kn-track-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 9px;
+  }
+  .kn-legend {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .kn-legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+  .kn-btn-log {
+    border: 1px solid #7dd3fc;
+    background: #ffffff;
+    color: #0369a1;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .kn-btn-log:hover {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+  }
+
+  /* Modal Nhật ký xuống hồ */
+  #knSwimLogModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 9999;
+  }
+  .kn-log-dialog {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: knLogPop 0.2s ease-out;
+  }
+  @keyframes knLogPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .kn-log-head {
+    background: linear-gradient(135deg, #0369a1 0%, #0284c7 60%, #0ea5e9 100%);
+    color: #ffffff;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .kn-log-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .kn-log-close:hover { background: rgba(255, 255, 255, 0.34); }
+  .kn-log-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+  }
+  .kn-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kn-kpi-mini {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .kn-kpi-mini .v { font-size: 18px; font-weight: 900; color: #0f172a; }
+  .kn-kpi-mini .l { font-size: 11px; font-weight: 700; color: #64748b; margin-top: 2px; }
+  .kn-hlv-note {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .kn-timeline {
+    position: relative;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kn-timeline::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: #e0f2fe;
+  }
+  .kn-tl-item {
+    position: relative;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .kn-tl-item::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 15px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #0284c7;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 2px #bae6fd;
+  }
+  .kn-tl-item.is-makeup::before { background: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+  .kn-tl-item.is-extra::before { background: #7c3aed; box-shadow: 0 0 0 2px #ddd6fe; }
+  .kn-tl-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .kn-tl-tag.reg { background: #e0f2fe; color: #0369a1; }
+  .kn-tl-tag.bu { background: #fef3c7; color: #b45309; }
+  .kn-tl-tag.ext { background: #f3e8ff; color: #7e22ce; }
+</style>
+
+<div id="knSwimLogModal" onclick="if(event.target===this) closeSwimLogModal()">
+  <div class="kn-log-dialog">
+    <div class="kn-log-head">
+      <div>
+        <div style="font-size:11.5px;font-weight:700;opacity:.88;letter-spacing:.3px;">NHẬT KÝ XUỐNG HỒ • KÌNH NGƯ HUẾ</div>
+        <div id="knLogTitle" style="font-size:17px;font-weight:900;margin-top:2px;">Tiến độ khóa học</div>
+        <div id="knLogSub" style="font-size:12.5px;opacity:.92;margin-top:2px;">Phiếu #—</div>
+      </div>
+      <button type="button" class="kn-log-close" onclick="closeSwimLogModal()">✕</button>
+    </div>
+    <div class="kn-log-body" id="knLogBody">
+      <div style="text-align:center;color:#64748b;padding:24px;">Đang tải lịch sử điểm danh...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window._swimProgressCache = window._swimProgressCache || {};
+  let _swimTrackTimer = null;
+
+  function renderSwimTrackerPlaceholder(item, hlvInfo) {
+    const ttDuyet = String(item.TrangThaiDuyet || '');
+    if (ttDuyet === 'ChoDuyet' || ttDuyet === 'ChoThanhToan' || ttDuyet === 'TuChoi') return '';
+    if (!item.MaLop && !item.TrangThaiKhoaHoc) return '';
+
+    const pdk = item.MaPhieuDK;
+    const daHoc = Number(item.SoBuoiDaHoc || 0);
+    const chuan = Number(item.SoBuoiChuan || 15);
+
+    clearTimeout(_swimTrackTimer);
+    _swimTrackTimer = setTimeout(taiTienDoTatCaKhoaHoc, 70);
+
+    return `
+      <div class="kn-track-box" id="kn-swim-box-${pdk}" data-swim-pdk="${pdk}" data-hlv="${(hlvInfo?.TenGV || '').replace(/"/g, '&quot;')}">
+        ${buildSwimTrackerInner({
+          maPhieuDK: pdk,
+          soBuoiDaHoc: daHoc,
+          soBuoiChuan: chuan,
+          trangThaiKhoaHoc: item.TrangThaiKhoaHoc || 'DangHoc',
+          soBuoiBoSung: Math.max(0, daHoc - chuan),
+          lichSu: []
+        })}
+      </div>
+    `;
+  }
+
+  function buildSwimTrackerInner(data) {
+    const daHoc = Number(data.soBuoiDaHoc || 0);
+    const chuan = Number(data.soBuoiChuan || 15);
+    const pct = Math.min(100, Math.round((daHoc / chuan) * 100));
+    const conLai = Math.max(0, chuan - daHoc);
+    const boSung = Number(data.soBuoiBoSung || Math.max(0, daHoc - chuan));
+    const isDone = data.trangThaiKhoaHoc === 'DaTotNghiep';
+    const isExtra = !isDone && (data.trangThaiKhoaHoc === 'HocBoSung' || daHoc > chuan);
+    const lichSu = Array.isArray(data.lichSu) ? data.lichSu : [];
+
+    const swimLeft = Math.max(6, Math.min(94, pct));
+    const statusText = isDone
+      ? '🎓 Đã chốt tốt nghiệp'
+      : (isExtra
+        ? `🔄 Phụ đạo miễn phí (+${boSung} buổi 16+)`
+        : (conLai === 0 ? '🏁 Đã đủ buổi — Chờ đánh giá' : `Còn ${conLai} buổi chuẩn`));
+
+    const dotsHtml = Array.from({ length: chuan }, (_, i) => {
+      const idx = i + 1;
+      const log = lichSu[i];
+      if (idx <= daHoc) {
+        const isBu = log && log.loai === 'HocBu';
+        const tip = log
+          ? `Buổi ${idx} • ${fmtNgayVN(log.ngay)} (${log.tenCa}${log.khungGio ? ' ' + log.khungGio : ''})${isBu ? ' • Học bù' : ''}`
+          : `Buổi ${idx} • Đã điểm danh`;
+        return `<span class="kn-dot ${isBu ? 'is-makeup' : 'is-regular'}" title="${tip}">${idx}</span>`;
+      }
+      if (!isDone && idx === daHoc + 1) {
+        return `<span class="kn-dot is-next" title="Buổi tiếp theo (${idx}/${chuan})">${idx}</span>`;
+      }
+      return `<span class="kn-dot is-remain" title="Buổi ${idx} • Chưa học">${idx}</span>`;
+    }).join('');
+
+    return `
+      <div class="kn-track-top">
+        <div class="kn-track-title">
+          <span>🌊 Tiến độ buổi học</span>
+          <span class="kn-track-pill">${daHoc} / ${chuan} buổi${boSung > 0 ? ` (+${boSung})` : ''}</span>
+        </div>
+        <div class="kn-track-meta">${isDone ? '100%' : pct + '%'} • ${statusText}</div>
+      </div>
+
+      <div class="kn-lane-wrap">
+        <div class="kn-lane-bg">
+          <div class="kn-lane-fill" style="width:${isDone ? 100 : pct}%"></div>
+        </div>
+        <div class="kn-swimmer-dot" style="left:${isDone ? 94 : swimLeft}%">${isDone ? '🎓' : '🏊'}</div>
+        ${isDone ? '' : '<span class="kn-lane-flag" title="Đích ' + chuan + ' buổi chuẩn">🏁</span>'}
+      </div>
+
+      <div class="kn-dots-grid">${dotsHtml}</div>
+
+      <div class="kn-track-foot">
+        <div class="kn-legend">
+          <span><i style="background:#0284c7"></i>Chính khóa</span>
+          <span><i style="background:#f59e0b"></i>Học bù</span>
+          <span><i style="background:#e2e8f0;border:1px solid #cbd5e1"></i>Chưa học</span>
+        </div>
+        <button type="button" class="kn-btn-log" onclick="openSwimLogModal('${data.maPhieuDK}')">
+          📋 Nhật ký xuống hồ (${daHoc}) ›
+        </button>
+      </div>
+    `;
+  }
+
+  async function taiTienDoTatCaKhoaHoc() {
+    const boxes = document.querySelectorAll('[data-swim-pdk]');
+    if (!boxes.length) return;
+    const base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '/api';
+
+    await Promise.all(Array.from(boxes).map(async (box) => {
+      const pdk = box.getAttribute('data-swim-pdk');
+      try {
+        const res = await fetch(`${base}/hocvien/phieu/${encodeURIComponent(pdk)}/tiendo`);
+        if (!res.ok) return;
+        const data = await res.json();
+        data._hlvBox = box.getAttribute('data-hlv') || '';
+        window._swimProgressCache[pdk] = data;
+
+        box.classList.toggle('is-done', data.trangThaiKhoaHoc === 'DaTotNghiep');
+        box.classList.toggle('is-extra', data.trangThaiKhoaHoc !== 'DaTotNghiep' && (data.trangThaiKhoaHoc === 'HocBoSung' || data.soBuoiDaHoc > data.soBuoiChuan));
+        box.innerHTML = buildSwimTrackerInner(data);
+      } catch (e) {
+        console.warn('Không tải được tiến độ phiếu', pdk, e);
+      }
+    }));
+  }
+
+  function fmtNgayVN(iso) {
+    if (!iso) return '—';
+    const p = String(iso).slice(0, 10).split('-');
+    if (p.length !== 3) return iso;
+    const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    const thu = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][d.getDay()] || '';
+    return `${thu}, ${p[2]}/${p[1]}/${p[0]}`;
+  }
+
+  async function openSwimLogModal(maPhieuDK) {
+    const modal = document.getElementById('knSwimLogModal');
+    const body = document.getElementById('knLogBody');
+    modal.style.display = 'flex';
+    body.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">Đang tải nhật ký xuống hồ...</div>';
+
+    let data = window._swimProgressCache[maPhieuDK];
+    if (!data) {
+      const base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '/api';
+      const res = await fetch(`${base}/hocvien/phieu/${encodeURIComponent(maPhieuDK)}/tiendo`);
+      if (res.ok) {
+        data = await res.json();
+        window._swimProgressCache[maPhieuDK] = data;
+      }
+    }
+    if (!data) {
+      body.innerHTML = '<div style="text-align:center;color:#dc2626;padding:24px;">Không tải được dữ liệu điểm danh.</div>';
+      return;
+    }
+
+    document.getElementById('knLogTitle').textContent = data.tenKhoaHoc || 'Khóa học bơi';
+    document.getElementById('knLogSub').textContent =
+      `Phiếu #${data.maPhieuDK}${data.maLop ? ' • Lớp ' + data.maLop : ''}${data._hlvBox ? ' • HLV ' + data._hlvBox : ''}`;
+
+    const conLai = Math.max(0, Number(data.soBuoiChuan || 15) - Number(data.soBuoiDaHoc || 0));
+    const list = [...(data.lichSu || [])].reverse();
+
+    const noteHtml = data.nhanXetHLV
+      ? `<div class="kn-hlv-note"><b>💬 Nhận xét của HLV:</b> ${data.nhanXetHLV}</div>`
+      : '';
+
+    const timelineHtml = list.length
+      ? `<div class="kn-timeline">
+          ${list.map(item => {
+            const cls = item.loai === 'HocBu' ? 'is-makeup' : (item.loai === 'HocBoSung' ? 'is-extra' : '');
+            const tag = item.loai === 'HocBu'
+              ? '<span class="kn-tl-tag bu">🔄 Học bù</span>'
+              : (item.loai === 'HocBoSung'
+                ? '<span class="kn-tl-tag ext">✨ Bổ sung 16+</span>'
+                : '<span class="kn-tl-tag reg">🏊 Chính khóa</span>');
+            return `
+              <div class="kn-tl-item ${cls}">
+                <div>
+                  <div style="font-size:13.5px;font-weight:800;color:#0f172a;">
+                    Buổi ${item.buoiThu} • ${fmtNgayVN(item.ngay)}
+                  </div>
+                  <div style="font-size:12px;color:#64748b;margin-top:2px;">
+                    ⏰ ${item.tenCa}${item.khungGio ? ' (' + item.khungGio + ')' : ''} • 👨‍🏫 ${item.tenGV}
+                  </div>
+                </div>
+                ${tag}
+              </div>
+            `;
+          }).join('')}
+        </div>`
+      : `<div style="text-align:center;padding:28px 14px;color:#64748b;background:#f8fafc;border-radius:14px;border:1px dashed #cbd5e1;">
+           <div style="font-size:28px;margin-bottom:6px;">🌊</div>
+           <div style="font-weight:700;color:#334155;">Chưa có lượt điểm danh nào</div>
+           <div style="font-size:12.5px;margin-top:4px;">Hãy xuất trình <b>Mã QR điểm danh</b> tại Bể bơi KS Park View vào buổi học đầu tiên nhé!</div>
+         </div>`;
+
+    body.innerHTML = `
+      <div class="kn-kpi-row">
+        <div class="kn-kpi-mini">
+          <div class="v" style="color:#0284c7;">${data.soBuoiDaHoc}/${data.soBuoiChuan}</div>
+          <div class="l">Số buổi đã học</div>
+        </div>
+        <div class="kn-kpi-mini">
+          <div class="v" style="color:${conLai === 0 ? '#16a34a' : '#0f172a'};">${conLai === 0 ? 'Đủ buổi' : conLai + ' buổi'}</div>
+          <div class="l">Còn lại (chuẩn)</div>
+        </div>
+        <div class="kn-kpi-mini">
+          <div class="v" style="color:#f59e0b;">${Number(data.soBuoiHocBu || 0) + Number(data.soBuoiBoSung || 0)}</div>
+          <div class="l">Học bù / Bổ sung</div>
+        </div>
+      </div>
+      ${noteHtml}
+      <div style="font-size:12.5px;font-weight:800;color:#334155;margin-bottom:10px;">Lịch sử điểm danh từng buổi (mới nhất trên cùng)</div>
+      ${timelineHtml}
+    `;
+  }
+
+  function closeSwimLogModal() {
+    document.getElementById('knSwimLogModal').style.display = 'none';
   }
 </script>
 </body>

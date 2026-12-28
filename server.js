@@ -4553,7 +4553,7 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
   }
 });
 
-// 8. Danh sách học viên có thể đánh giá (gồm cả Chờ đánh giá >= 15 buổi và Đang học để xét tốt nghiệp sớm/cấp tốc)
+// 8. Danh sách học viên đánh giá & đã tốt nghiệp (Chờ đánh giá, Đang học, Đã tốt nghiệp)
 app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
   try {
     const { maGV } = req.params;
@@ -4566,16 +4566,26 @@ app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
           p.MaLop, kh.TenKhoaHoc,
           ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
           ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
-          p.TrangThaiKhoaHoc, p.DanhGiaHLV, p.NhanXetHLV
+          p.TrangThaiKhoaHoc, p.DanhGiaHLV, p.NhanXetHLV,
+          CONVERT(VARCHAR(10), p.NgayTotNghiep, 23) AS NgayTotNghiep,
+          p.GhiChuQuanLy,
+          ql.HoTen AS TenQuanLy
         FROM dbo.PHIEU_DANG_KY p
         JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
         JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
         JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+        LEFT JOIN dbo.QUAN_LY ql ON p.MaQL = ql.MaQL
         WHERE l.MaGV = @maGV
           AND p.TrangThaiDuyet = N'DaDuyet'
-          AND p.TrangThaiKhoaHoc IN (N'ChoDanhGia', N'DangHoc')
+          AND p.TrangThaiKhoaHoc IN (N'ChoDanhGia', N'DangHoc', N'DaTotNghiep')
         ORDER BY
-          CASE WHEN p.TrangThaiKhoaHoc = N'ChoDanhGia' OR ISNULL(p.SoBuoiDaHoc, 0) >= ISNULL(kh.SoBuoiChuan, 15) THEN 0 ELSE 1 END,
+          CASE
+            WHEN p.TrangThaiKhoaHoc = N'ChoDanhGia'
+              OR (p.TrangThaiKhoaHoc = N'DangHoc' AND ISNULL(p.SoBuoiDaHoc, 0) >= ISNULL(kh.SoBuoiChuan, 15)) THEN 0
+            WHEN p.TrangThaiKhoaHoc = N'DangHoc' THEN 1
+            ELSE 2
+          END,
+          p.NgayTotNghiep DESC,
           p.SoBuoiDaHoc DESC,
           hv.HoTen
       `);
@@ -4613,6 +4623,10 @@ app.put('/api/giaovien/danh-gia', async (req, res) => {
     }
 
     const row = check.recordset[0];
+        if (row.TrangThaiKhoaHoc === 'DaTotNghiep') {
+      return res.status(400).json({ error: 'Học viên này đã được Quản lý chốt tốt nghiệp, không thể chỉnh sửa đánh giá.' });
+    }
+
     // Chỉ chặn "Chưa đạt" khi học viên chưa học hết số buổi chuẩn; còn "Đạt" cho phép tốt nghiệp sớm
     if (danhGiaHLV === 'ChuaDat' && row.SoBuoiDaHoc < row.SoBuoiChuan) {
       return res.status(400).json({
@@ -6828,6 +6842,127 @@ app.put('/api/quanly/kho/xuat/:maPhieu/huy', async (req, res) => {
     }
 });
 
+// ==================== API TIẾN ĐỘ & NHẬT KÝ ĐIỂM DANH HỌC VIÊN ====================
+app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const { maPhieuDK } = req.params;
+
+    const pdkRes = await pool.request()
+      .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+      .query(`
+        SELECT p.*, ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan, kh.TenKhoaHoc, kh.LoaiLop
+        FROM dbo.PHIEU_DANG_KY p
+        LEFT JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+        WHERE p.MaPhieuDK = @maPhieuDK
+      `);
+
+    if (!pdkRes.recordset.length) {
+      return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký.' });
+    }
+    const pdk = pdkRes.recordset[0];
+
+    const ddRes = await pool.request()
+      .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+      .query(`
+        SELECT * FROM dbo.DIEM_DANH
+        WHERE MaPhieuDK = @maPhieuDK
+        ORDER BY NgayDiemDanh ASC, MaDiemDanh ASC
+      `);
+
+    const [caRes, gvRes] = await Promise.all([
+      pool.request().query('SELECT * FROM dbo.CA_HOC'),
+      pool.request().query('SELECT * FROM dbo.GIAO_VIEN')
+    ]);
+
+    let hocBuRows = [];
+    try {
+      const hbRes = await pool.request()
+        .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+        .query('SELECT * FROM dbo.PHIEU_HOC_BU WHERE MaPhieuDK = @maPhieuDK');
+      hocBuRows = hbRes.recordset || [];
+    } catch (_) {}
+
+    const fmtDate = (d) => {
+      if (!d) return '';
+      if (d instanceof Date) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      return String(d).slice(0, 10);
+    };
+
+    const fmtTime = (t) => {
+      if (!t) return '';
+      if (t instanceof Date) {
+        return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
+      }
+      return String(t).slice(0, 5);
+    };
+
+    const caMap = {};
+    (caRes.recordset || []).forEach(c => {
+      const bd = fmtTime(c.GioBatDau);
+      const kt = fmtTime(c.GioKetThuc);
+      caMap[c.MaCa] = {
+        ten: c.TenCa || c.MaCa,
+        gio: (bd && kt) ? `${bd}–${kt}` : ''
+      };
+    });
+
+    const gvMap = {};
+    (gvRes.recordset || []).forEach(g => {
+      gvMap[g.MaGV] = g.HoTen || g.TenGV || g.MaGV;
+    });
+
+    const hocBuDateSet = new Set(
+      hocBuRows
+        .filter(hb => (hb.TrangThai || '') !== 'Huy')
+        .map(hb => fmtDate(hb.NgayHocBu || hb.NgayBu || hb.Ngay))
+        .filter(Boolean)
+    );
+
+    const soBuoiChuan = Number(pdk.SoBuoiChuan || 15);
+    const lichSu = (ddRes.recordset || []).map((row, idx) => {
+      const ngay = fmtDate(row.NgayDiemDanh);
+      const caInfo = caMap[row.MaCaThucTe] || { ten: row.MaCaThucTe || 'Ca học', gio: '' };
+      let loai = 'ChinhKhoa';
+      if (idx + 1 > soBuoiChuan) loai = 'HocBoSung';
+      else if (hocBuDateSet.has(ngay)) loai = 'HocBu';
+
+      return {
+        buoiThu: idx + 1,
+        ngay,
+        maCa: row.MaCaThucTe || '',
+        tenCa: caInfo.ten,
+        khungGio: caInfo.gio,
+        tenGV: gvMap[row.MaGV] || row.MaGV || 'HLV trung tâm',
+        loai
+      };
+    });
+
+    const soBuoiDaHoc = Math.max(Number(pdk.SoBuoiDaHoc || 0), lichSu.length);
+
+    res.json({
+      maPhieuDK: pdk.MaPhieuDK,
+      tenKhoaHoc: pdk.TenKhoaHoc || pdk.MaKhoaHoc,
+      maLop: pdk.MaLop || '',
+      soBuoiDaHoc,
+      soBuoiChuan,
+      trangThaiKhoaHoc: pdk.TrangThaiKhoaHoc || 'DangHoc',
+      danhGiaHLV: pdk.DanhGiaHLV || '',
+      nhanXetHLV: pdk.NhanXetHLV || '',
+      soBuoiHocBu: lichSu.filter(x => x.loai === 'HocBu').length,
+      soBuoiBoSung: Math.max(0, soBuoiDaHoc - soBuoiChuan),
+      lichSu
+    });
+  } catch (err) {
+    console.error('Lỗi /api/hocvien/phieu/:maPhieuDK/tiendo:', err);
+    res.status(500).json({ error: 'Không tải được tiến độ buổi học.' });
+  }
+});
 app.listen(3000, () => {
     console.log('Server đang chạy tại: http://localhost:3000');
 });

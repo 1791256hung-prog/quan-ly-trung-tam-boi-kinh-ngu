@@ -309,7 +309,8 @@
       .main { margin-left: 0; max-width: 100%; padding: 16px; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-        /* === ĐỔI TÔNG MÀU XANH NAVY ĐẬM (CHỈ ĐỔI MÀU) === */
+
+    /* === ĐỔI TÔNG MÀU XANH NAVY ĐẬM (CHỈ ĐỔI MÀU) === */
     .sidebar {
       background: linear-gradient(180deg, #0b1c2e 0%, #0f2740 55%, #0c2238 100%);
     }
@@ -369,7 +370,7 @@
     .stat-card.orange strong { color: #d97706; }
     .stat-card.purple strong { color: #7c3aed; }
 
-    /* (Tùy chọn) Tô thanh tiêu đề trên cùng sang nền xanh đậm giống ảnh trái — xóa 14 dòng dưới nếu muốn giữ nền sáng */
+    /* Thanh tiêu đề trên cùng nền xanh đậm */
     .header-bar {
       background: linear-gradient(135deg, #0b1c2e 0%, #0e3a5d 55%, #0284c7 100%);
       padding: 18px 22px;
@@ -392,63 +393,62 @@
       background: rgba(255, 255, 255, 0.24);
     }
 
-  
-  /* ===== THANH GẬP ĐỔI MẬT KHẨU (GIÁO VIÊN) ===== */
-.gv-hoso-wrap {
-  max-width: 760px;
-}
-.gv-pwd-acc {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid #e2e8f0;
-}
-.gv-pwd-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 15px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-.gv-pwd-toggle:hover {
-  background: #f0f9ff;
-  border-color: #bae6fd;
-}
-.gv-pwd-toggle-left {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.gv-pwd-ic {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: #dcfce7;
-  color: #059669;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.gv-pwd-box {
-  margin-top: 12px;
-  padding: 18px 20px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-}
-.gv-pwd-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-}
+    /* ===== THANH GẬP ĐỔI MẬT KHẨU (GIÁO VIÊN) ===== */
+    .gv-hoso-wrap {
+      max-width: 760px;
+    }
+    .gv-pwd-acc {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .gv-pwd-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .gv-pwd-toggle:hover {
+      background: #f0f9ff;
+      border-color: #bae6fd;
+    }
+    .gv-pwd-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .gv-pwd-ic {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #dcfce7;
+      color: #059669;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .gv-pwd-box {
+      margin-top: 12px;
+      padding: 18px 20px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+    .gv-pwd-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -485,7 +485,10 @@
     </div>
 
     <nav class="nav">
-      <button class="nav-btn active" data-tab="lichday" onclick="chuyenTab('lichday', this)">
+      <button class="nav-btn active" data-tab="tongquan" onclick="chuyenTab('tongquan', this)">
+        <span>📊 Tổng quan</span>
+      </button>
+      <button class="nav-btn" data-tab="lichday" onclick="chuyenTab('lichday', this)">
         <span>📅 Lịch dạy &amp; Lớp phụ trách</span>
         <span class="nav-pill" id="pillLop">0</span>
       </button>
@@ -516,8 +519,8 @@
   <main class="main">
     <div class="header-bar">
       <div>
-        <h1 id="pageTitle">Lịch giảng dạy &amp; Lớp phụ trách</h1>
-        <p id="pageSub">Theo dõi ca dạy hôm nay, thời khóa biểu T2–T7 và tiến độ từng học viên</p>
+        <h1 id="pageTitle">Tổng quan giảng dạy</h1>
+        <p id="pageSub">Theo dõi nhanh lớp phụ trách, học viên đang học và lịch dạy trong ngày</p>
       </div>
       <div class="header-actions">
         <span class="today-pill" id="headerTodayText">📅 Hôm nay</span>
@@ -525,47 +528,47 @@
       </div>
     </div>
 
-    <!-- 4 THẺ THỐNG KÊ (Có icon + mô tả phụ + bấm nhảy tab) -->
-    <div class="stats">
-      <div class="stat-card" onclick="chuyenTab('lichday')" title="Xem lịch dạy & danh sách lớp">
-        <div class="stat-top">
-          <span class="stat-label">Lớp đang phụ trách</span>
-          <div class="stat-icon">🏊</div>
+    <!-- ==================== TAB 0: TỔNG QUAN ==================== -->
+    <section id="tab-tongquan" class="tab-section active">
+      <!-- 4 THẺ THỐNG KÊ (Chỉ hiển thị ở mục Tổng quan) -->
+      <div class="stats">
+        <div class="stat-card" onclick="chuyenTab('lichday')" title="Xem lịch dạy & danh sách lớp">
+          <div class="stat-top">
+            <span class="stat-label">Lớp đang phụ trách</span>
+            <div class="stat-icon">🏊</div>
+          </div>
+          <strong id="stSoLop">0</strong>
+          <div class="stat-sub" id="stSoLopSub">Đang tải lịch hôm nay...</div>
         </div>
-        <strong id="stSoLop">0</strong>
-        <div class="stat-sub" id="stSoLopSub">Đang tải lịch hôm nay...</div>
+
+        <div class="stat-card green" onclick="chuyenTab('diemdanh')" title="Đi tới màn hình điểm danh">
+          <div class="stat-top">
+            <span class="stat-label">Học viên đang học</span>
+            <div class="stat-icon">👥</div>
+          </div>
+          <strong id="stDangHoc">0</strong>
+          <div class="stat-sub">Bấm để vào điểm danh nhanh</div>
+        </div>
+
+        <div class="stat-card orange" onclick="chuyenTab('danhgia')" title="Đi tới danh sách chờ đánh giá">
+          <div class="stat-top">
+            <span class="stat-label">Chờ đánh giá (≥15 buổi)</span>
+            <div class="stat-icon">📝</div>
+          </div>
+          <strong id="stChoDG">0</strong>
+          <div class="stat-sub">Cần chấm chuyên môn gửi Quản lý</div>
+        </div>
+
+        <div class="stat-card purple" onclick="chuyenTab('bosung')" title="Đi tới học bổ sung miễn phí">
+          <div class="stat-top">
+            <span class="stat-label">Đang học bổ sung (16+)</span>
+            <div class="stat-icon">🔄</div>
+          </div>
+          <strong id="stBoSung">0</strong>
+          <div class="stat-sub">Phụ đạo miễn phí đến khi biết bơi</div>
+        </div>
       </div>
 
-      <div class="stat-card green" onclick="chuyenTab('diemdanh')" title="Đi tới màn hình điểm danh">
-        <div class="stat-top">
-          <span class="stat-label">Học viên đang học</span>
-          <div class="stat-icon">👥</div>
-        </div>
-        <strong id="stDangHoc">0</strong>
-        <div class="stat-sub">Bấm để vào điểm danh nhanh</div>
-      </div>
-
-      <div class="stat-card orange" onclick="chuyenTab('danhgia')" title="Đi tới danh sách chờ đánh giá">
-        <div class="stat-top">
-          <span class="stat-label">Chờ đánh giá (≥15 buổi)</span>
-          <div class="stat-icon">📝</div>
-        </div>
-        <strong id="stChoDG">0</strong>
-        <div class="stat-sub">Cần chấm chuyên môn gửi Quản lý</div>
-      </div>
-
-      <div class="stat-card purple" onclick="chuyenTab('bosung')" title="Đi tới học bổ sung miễn phí">
-        <div class="stat-top">
-          <span class="stat-label">Đang học bổ sung (16+)</span>
-          <div class="stat-icon">🔄</div>
-        </div>
-        <strong id="stBoSung">0</strong>
-        <div class="stat-sub">Phụ đạo miễn phí đến khi biết bơi</div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 1: LỊCH DẠY & LỚP PHỤ TRÁCH ==================== -->
-    <section id="tab-lichday" class="tab-section active">
       <!-- Khối Ca dạy hôm nay -->
       <div class="today-banner">
         <div class="today-banner-head">
@@ -576,7 +579,10 @@
           <div class="today-empty">Đang tải danh sách ca dạy hôm nay...</div>
         </div>
       </div>
+    </section>
 
+    <!-- ==================== TAB 1: LỊCH DẠY & LỚP PHỤ TRÁCH ==================== -->
+    <section id="tab-lichday" class="tab-section">
       <div class="card">
         <div class="card-title">
           <span>🗓️ Thời khóa biểu giảng dạy (Thứ 2 – Thứ 7)</span>
@@ -740,13 +746,14 @@
           Học viên học cấp tốc hoặc biết bơi sớm có thể đánh giá <b>Đạt</b> ngay bất kỳ lúc nào (không cần đủ 15 buổi) để gửi Quản lý chốt tốt nghiệp. Kết quả <b>Chưa đạt</b> (chuyển Học bổ sung miễn phí) áp dụng khi học viên đã đủ 15 buổi chuẩn.
         </div>
 
-        <div class="form-grid" style="margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:10px;">
+        <div class="form-grid" style="margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:10px;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));">
           <div class="field">
             <label>Lọc danh sách</label>
             <select id="dgLocTrangThai" onchange="renderBangDanhGia()">
-              <option value="ALL">Tất cả học viên (Đang học &amp; Chờ đánh giá)</option>
+              <option value="ALL">Tất cả học viên cần đánh giá (Đang học &amp; Chờ đánh giá)</option>
               <option value="CHODANHGIA">Chỉ học viên chờ đánh giá / đủ 15 buổi</option>
               <option value="SOM">Học viên đang học (&lt; 15 buổi — xét tốt nghiệp sớm)</option>
+              <option value="DATOTNGHIEP">🎓 Học viên đã tốt nghiệp</option>
             </select>
           </div>
           <div class="field">
@@ -1076,15 +1083,18 @@
       if (activeBtn) activeBtn.classList.add('active');
 
       const titles = {
-        lichday: ['Lịch giảng dạy & Lớp phụ trách', 'Theo dõi ca dạy hôm nay, thời khóa biểu T2–T7 và tiến độ từng học viên'],
+        tongquan: ['Tổng quan giảng dạy', 'Theo dõi nhanh lớp phụ trách, học viên đang học và lịch dạy trong ngày'],
+        lichday: ['Lịch giảng dạy & Lớp phụ trách', 'Theo dõi thời khóa biểu T2–T7 và tiến độ từng học viên'],
         diemdanh: ['Điểm danh hằng ngày & Học bù', 'Xác nhận buổi học chính thức, điểm danh cả lớp và học viên xếp lịch học bù'],
         danhgia: ['Đánh giá chuyên môn & Tốt nghiệp', 'Xét Đạt sớm cho học viên cấp tốc hoặc đánh giá cuối khóa sau 15 buổi'],
         bosung: ['Điểm danh Học bổ sung miễn phí', 'Phụ đạo từ buổi thứ 16 trở đi cho đến khi học viên đạt chuẩn đầu ra'],
         phanhoi: ['Đánh giá & Phản hồi từ học viên', 'Theo dõi điểm tín nhiệm 3 tiêu chí và góp ý thực tế từ học viên, phụ huynh'],
         hoso: ['Hồ sơ cá nhân & Mật khẩu', 'Quản lý thông tin giáo viên, chuyên môn và mật khẩu tài khoản']
       };
-      document.getElementById('pageTitle').textContent = titles[tabId][0];
-      document.getElementById('pageSub').textContent = titles[tabId][1];
+      if (titles[tabId]) {
+        document.getElementById('pageTitle').textContent = titles[tabId][0];
+        document.getElementById('pageSub').textContent = titles[tabId][1];
+      }
 
       if (tabId === 'diemdanh') taiDanhSachDiemDanh();
       if (tabId === 'danhgia') taiChoDanhGia();
@@ -1585,18 +1595,28 @@
     }
 
     // ==================== 3. ĐÁNH GIÁ CUỐI KHÓA ====================
+    // ==================== 3. ĐÁNH GIÁ CUỐI KHÓA ====================
     async function taiChoDanhGia() {
       const res = await fetch(`${API_BASE}/giaovien/${gvHienTai.MaGV}/cho-danh-gia`);
       const list = await res.json();
       if (!res.ok) return;
 
       dsDanhGiaCache = list || [];
+
       const soChoDG = dsDanhGiaCache.filter(hv =>
-        hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15)
+        hv.TrangThaiKhoaHoc !== 'DaTotNghiep' &&
+        (hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15))
       ).length;
       document.getElementById('pillDG').textContent = soChoDG;
 
       renderBangDanhGia();
+      if (typeof renderLichSuDanhGia === 'function') renderLichSuDanhGia();
+    }
+
+    function dinhDangNgayVN(iso) {
+      if (!iso) return '—';
+      const parts = String(iso).slice(0, 10).split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
     }
 
     function renderBangDanhGia() {
@@ -1604,9 +1624,14 @@
       const tuKhoa = (document.getElementById('dgTimKiem')?.value || '').trim().toLowerCase();
 
       const list = dsDanhGiaCache.filter(hv => {
-        const duBuoi = hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15);
+        const daTotNghiep = hv.TrangThaiKhoaHoc === 'DaTotNghiep';
+        const duBuoi = !daTotNghiep && (hv.TrangThaiKhoaHoc === 'ChoDanhGia' || Number(hv.SoBuoiDaHoc || 0) >= Number(hv.SoBuoiChuan || 15));
+
+        if (cheDo === 'ALL' && daTotNghiep) return false;
+        if (cheDo === 'DATOTNGHIEP' && !daTotNghiep) return false;
         if (cheDo === 'CHODANHGIA' && !duBuoi) return false;
-        if (cheDo === 'SOM' && duBuoi) return false;
+        if (cheDo === 'SOM' && (daTotNghiep || duBuoi)) return false;
+
         if (tuKhoa) {
           const text = `${hv.HoTen || ''} ${hv.MaHV || ''} ${hv.MaLop || ''} ${hv.MaPhieuDK || ''}`.toLowerCase();
           if (!text.includes(tuKhoa)) return false;
@@ -1624,6 +1649,35 @@
         const daBuoi = Number(hv.SoBuoiDaHoc || 0);
         const chuan = Number(hv.SoBuoiChuan || 15);
         const duBuoiChuan = daBuoi >= chuan;
+        const daTotNghiep = hv.TrangThaiKhoaHoc === 'DaTotNghiep';
+
+        if (daTotNghiep) {
+          return `
+          <tr style="background:#f0fdf4;">
+            <td>
+              <strong>${hv.HoTen}</strong>
+              <div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div>
+              <div style="margin-top:4px;">${badgeTrangThai(hv.TrangThaiKhoaHoc)}</div>
+            </td>
+            <td><strong>${hv.MaLop}</strong><div style="font-size:12px;color:#64748b;">${hv.TenKhoaHoc}</div></td>
+            <td>${renderTienDo(daBuoi, chuan)}</td>
+            <td>
+              <span class="badge b-green">🎓 Đạt — Đã tốt nghiệp</span>
+              <div style="font-size:12px;color:#15803d;margin-top:4px;font-weight:600;">
+                Ngày TN: ${dinhDangNgayVN(hv.NgayTotNghiep)}
+              </div>
+              ${hv.TenQuanLy ? `<div style="font-size:11.5px;color:#64748b;">QL chốt: ${hv.TenQuanLy}</div>` : ''}
+            </td>
+            <td>
+              <div style="font-size:13px;color:#1e293b;">${hv.NhanXetHLV || '<i style="color:#94a3b8;">Không có nhận xét</i>'}</div>
+              ${hv.GhiChuQuanLy ? `<div style="font-size:11.5px;color:#64748b;margin-top:3px;">Ghi chú QL: ${hv.GhiChuQuanLy}</div>` : ''}
+            </td>
+            <td>
+              <span class="badge b-green">✓ Đã chốt TN</span>
+            </td>
+          </tr>
+        `;
+        }
 
         return `
         <tr>
@@ -1863,6 +1917,7 @@
         });
       }
     }
+
     async function doiMatKhauGV() {
       const matKhauCu = document.getElementById('mkCu').value;
       const matKhauMoi = document.getElementById('mkMoi').value;
