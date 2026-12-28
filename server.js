@@ -2437,17 +2437,24 @@ app.post('/api/hocbu', async (req, res) => {
             const lopBuRes = await new sql.Request(transaction)
                 .input('maLopBu', sql.VarChar(20), maLopBu)
                 .query(`
-                    SELECT l.MaLop, l.MaGV, gv.HoTen AS TenHLV
+                    SELECT l.MaLop, l.MaGV, l.MaKhoaHoc, gv.HoTen AS TenHLV
                     FROM dbo.LOP_HOC l
-                    JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+                    LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
                     WHERE l.MaLop = @maLopBu
                 `);
             if (!lopBuRes.recordset.length) {
                 throw new Error(`Không tìm thấy lớp ghép bù "${maLopBu}".`);
             }
             const lopBu = lopBuRes.recordset[0];
-            if (pdk.MaGVGoc && String(pdk.MaGVGoc).trim() !== String(lopBu.MaGV).trim()) {
-                throw new Error(`Vi phạm quy định: Học viên chỉ được học bù với đúng HLV phụ trách (${pdk.TenHLVGoc}), không được ghép sang lớp của HLV ${lopBu.TenHLV}.`);
+            const gvGoc = String(pdk.MaGVGoc || '').trim();
+            const gvBu = String(lopBu.MaGV || '').trim();
+            if (gvGoc && gvBu && gvGoc !== gvBu) {
+                throw new Error(`Vi phạm quy chế: Lớp ghép bù (${maLopBu}) phải cùng HLV phụ trách (${pdk.TenHLVGoc || gvGoc}) với học viên.`);
+            }
+            const khoaGoc = String(pdk.MaKhoaHoc || pdk.MaKhoaHocLop || '').trim();
+            const khoaBu = String(lopBu.MaKhoaHoc || '').trim();
+            if (khoaGoc && khoaBu && khoaGoc !== khoaBu) {
+                throw new Error(`Vi phạm quy chế: Lớp ghép bù (${maLopBu}) phải cùng khóa học (${khoaGoc}) với học viên.`);
             }
         }
 
@@ -7454,6 +7461,403 @@ app.post('/api/qr/diem-danh', async (req, res) => {
     res.status(500).json({ error: 'Không thể lưu điểm danh QR. Vui lòng thử lại.' });
   }
 });
+// ==================== SMART MAKEUP PASS (CHON NGAY + CUNG KHOA + CUNG HLV + CHUONG QL) ====================
+app.get('/api/giaovien/:maGV/hocbu/radar', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const { maGV } = req.params;
+    const { maPhieuDK, ngayHocBu } = req.query;
+    const meta = await getHocBuMeta(pool);
+
+    if (!maPhieuDK) {
+      return res.status(400).json({ error: 'Thiếu mã phiếu đăng ký học viên.' });
+    }
+
+    const pdkRes = await pool.request()
+      .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
+      .query(`
+        SELECT p.MaPhieuDK, p.MaHV, p.MaLop, p.MaKhoaHoc,
+               hv.HoTen AS TenHV,
+               lg.MaGV AS MaGVGoc, lg.MaKhoaHoc AS MaKhoaHocLop,
+               gv.HoTen AS TenHLVGoc,
+               kh.TenKhoaHoc
+        FROM dbo.PHIEU_DANG_KY p
+        LEFT JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+        LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+        LEFT JOIN dbo.GIAO_VIEN gv ON lg.MaGV = gv.MaGV
+        LEFT JOIN dbo.KHOA_HOC kh ON ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) = kh.MaKhoaHoc
+        WHERE p.MaPhieuDK = @maPhieuDK
+      `);
+
+    if (!pdkRes.recordset.length) {
+      return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký học viên.' });
+    }
+    const pdk = pdkRes.recordset[0];
+    const maGVMucTieu = String(pdk.MaGVGoc || (maGV !== 'AUTO' ? maGV : '') || '').trim();
+    const maKhoaMucTieu = String(pdk.MaKhoaHoc || pdk.MaKhoaHocLop || '').trim();
+
+    const now = new Date();
+    const fallbackIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const targetIso = /^\d{4}-\d{2}-\d{2}$/.test(String(ngayHocBu || '')) ? String(ngayHocBu) : fallbackIso;
+    const [yy, mm, dd] = targetIso.split('-').map(Number);
+    const targetDate = new Date(yy, mm - 1, dd);
+    const dow = targetDate.getDay();
+    const thuLabels = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+    const hocVienInfo = {
+      maPhieuDK: pdk.MaPhieuDK,
+      maHV: pdk.MaHV,
+      hoTen: pdk.TenHV,
+      maLopGoc: pdk.MaLop,
+      maKhoaHoc: maKhoaMucTieu,
+      tenKhoaHoc: pdk.TenKhoaHoc || maKhoaMucTieu,
+      maGVGoc: maGVMucTieu,
+      tenHLVGoc: pdk.TenHLVGoc || maGVMucTieu
+    };
+
+    if (dow === 0) {
+      return res.json({ hocVien: hocVienInfo, ngayHocBu: targetIso, thu: thuLabels[0], laChuNhat: true, slots: [] });
+    }
+
+    const lopReq = pool.request()
+      .input('maGV', sql.VarChar(30), maGVMucTieu)
+      .input('maKhoa', sql.VarChar(30), maKhoaMucTieu);
+    const lopQuery = maKhoaMucTieu
+      ? `SELECT l.*, gv.HoTen AS TenHLV
+         FROM dbo.LOP_HOC l
+         LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+         WHERE LTRIM(RTRIM(l.MaGV)) = LTRIM(RTRIM(@maGV))
+           AND LTRIM(RTRIM(l.MaKhoaHoc)) = LTRIM(RTRIM(@maKhoa))`
+      : `SELECT l.*, gv.HoTen AS TenHLV
+         FROM dbo.LOP_HOC l
+         LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+         WHERE LTRIM(RTRIM(l.MaGV)) = LTRIM(RTRIM(@maGV))`;
+
+    const [lopRes, caRes, khRes] = await Promise.all([
+      lopReq.query(lopQuery),
+      pool.request().query('SELECT * FROM dbo.CA_HOC ORDER BY GioBatDau, MaCa'),
+      pool.request().query('SELECT * FROM dbo.KHOA_HOC')
+    ]);
+
+    let lopCaRows = [];
+    try {
+      const lcRes = await pool.request().query('SELECT * FROM dbo.LOP_CA_HOC');
+      lopCaRows = lcRes.recordset || [];
+    } catch (_) {}
+
+    const fmtTime = (t) => {
+      if (!t) return '';
+      if (t instanceof Date) return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
+      return String(t).slice(0, 5);
+    };
+    const fmtDate = (d) => {
+      if (!d) return '';
+      if (d instanceof Date) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return String(d).slice(0, 10);
+    };
+
+    const caMap = {};
+    const dsCaHoc = (caRes.recordset || []).map(c => {
+      const bd = fmtTime(c.GioBatDau);
+      const kt = fmtTime(c.GioKetThuc);
+      const item = { maCa: c.MaCa, tenCa: c.TenCa || c.MaCa, khungGio: (bd && kt) ? `${bd}–${kt}` : '' };
+      caMap[c.MaCa] = item;
+      return item;
+    });
+
+    const khMap = {};
+    (khRes.recordset || []).forEach(k => { khMap[k.MaKhoaHoc] = k; });
+
+    const buCountMap = {};
+    try {
+      const hbRes = await pool.request().query('SELECT * FROM dbo.PHIEU_HOC_BU');
+      (hbRes.recordset || []).forEach(r => {
+        const rawSt = meta.trangThaiCol ? r[meta.trangThaiCol] : (r.TrangThaiBu || r.TrangThai);
+        const st = normalizeHocBuStatus(rawSt);
+        if (st !== 'CHO' && st !== 'DA_XEP') return;
+        const ngayKey = fmtDate(meta.ngayBuCol ? r[meta.ngayBuCol] : r.NgayHocBu);
+        if (ngayKey !== targetIso) return;
+        const lopKey = meta.lopBuCol ? r[meta.lopBuCol] : r.MaLopBu;
+        const caKey = meta.caBuCol ? r[meta.caBuCol] : (r.CaHocBu || r.MaCaBu);
+        if (lopKey && caKey) {
+          const key = `${String(lopKey).trim()}|${String(caKey).trim()}`;
+          buCountMap[key] = (buCountMap[key] || 0) + 1;
+        }
+      });
+    } catch (_) {}
+
+    const matchNhomNgay = (nhomRaw, dayOfWeek) => {
+      if (dayOfWeek === 0) return false;
+      const s = String(nhomRaw || '').toLowerCase();
+      if (!s || s.includes('linh') || s.includes('hang')) return true;
+      const has246 = s.includes('2') && s.includes('4') && s.includes('6');
+      const has357 = s.includes('3') && s.includes('5') && s.includes('7');
+      if (has246 && !has357) return [1, 3, 5].includes(dayOfWeek);
+      if (has357 && !has246) return [2, 4, 6].includes(dayOfWeek);
+      return true;
+    };
+
+    const slots = [];
+    for (const lop of (lopRes.recordset || [])) {
+      const ttLop = String(lop.TrangThai || lop.TrangThaiLop || '').toLowerCase();
+      if (ttLop.includes('dong') || ttLop.includes('huy') || ttLop.includes('ket')) continue;
+
+      const nhomNgay = lop.NhomNgay || lop.LichHoc || lop.LichDay || '';
+      if (!matchNhomNgay(nhomNgay, dow)) continue;
+
+      let caIds = lopCaRows
+        .filter(lc => String(lc.MaLop).trim() === String(lop.MaLop).trim())
+        .map(lc => lc.MaCa);
+      if (!caIds.length && lop.MaCa) caIds = [lop.MaCa];
+      if (!caIds.length) caIds = dsCaHoc.slice(0, 2).map(c => c.maCa);
+
+      const kh = khMap[lop.MaKhoaHoc] || {};
+      const siSoCoDinh = Number(lop.SiSoHienTai || 0);
+      const maGVLop = String(lop.MaGV || '').trim();
+      const laLopGoc = String(lop.MaLop).trim() === String(pdk.MaLop || '').trim();
+
+      for (const maCa of [...new Set(caIds)]) {
+        const caInfo = caMap[maCa] || { maCa, tenCa: maCa, khungGio: '' };
+        const dangGhepBu = buCountMap[`${String(lop.MaLop).trim()}|${String(maCa).trim()}`] || 0;
+        slots.push({
+          ngay: targetIso,
+          thu: thuLabels[dow],
+          maLop: lop.MaLop,
+          maKhoaHoc: lop.MaKhoaHoc || maKhoaMucTieu,
+          tenKhoaHoc: kh.TenKhoaHoc || pdk.TenKhoaHoc || lop.MaKhoaHoc || '',
+          maGV: maGVLop,
+          tenHLV: lop.TenHLV || maGVLop || '—',
+          cungHLV: true,
+          laLopGoc,
+          maCa,
+          tenCa: caInfo.tenCa,
+          khungGio: caInfo.khungGio,
+          siSoCoDinh,
+          dangGhepBu,
+          tongDuKien: siSoCoDinh + dangGhepBu
+        });
+      }
+    }
+
+    slots.sort((a, b) => {
+      if (a.laLopGoc !== b.laLopGoc) return Number(a.laLopGoc) - Number(b.laLopGoc);
+      return String(a.maCa).localeCompare(String(b.maCa));
+    });
+
+    res.json({ hocVien: hocVienInfo, ngayHocBu: targetIso, thu: thuLabels[dow], laChuNhat: false, slots });
+  } catch (err) {
+    console.error('Loi GET /api/giaovien/:maGV/hocbu/radar:', err);
+    res.status(500).json({ error: 'Không tải được danh sách ca học bù.' });
+  }
+});
+
+app.get('/api/giaovien/:maGV/hocbu/de-xuat', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const { maGV } = req.params;
+    const meta = await getHocBuMeta(pool);
+    const lopBuJoin = meta.lopBuCol ? `LEFT JOIN dbo.LOP_HOC lb ON hb.[${meta.lopBuCol}] = lb.MaLop` : 'LEFT JOIN dbo.LOP_HOC lb ON 1=0';
+    const caBuJoin = meta.caBuCol ? `LEFT JOIN dbo.CA_HOC ca ON hb.[${meta.caBuCol}] = ca.MaCa` : 'LEFT JOIN dbo.CA_HOC ca ON 1=0';
+
+    const rs = await pool.request()
+      .input('maGV', sql.VarChar(30), maGV)
+      .query(`
+        SELECT hb.*, p.MaHV, p.MaLop AS MaLopGoc, hv.HoTen AS TenHV,
+               lg.MaGV AS MaGVGoc, lb.MaGV AS MaGVBu, gvb.HoTen AS TenHLVBu,
+               ca.TenCa
+        FROM dbo.PHIEU_HOC_BU hb
+        JOIN dbo.PHIEU_DANG_KY p ON hb.[${meta.pdkCol}] = p.MaPhieuDK
+        LEFT JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+        LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+        ${lopBuJoin}
+        LEFT JOIN dbo.GIAO_VIEN gvb ON lb.MaGV = gvb.MaGV
+        ${caBuJoin}
+        WHERE LTRIM(RTRIM(lg.MaGV)) = LTRIM(RTRIM(@maGV))
+        ORDER BY hb.[${meta.pkCol}] DESC
+      `);
+
+    const fmtDate = (d) => {
+      if (!d) return '';
+      if (d instanceof Date) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return String(d).slice(0, 10);
+    };
+
+    const list = (rs.recordset || []).slice(0, 20).map(r => {
+      const rawSt = meta.trangThaiCol ? r[meta.trangThaiCol] : (r.TrangThaiBu || r.TrangThai);
+      return {
+        maPhieuHB: r[meta.pkCol],
+        maPhieuDK: r[meta.pdkCol],
+        maHV: r.MaHV,
+        tenHV: r.TenHV || r.MaHV,
+        maLopGoc: r.MaLopGoc || '',
+        maLopBu: meta.lopBuCol ? (r[meta.lopBuCol] || '') : (r.MaLopBu || ''),
+        tenHLVBu: r.TenHLVBu || '',
+        cungHLV: true,
+        ngayHocBu: meta.ngayBuCol ? fmtDate(r[meta.ngayBuCol]) : fmtDate(r.NgayHocBu),
+        maCaBu: meta.caBuCol ? (r[meta.caBuCol] || '') : (r.CaHocBu || ''),
+        tenCa: r.TenCa || (meta.caBuCol ? r[meta.caBuCol] : ''),
+        ghiChu: meta.ghiChuCol ? (r[meta.ghiChuCol] || '') : (r.GhiChu || ''),
+        trangThaiCode: normalizeHocBuStatus(rawSt)
+      };
+    });
+
+    res.json(list);
+  } catch (err) {
+    console.error('Loi GET /api/giaovien/:maGV/hocbu/de-xuat:', err);
+    res.status(500).json({ error: 'Không tải được danh sách đề xuất học bù.' });
+  }
+});
+
+app.get('/api/hocbu/hop-thu', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const meta = await getHocBuMeta(pool);
+    const lopBuJoin = meta.lopBuCol ? `LEFT JOIN dbo.LOP_HOC lb ON hb.[${meta.lopBuCol}] = lb.MaLop` : 'LEFT JOIN dbo.LOP_HOC lb ON 1=0';
+    const caBuJoin = meta.caBuCol ? `LEFT JOIN dbo.CA_HOC ca ON hb.[${meta.caBuCol}] = ca.MaCa` : 'LEFT JOIN dbo.CA_HOC ca ON 1=0';
+
+    const rs = await pool.request().query(`
+      SELECT hb.*, p.MaHV, p.MaLop AS MaLopGoc, hv.HoTen AS TenHV, kh.TenKhoaHoc,
+             lg.MaGV AS MaGVGoc, gvg.HoTen AS TenHLVGoc,
+             lb.MaGV AS MaGVBu, gvb.HoTen AS TenHLVBu,
+             ca.TenCa AS TenCaBu, ca.GioBatDau, ca.GioKetThuc
+      FROM dbo.PHIEU_HOC_BU hb
+      JOIN dbo.PHIEU_DANG_KY p ON hb.[${meta.pdkCol}] = p.MaPhieuDK
+      LEFT JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+      LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+      LEFT JOIN dbo.KHOA_HOC kh ON ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) = kh.MaKhoaHoc
+      LEFT JOIN dbo.GIAO_VIEN gvg ON lg.MaGV = gvg.MaGV
+      ${lopBuJoin}
+      LEFT JOIN dbo.GIAO_VIEN gvb ON lb.MaGV = gvb.MaGV
+      ${caBuJoin}
+      ORDER BY hb.[${meta.pkCol}] DESC
+    `);
+
+    const fmtDate = (d) => {
+      if (!d) return '';
+      if (d instanceof Date) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return String(d).slice(0, 10);
+    };
+    const fmtTime = (t) => {
+      if (!t) return '';
+      if (t instanceof Date) return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
+      return String(t).slice(0, 5);
+    };
+
+    const pending = [];
+    for (const r of (rs.recordset || [])) {
+      const rawSt = meta.trangThaiCol ? r[meta.trangThaiCol] : (r.TrangThaiBu || r.TrangThai);
+      if (normalizeHocBuStatus(rawSt) !== 'CHO') continue;
+      const bd = fmtTime(r.GioBatDau);
+      const kt = fmtTime(r.GioKetThuc);
+      pending.push({
+        MaPhieuHB: r[meta.pkCol],
+        MaPhieuDK: r[meta.pdkCol],
+        MaHV: r.MaHV,
+        TenHV: r.TenHV || r.MaHV,
+        TenKhoaHoc: r.TenKhoaHoc || '',
+        MaLopGoc: r.MaLopGoc || '',
+        MaLopBu: meta.lopBuCol ? (r[meta.lopBuCol] || '') : (r.MaLopBu || ''),
+        TenHLVGoc: r.TenHLVGoc || r.MaGVGoc || '—',
+        TenHLVBu: r.TenHLVBu || r.MaGVBu || r.TenHLVGoc || '—',
+        CungHLV: true,
+        NgayHocBu: meta.ngayBuCol ? fmtDate(r[meta.ngayBuCol]) : fmtDate(r.NgayHocBu),
+        MaCaBu: meta.caBuCol ? (r[meta.caBuCol] || '') : (r.CaHocBu || ''),
+        TenCaBu: r.TenCaBu || (meta.caBuCol ? r[meta.caBuCol] : ''),
+        KhungGio: (bd && kt) ? `${bd}–${kt}` : '',
+        LyDo: meta.lyDoCol ? (r[meta.lyDoCol] || '') : '',
+        GhiChu: meta.ghiChuCol ? (r[meta.ghiChuCol] || '') : (r.GhiChu || '')
+      });
+    }
+
+    res.json({ tongCho: pending.length, danhSach: pending });
+  } catch (err) {
+    console.error('Loi GET /api/hocbu/hop-thu:', err);
+    res.status(500).json({ error: 'Không tải được hộp thư đề xuất học bù.' });
+  }
+});
+
+app.put('/api/hocbu/:maPhieuHB/duyet-nhanh', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const meta = await getHocBuMeta(pool);
+    const { maPhieuHB } = req.params;
+
+    const rs = await pool.request()
+      .input('id', sql.VarChar(30), maPhieuHB)
+      .query(`SELECT TOP 1 * FROM dbo.PHIEU_HOC_BU WHERE [${meta.pkCol}] = @id`);
+
+    if (!rs.recordset.length) {
+      return res.status(404).json({ error: 'Không tìm thấy phiếu học bù.' });
+    }
+    const rec = rs.recordset[0];
+    const maPhieuDK = rec[meta.pdkCol];
+    const maLopBu = meta.lopBuCol ? rec[meta.lopBuCol] : rec.MaLopBu;
+
+    if (!maLopBu) {
+      return res.status(400).json({ error: 'Phiếu này chưa có lớp ghép bù.' });
+    }
+
+    const chkRes = await pool.request()
+      .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
+      .input('maLopBu', sql.VarChar(30), maLopBu)
+      .query(`
+        SELECT ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) AS KhoaGoc,
+               lg.MaGV AS GVGoc,
+               lb.MaKhoaHoc AS KhoaBu,
+               lb.MaGV AS GVBu
+        FROM dbo.PHIEU_DANG_KY p
+        LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+        LEFT JOIN dbo.LOP_HOC lb ON lb.MaLop = @maLopBu
+        WHERE p.MaPhieuDK = @maPhieuDK
+      `);
+
+    if (chkRes.recordset.length) {
+      const c = chkRes.recordset[0];
+      if (c.GVGoc && c.GVBu && String(c.GVGoc).trim() !== String(c.GVBu).trim()) {
+        return res.status(400).json({ error: `Lớp ${maLopBu} không cùng HLV phụ trách với lớp gốc.` });
+      }
+      if (c.KhoaGoc && c.KhoaBu && String(c.KhoaGoc).trim() !== String(c.KhoaBu).trim()) {
+        return res.status(400).json({ error: `Lớp ${maLopBu} khác Khóa học với học viên (${c.KhoaGoc}).` });
+      }
+    }
+
+    await pool.request()
+      .input('id', sql.VarChar(30), maPhieuHB)
+      .input('st', sql.NVarChar(50), meta.statusMap.DA_XEP)
+      .query(`UPDATE dbo.PHIEU_HOC_BU SET [${meta.trangThaiCol}] = @st WHERE [${meta.pkCol}] = @id`);
+
+    res.json({ success: true, message: `Đã duyệt xếp lịch học bù phiếu ${maPhieuHB} (Lớp ${maLopBu})!` });
+  } catch (err) {
+    console.error('Loi PUT /api/hocbu/:maPhieuHB/duyet-nhanh:', err);
+    res.status(500).json({ error: 'Không thể duyệt nhanh phiếu học bù.' });
+  }
+});
+
+app.put('/api/hocbu/:maPhieuHB/tu-choi', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const meta = await getHocBuMeta(pool);
+    const { maPhieuHB } = req.params;
+    const lyDoTuChoi = String(req.body?.lyDo || '').trim();
+
+    const sets = [`[${meta.trangThaiCol}] = @st`];
+    const request = pool.request()
+      .input('id', sql.VarChar(30), maPhieuHB)
+      .input('st', sql.NVarChar(50), meta.statusMap.HUY);
+
+    if (meta.ghiChuCol && lyDoTuChoi) {
+      sets.push(`[${meta.ghiChuCol}] = LTRIM(RTRIM(ISNULL([${meta.ghiChuCol}], N'') + N' | QL từ chối: ' + @lyDo))`);
+      request.input('lyDo', sql.NVarChar(300), lyDoTuChoi);
+    }
+
+    await request.query(`UPDATE dbo.PHIEU_HOC_BU SET ${sets.join(', ')} WHERE [${meta.pkCol}] = @id`);
+    res.json({ success: true, message: `Đã từ chối đề xuất học bù ${maPhieuHB}.` });
+  } catch (err) {
+    console.error('Loi PUT /api/hocbu/:maPhieuHB/tu-choi:', err);
+    res.status(500).json({ error: 'Không thể từ chối phiếu học bù.' });
+  }
+});
+
 app.listen(3000, () => {
     console.log('Server đang chạy tại: http://localhost:3000');
 });

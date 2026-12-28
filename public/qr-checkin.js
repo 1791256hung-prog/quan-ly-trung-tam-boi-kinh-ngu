@@ -1037,7 +1037,13 @@
           </div>
         </button>
       </div>
-
+      ${(currentData.role === 'GiaoVien' && p && p.trangThaiKhoaHoc !== 'DaTotNghiep' && (p.coQuyenDiemDanh || p.daDiemDanhHomNay)) ? `
+        <button type="button" id="knQrSuggestMakeup"
+          style="width:100%;margin-top:11px;padding:10px 14px;border-radius:12px;border:1.5px dashed #fbbf24;background:#fffbeb;color:#92400e;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
+          <span>🔄 Học viên báo bận buổi tới? Đề xuất lịch học bù cho Quản lý</span>
+          <span>Mở Radar Ca Xanh →</span>
+        </button>
+      ` : ''}
       <div class="kn-err-box" id="knQrErr"></div>
     `;
 
@@ -1056,6 +1062,12 @@
     });
     document.getElementById('knBackToScan').onclick = renderStepScan;
     document.getElementById('knChoiceProfile').onclick = renderStepProfile360;
+    document.getElementById('knQrSuggestMakeup')?.addEventListener('click', () => {
+      closeModal();
+      if (typeof window.openSmartMakeupModal === 'function') {
+        window.openSmartMakeupModal({ maPhieuDK: p.maPhieuDK, hoTen: hv.hoTen, maHV: hv.maHV });
+      }
+    });
     const btnCheckin = document.getElementById('knChoiceCheckin');
     if (btnCheckin && !checkinDisabled) {
       btnCheckin.onclick = () => thucHienDiemDanhQR(btnCheckin);

@@ -1461,7 +1461,12 @@
             } else if (daDuBuoiChoDG) {
               nutThaoTac = `<button class="btn btn-orange btn-sm" onclick="nhaySangDanhGiaHV('${tenEsc}')">📝 Đánh giá ngay</button>`;
             } else {
-              nutThaoTac = `<button class="btn btn-green btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'ChinhThuc')">✅ Điểm danh có mặt</button>`;
+              nutThaoTac = `
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-green btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'ChinhThuc')">✅ Điểm danh có mặt</button>
+                  <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openSmartMakeupModal({ maPhieuDK:'${hv.MaPhieuDK}', hoTen:'${tenEsc}', maHV:'${hv.MaHV}' })">🔄 Xin học bù</button>
+                </div>
+              `;
             }
 
             return `
@@ -1948,5 +1953,6 @@
   </script>
   <script src="kinhngu-nav.js"></script>
 <script src="/qr-checkin.js"></script>
+<script src="/smart-makeup.js"></script>
 </body>
 </html>
