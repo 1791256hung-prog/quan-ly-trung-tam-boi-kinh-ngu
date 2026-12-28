@@ -856,6 +856,159 @@
   font-size: 15px;
   line-height: 1;
 }
+/* ===== CÂN CHỈNH THANH CÔNG CỤ TAB ĐIỀU PHỐI HỌC BÙ ===== */
+#hocbu .pdk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+#hocbu .pdk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+
+#hocbu .hb-tab {
+  height: 36px;
+  padding: 0 11px;
+  font-size: 12.6px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* Đẩy gọn cụm Tìm kiếm + Sắp xếp + Làm mới sát mép phải */
+#hocbu .pdk-toolbar > div:last-child {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: flex-end;
+  gap: 8px !important;
+  margin-left: auto;
+}
+
+/* Đồng bộ chiều cao 36px và bo góc đều cho cả 3 ô */
+#hocbu #hbSearch {
+  height: 36px !important;
+  width: 205px !important;
+  padding: 0 12px !important;
+  font-size: 13px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+#hocbu .pdk-toolbar > div:last-child select {
+  height: 36px !important;
+  padding: 0 30px 0 12px;
+  font-size: 13px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+#hocbu .pdk-toolbar > div:last-child button {
+  height: 36px !important;
+  padding: 0 14px !important;
+  font-size: 13px !important;
+  border-radius: 10px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  margin: 0;
+}
+/* ===== 4 THẺ KPI BẤM LỌC TAB HỌC VIÊN & TỐT NGHIỆP ===== */
+.hv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.hv-kpi-card {
+  position: relative;
+  text-align: left;
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-top-width: 4px;
+  border-radius: 14px;
+  padding: 15px 17px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+.hv-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+}
+.hv-kpi-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hv-kpi-num {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 6px 0 4px;
+}
+.hv-kpi-sub {
+  font-size: 11.8px;
+  color: #64748b;
+}
+
+.hv-kpi-card.k-blue   { border-top-color: #0284c7; }
+.hv-kpi-card.k-blue .hv-kpi-num   { color: #0369a1; }
+.hv-kpi-card.k-blue.is-active {
+  background: #f0f9ff;
+  border-color: #0284c7;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.18);
+}
+
+.hv-kpi-card.k-green  { border-top-color: #16a34a; }
+.hv-kpi-card.k-green .hv-kpi-num  { color: #15803d; }
+.hv-kpi-card.k-green.is-active {
+  background: #f0fdf4;
+  border-color: #16a34a;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.18);
+}
+
+.hv-kpi-card.k-orange { border-top-color: #f59e0b; }
+.hv-kpi-card.k-orange .hv-kpi-num { color: #d97706; }
+.hv-kpi-card.k-orange.is-active {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.18);
+}
+
+.hv-kpi-card.k-purple { border-top-color: #7c3aed; }
+.hv-kpi-card.k-purple .hv-kpi-num { color: #6d28d9; }
+.hv-kpi-card.k-purple.is-active {
+  background: #f5f3ff;
+  border-color: #7c3aed;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.18);
+}
+
+@media (max-width: 960px) {
+  .hv-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -2148,30 +2301,32 @@
     </button>
   </div>
         
-                <!-- 5 THẺ KPI -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:16px; margin-bottom:20px;">
-          <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #0284c7; box-shadow:0 2px 10px rgba(15,23,42,.05);">
-            <div style="font-size:13px; color:#64748b; font-weight:600;">Tổng hồ sơ học viên</div>
-            <div id="hvKpiTong" style="font-size:28px; font-weight:800; color:#0f172a; margin-top:6px;">0</div>
-          </div>
-          <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #f59e0b; box-shadow:0 2px 10px rgba(15,23,42,.05);">
-            <div style="font-size:13px; color:#64748b; font-weight:600;">Chờ chốt tốt nghiệp / Đánh giá</div>
-            <div id="hvKpiChoChot" style="font-size:28px; font-weight:800; color:#d97706; margin-top:6px;">0</div>
-          </div>
-          <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #16a34a; box-shadow:0 2px 10px rgba(15,23,42,.05);">
-            <div style="font-size:13px; color:#64748b; font-weight:600;">Đã tốt nghiệp</div>
-            <div id="hvKpiTotNghiep" style="font-size:28px; font-weight:800; color:#15803d; margin-top:6px;">0</div>
-          </div>
-          <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #7c3aed; box-shadow:0 2px 10px rgba(15,23,42,.05);">
-            <div style="font-size:13px; color:#64748b; font-weight:600;">Học bổ sung (16+)</div>
-            <div id="hvKpiBoSung" style="font-size:28px; font-weight:800; color:#7c3aed; margin-top:6px;">0</div>
-          </div>
-          <div style="background:#fff; border-radius:14px; padding:18px; border-top:4px solid #dc2626; box-shadow:0 2px 10px rgba(15,23,42,.05);">
-            <div style="font-size:13px; color:#64748b; font-weight:600;">Tài khoản đang khóa</div>
-            <div id="hvKpiTkKhoa" style="font-size:28px; font-weight:800; color:#dc2626; margin-top:6px;">0</div>
-          </div>
-        </div>
+                <!-- 4 THẺ KPI BẤM LỌC TRỰC TIẾP -->
+        <div id="hvKpiGrid" class="hv-kpi-grid">
+          <button type="button" class="hv-kpi-card k-blue is-active" data-filter="ALL" onclick="chonKpiHocVien('ALL')">
+            <div class="hv-kpi-label"><span>Tổng hồ sơ học viên</span></div>
+            <div id="hvKpiTong" class="hv-kpi-num">0</div>
+            <div class="hv-kpi-sub">Đã tốt nghiệp: <strong id="hvKpiTotNghiepSub" style="color:#15803d;">0</strong> • Bấm xem tất cả</div>
+          </button>
 
+          <button type="button" class="hv-kpi-card k-green" data-filter="DangHoc" onclick="chonKpiHocVien('DangHoc')">
+            <div class="hv-kpi-label"><span>Đang học</span></div>
+            <div id="hvKpiDangHoc" class="hv-kpi-num">0</div>
+            <div class="hv-kpi-sub">Bấm để lọc học viên đang theo học</div>
+          </button>
+
+          <button type="button" class="hv-kpi-card k-orange" data-filter="ChoDanhGia" onclick="chonKpiHocVien('ChoDanhGia')">
+            <div class="hv-kpi-label"><span>Chờ chốt tốt nghiệp / Đánh giá</span></div>
+            <div id="hvKpiChoChot" class="hv-kpi-num">0</div>
+            <div class="hv-kpi-sub">Bấm để xử lý hồ sơ chờ duyệt</div>
+          </button>
+
+          <button type="button" class="hv-kpi-card k-purple" data-filter="HocBoSung" onclick="chonKpiHocVien('HocBoSung')">
+            <div class="hv-kpi-label"><span>Học bổ sung (16+)</span></div>
+            <div id="hvKpiBoSung" class="hv-kpi-num">0</div>
+            <div class="hv-kpi-sub">Phụ đạo miễn phí đến khi biết bơi</div>
+          </button>
+        </div>
 
         <!-- HỒ SƠ HỌC VIÊN, TIẾN ĐỘ & XÉT TỐT NGHIỆP -->
         <div style="background:#fff; border-radius:16px; padding:20px; margin-bottom:20px; box-shadow:0 2px 10px rgba(15,23,42,.05);">
@@ -6737,28 +6892,46 @@ renderBangDungCu()
       }
     }
 
-        function renderHvKpi() {
-      const { hocVien, taiKhoan } = hvDataCache;
+        function chonKpiHocVien(tt) {
+      const sel = document.getElementById('hvFilterTrangThai');
+      if (sel) sel.value = tt;
+      renderBangHocVien();
+    }
+
+    function syncHvKpiActive(tt) {
+      document.querySelectorAll('#hvKpiGrid .hv-kpi-card').forEach(card => {
+        card.classList.toggle('is-active', card.dataset.filter === tt);
+      });
+    }
+
+    function renderHvKpi() {
+      const { hocVien } = hvDataCache;
       const uniqueHv = new Set(hocVien.map(x => x.MaHV)).size;
+      const dangHoc = hocVien.filter(x => x.TrangThaiKhoaHoc === 'DangHoc').length;
       const choChot = hocVien.filter(x => x.TrangThaiKhoaHoc === 'ChoDanhGia' || (x.DanhGiaHLV && x.TrangThaiKhoaHoc !== 'DaTotNghiep')).length;
       const totNghiep = hocVien.filter(x => x.TrangThaiKhoaHoc === 'DaTotNghiep').length;
       const boSung = hocVien.filter(x => x.TrangThaiKhoaHoc === 'HocBoSung').length;
-      const tkKhoa = taiKhoan.filter(x => x.TrangThai === 'Khoa').length;
 
-      document.getElementById('hvKpiTong').textContent = uniqueHv;
-      document.getElementById('hvKpiChoChot').textContent = choChot;
-      document.getElementById('hvKpiTotNghiep').textContent = totNghiep;
-      document.getElementById('hvKpiBoSung').textContent = boSung;
-      document.getElementById('hvKpiTkKhoa').textContent = tkKhoa;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('hvKpiTong', uniqueHv);
+      setTxt('hvKpiDangHoc', dangHoc);
+      setTxt('hvKpiChoChot', choChot);
+      setTxt('hvKpiBoSung', boSung);
+      setTxt('hvKpiTotNghiepSub', totNghiep);
     }
-
 
     function renderBangHocVien() {
       const q = (document.getElementById('hvSearchInput')?.value || '').trim().toLowerCase();
       const ttFilter = document.getElementById('hvFilterTrangThai')?.value || 'ALL';
+      syncHvKpiActive(ttFilter);
 
       const ds = hvDataCache.hocVien.filter(item => {
-        if (ttFilter !== 'ALL' && item.TrangThaiKhoaHoc !== ttFilter) return false;
+        if (ttFilter === 'ChoDanhGia') {
+          const isChoChot = item.TrangThaiKhoaHoc === 'ChoDanhGia' || (item.DanhGiaHLV && item.TrangThaiKhoaHoc !== 'DaTotNghiep');
+          if (!isChoChot) return false;
+        } else if (ttFilter !== 'ALL' && item.TrangThaiKhoaHoc !== ttFilter) {
+          return false;
+        }
         if (!q) return true;
         const hay = `${item.MaHV} ${item.HoTen} ${item.SoDienThoai || ''} ${item.MaPhieuDK || ''} ${item.TenKhoaHoc || ''} ${item.MaLop || ''}`.toLowerCase();
         return hay.includes(q);
@@ -9487,6 +9660,377 @@ async function luuDangKyTrucTiep() {
       btn.textContent = _clState.mode === 'merge' ? '👥 Xác nhận gộp lớp' : '✅ Xác nhận chuyển lớp';
     }
   }
+</script>
+<!-- ===== BỘ LỌC SẮP XẾP ĐỒNG BỘ CHO 5 DANH SÁCH QUẢN LÝ ===== -->
+<style>
+  @keyframes knRowSortIn {
+    from { opacity: 0.45; transform: translateY(3px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kn-sort-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px 0 11px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .kn-sort-pill:hover {
+    background: #ffffff;
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .kn-sort-pill:focus-within,
+  .kn-sort-pill.is-custom {
+    background: #f0f9ff;
+    border-color: #0284c7;
+    color: #0369a1;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+  }
+  .kn-sort-pill .kn-sort-ic {
+    display: inline-flex;
+    align-items: center;
+    color: #0284c7;
+    flex-shrink: 0;
+  }
+  .kn-sort-pill select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none !important;
+    background-color: transparent !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0 center !important;
+    padding: 0 18px 0 0 !important;
+    margin: 0 !important;
+    height: 100%;
+    min-width: 118px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .kn-sort-pill.is-custom select {
+    color: #0369a1;
+  }
+  .kn-sort-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kn-sort-header > h3 {
+    margin: 0 !important;
+  }
+  .kn-sort-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  tbody.kn-just-sorted > tr {
+    animation: knRowSortIn 0.22s ease both;
+  }
+</style>
+
+<script>
+(function initKnTableSorters() {
+  if (window.__knTableSortersInit) return;
+  window.__knTableSortersInit = true;
+
+  const ICON_SORT =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 8l4-4 4 4"/><path d="M7 4v16"/>' +
+    '<path d="M21 16l-4 4-4-4"/><path d="M17 20V4"/></svg>';
+
+  function parseDateVN(text) {
+    const s = String(text || '');
+    // Dạng "hh:mm dd/mm/yyyy"
+    let m = s.match(/(\d{1,2}):(\d{2})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return new Date(+m[5], +m[4] - 1, +m[3], +m[1], +m[2]).getTime();
+    // Dạng "dd/mm/yyyy" (kèm tùy chọn "hh:mm")
+    m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+    // Dạng ISO "yyyy-mm-dd"
+    m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    return 0;
+  }
+
+  function parseCodeNum(text, regex) {
+    const m = String(text || '').match(regex);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function parseProgress(text) {
+    // Bỏ chuỗi ngày dd/mm/yyyy trước khi đọc tiến độ "x/y"
+    const clean = String(text || '').replace(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, ' ');
+    const m = clean.match(/(\d+)\s*\/\s*(\d+)/);
+    if (!m) return { ratio: -1, done: -1 };
+    const done = parseInt(m[1], 10);
+    const total = parseInt(m[2], 10);
+    if (!total || total > 60) return { ratio: -1, done: -1 };
+    return { ratio: done / total, done };
+  }
+
+  function parseRating(cellText) {
+    const s = String(cellText || '');
+    const m = s.match(/(?:^|[^\d])([1-5](?:[.,]\d+)?)(?!\d)/);
+    if (m) return parseFloat(m[1].replace(',', '.'));
+    const stars = (s.match(/★/g) || []).length;
+    return stars || 0;
+  }
+
+  const CONFIGS = [
+    {
+      id: 'knSortPdk',
+      tbodyId: 'tablePhieuDK',
+      anchorId: 'pdkSearch',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[2]?.textContent) || parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(cells[1]?.textContent || tr.textContent, /PDK\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortHocBu',
+      tbodyId: 'tableHocBu',
+      anchorId: 'hbSearch',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[3]?.textContent) || parseDateVN(cells[2]?.textContent) || parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(cells[0]?.textContent || tr.textContent, /PHB\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortDoanhThu',
+      tbodyId: 'tableRevChiTiet',
+      anchorId: 'titleChiTietThu',
+      place: 'headerRight',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' }
+      ],
+      extract(tr) {
+        const dateTs = parseDateVN(tr.textContent);
+        const codeNum = parseCodeNum(tr.textContent, /PDK\s*0*(\d+)/i);
+        return { dateTs, codeNum };
+      }
+    },
+    {
+      id: 'knSortHocVien',
+      tbodyId: 'hvTotNghiepTbody',
+      anchorId: 'hvFilterTrangThai',
+      place: 'after',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' },
+        { value: 'progress_desc', label: 'Tiến độ cao → thấp' }
+      ],
+      extract(tr) {
+        const txt = tr.textContent;
+        const dateTs = parseDateVN(txt);
+        const codeNum = parseCodeNum(txt, /PDK\s*0*(\d+)/i) || parseCodeNum(txt, /HV\s*0*(\d+)/i);
+        const prog = parseProgress(txt);
+        return { dateTs, codeNum, ratio: prog.ratio, done: prog.done };
+      }
+    },
+    {
+      id: 'knSortDanhGia',
+      tbodyId: 'qlDanhGiaTableBody',
+      anchorId: 'qlTableFilterTag',
+      place: 'wrapRight',
+      options: [
+        { value: 'newest', label: 'Mới nhất trước' },
+        { value: 'oldest', label: 'Cũ nhất trước' },
+        { value: 'rating_asc', label: 'Điểm thấp trước' },
+        { value: 'rating_desc', label: 'Điểm cao trước' }
+      ],
+      extract(tr) {
+        const cells = tr.children;
+        const dateTs = parseDateVN(cells[5]?.textContent) || parseDateVN(tr.textContent);
+        const rating = parseRating(cells[2]?.textContent);
+        return { dateTs, codeNum: 0, rating };
+      }
+    }
+  ];
+
+  function createPill(cfg) {
+    const wrap = document.createElement('label');
+    wrap.className = 'kn-sort-pill';
+    wrap.title = 'Sắp xếp thứ tự hiển thị danh sách';
+
+    const ic = document.createElement('span');
+    ic.className = 'kn-sort-ic';
+    ic.innerHTML = ICON_SORT;
+
+    const sel = document.createElement('select');
+    sel.id = cfg.id;
+    sel.setAttribute('aria-label', 'Sắp xếp danh sách');
+    cfg.options.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      sel.appendChild(o);
+    });
+
+    wrap.appendChild(ic);
+    wrap.appendChild(sel);
+    return { wrap, sel };
+  }
+
+  function mountPill(cfg, wrap) {
+    const anchor = document.getElementById(cfg.anchorId);
+    if (!anchor) return false;
+
+    if (cfg.place === 'after') {
+      anchor.insertAdjacentElement('afterend', wrap);
+      const p = anchor.parentElement;
+      if (p) {
+        const cs = getComputedStyle(p);
+        if (cs.display.includes('flex')) {
+          p.style.alignItems = 'center';
+        }
+      }
+    } else if (cfg.place === 'headerRight') {
+      const parent = anchor.parentElement;
+      const cs = parent ? getComputedStyle(parent) : null;
+      if (cs && cs.display.includes('flex') && cs.flexDirection !== 'column') {
+        parent.style.justifyContent = 'space-between';
+        parent.style.alignItems = 'center';
+        parent.appendChild(wrap);
+      } else {
+        const bar = document.createElement('div');
+        bar.className = 'kn-sort-header';
+        anchor.parentNode.insertBefore(bar, anchor);
+        bar.appendChild(anchor);
+        bar.appendChild(wrap);
+      }
+    } else if (cfg.place === 'wrapRight') {
+      const box = document.createElement('div');
+      box.className = 'kn-sort-right';
+      anchor.parentNode.insertBefore(box, anchor);
+      box.appendChild(anchor);
+      box.appendChild(wrap);
+    }
+    return true;
+  }
+
+  function compareMeta(a, b, mode) {
+    if (mode === 'progress_desc') {
+      if (a.ratio !== b.ratio) return b.ratio - a.ratio;
+      if (a.done !== b.done) return b.done - a.done;
+      return a.origIdx - b.origIdx;
+    }
+    if (mode === 'rating_asc') {
+      if (a.rating !== b.rating) return a.rating - b.rating;
+      return b.dateTs - a.dateTs || a.origIdx - b.origIdx;
+    }
+    if (mode === 'rating_desc') {
+      if (a.rating !== b.rating) return b.rating - a.rating;
+      return b.dateTs - a.dateTs || a.origIdx - b.origIdx;
+    }
+
+    // newest / oldest: ưu tiên ngày, bằng ngày thì so mã số phiếu, cuối cùng dùng thứ tự gốc
+    const dir = mode === 'oldest' ? 1 : -1;
+    if (a.dateTs && b.dateTs && a.dateTs !== b.dateTs) {
+      return (a.dateTs - b.dateTs) * dir;
+    }
+    if (a.codeNum && b.codeNum && a.codeNum !== b.codeNum) {
+      return (a.codeNum - b.codeNum) * dir;
+    }
+    return mode === 'oldest' ? (b.origIdx - a.origIdx) : (a.origIdx - b.origIdx);
+  }
+
+  function setupConfig(cfg) {
+    const tbody = document.getElementById(cfg.tbodyId);
+    if (!tbody || document.getElementById(cfg.id)) return;
+
+    const { wrap, sel } = createPill(cfg);
+    if (!mountPill(cfg, wrap)) return;
+
+    let observer = null;
+
+    function applySort(animate) {
+      const rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+      if (rows.length <= 1 || rows.some(r => r.querySelector('td[colspan]'))) return;
+
+      rows.forEach((tr, idx) => {
+        if (tr.dataset.knOrigIdx === undefined) {
+          tr.dataset.knOrigIdx = String(idx);
+        }
+      });
+
+      const mode = sel.value || 'newest';
+      wrap.classList.toggle('is-custom', mode !== 'newest');
+
+      const items = rows.map(tr => ({
+        tr,
+        origIdx: parseInt(tr.dataset.knOrigIdx, 10) || 0,
+        ...cfg.extract(tr)
+      }));
+
+      items.sort((a, b) => compareMeta(a, b, mode));
+
+      if (observer) observer.disconnect();
+      const frag = document.createDocumentFragment();
+      items.forEach(item => frag.appendChild(item.tr));
+      tbody.appendChild(frag);
+      if (observer) observer.observe(tbody, { childList: true });
+
+      if (animate) {
+        tbody.classList.remove('kn-just-sorted');
+        void tbody.offsetWidth;
+        tbody.classList.add('kn-just-sorted');
+      }
+    }
+
+    sel.addEventListener('change', () => applySort(true));
+
+    observer = new MutationObserver(() => {
+      applySort(false);
+    });
+    observer.observe(tbody, { childList: true });
+
+    // Sắp xếp ngay nếu bảng đã có dữ liệu sẵn
+    applySort(false);
+  }
+
+  function boot() {
+    CONFIGS.forEach(setupConfig);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
 </script>
 </body>
 </html>
