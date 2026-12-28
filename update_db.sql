@@ -68,3 +68,12 @@ BEGIN
         CONSTRAINT DF_DANH_GIA_HLV_HienThiTrangChu DEFAULT 1;
 END
 GO
+-- Thêm dụng cụ Chân vịt tập bơi vào khu Hỗ trợ học bơi
+IF NOT EXISTS (SELECT 1 FROM dbo.DUNG_CU_KHO WHERE MaDungCu = 'DC_HT03')
+BEGIN
+    INSERT INTO dbo.DUNG_CU_KHO
+        (MaDungCu, TenDungCu, SoLuongTon, DonViTinh, LoaiDungCu, GiaBan, GiaNhap)
+    VALUES
+        ('DC_HT03', N'Chân vịt tập bơi', 15, N'Đôi', N'HoTroHocBoi', 0, 180000);
+END
+GO
