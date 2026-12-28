@@ -2335,8 +2335,11 @@
               <h3 style="margin:0; color:#0f172a;">Hồ sơ học viên, Sức khỏe, Tiến độ & Xét tốt nghiệp</h3>
               <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Căn cứ kết quả đánh giá của HLV (Đạt / Chưa đạt) để chốt tốt nghiệp hoặc chuyển học bổ sung miễn phí.</p>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <input id="hvSearchInput" type="text" oninput="renderBangHocVien()" placeholder="Tìm tên, SĐT, mã HV, phiếu..." style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; min-width:220px;" />
+              <select id="hvFilterLop" onchange="apDungLocLopQL()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; max-width:260px;">
+                <option value="ALL">Tất cả lớp</option>
+              </select>
               <select id="hvFilterTrangThai" onchange="renderBangHocVien()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
                 <option value="ALL">Tất cả trạng thái học</option>
                 <option value="DangHoc">Đang học</option>
@@ -2345,6 +2348,8 @@
                 <option value="DaTotNghiep">Đã tốt nghiệp</option>
               </select>
               <button type="button" onclick="loadHocVienTotNghiep()" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer;">🔄 Làm mới</button>
+              <button type="button" onclick="inDanhSachLopQL()" style="background:#0284c7; color:#fff; border:1px solid #0284c7; padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer;">🖨️ In danh sách</button>
+              <button type="button" onclick="xuatExcelLopQL()" style="background:#16a34a; color:#fff; border:1px solid #16a34a; padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer;">📊 Xuất Excel</button>
             </div>
           </div>
 
@@ -3812,61 +3817,166 @@
     </div>
   </div>
   
-<!-- MODAL 1: NHẬP / XUẤT KHO -->
-<div id="modalKhoNX" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:999;align-items:center;justify-content:center;">
-  <div style="background:#fff;width:680px;max-width:95vw;max-height:90vh;overflow:auto;border-radius:16px;padding:22px;">
-    <h3 id="khoModalTitle" style="margin:0 0 12px;color:#0f172a;">Lập phiếu kho</h3>
+<!-- MODAL 1: NHẬP / XUẤT KHO CHUYÊN NGHIỆP -->
+<div id="modalKhoNX" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:999;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:#fff;width:780px;max-width:96vw;max-height:92vh;overflow:auto;border-radius:18px;padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <!-- Header chứng từ -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 id="khoModalTitle" style="margin:0;font-size:19px;color:#0f172a;">Lập phiếu kho</h3>
+          <span id="khoBadgeLoaiPhieu" style="padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;background:#e0f2fe;color:#0369a1;">CHỨNG TỪ KHO</span>
+        </div>
+        <div style="font-size:12.5px;color:#64748b;margin-top:4px;">
+          Kho: <b>Dụng cụ & Quà tặng (Bể bơi KS Park View)</b> • Ngày lập: <b id="khoNgayLapText">—</b> • Người lập: <b id="khoNguoiLapText">Hoàng Phi Hùng</b>
+        </div>
+      </div>
+      <button type="button" onclick="document.getElementById('modalKhoNX').style.display='none'" style="border:none;background:#f1f5f9;color:#475569;width:32px;height:32px;border-radius:9px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+
     <input type="hidden" id="khoMode" />
 
-    <div id="khoNhapFields" style="margin-bottom:12px;">
-      <label style="font-size:13px;font-weight:600;">Nhà cung cấp</label>
-      <input id="khoNCC" type="text" placeholder="VD: Công ty Thể thao Huế" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;" />
+    <!-- KHỐI THÔNG TIN NHẬP KHO -->
+    <div id="khoNhapFields" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:800;color:#0369a1;text-transform:uppercase;margin-bottom:8px;">1. Thông tin nhà cung cấp & Chứng từ nhập</div>
+      <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-bottom:10px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Nhà cung cấp *</label>
+          <input id="khoNCC" list="khoNccGoiY" type="text" placeholder="VD: Công ty Thể thao Huế" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;" />
+          <datalist id="khoNccGoiY">
+            <option value="Công ty Thể thao Huế"></option>
+            <option value="Thiết bị Bơi lội Miền Trung"></option>
+            <option value="Đại lý Dụng cụ Bơi Speedo VN"></option>
+          </datalist>
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Người giao hàng / SĐT liên hệ</label>
+          <input id="khoNccLienHe" type="text" placeholder="VD: Anh Nam - 0905123456" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Số hóa đơn / Phiếu giao NCC</label>
+          <input id="khoSoHoaDon" type="text" placeholder="VD: HD-2026-108" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;" />
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Thanh toán nhà cung cấp</label>
+          <select id="khoPtttNhap" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;">
+            <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng</option>
+            <option value="Tiền mặt tại quầy">Tiền mặt tại quầy</option>
+          </select>
+        </div>
+      </div>
     </div>
 
-        <div id="khoXuatFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-      <div>
-        <label style="font-size:13px;font-weight:600;">Loại xuất</label>
-        <select id="khoLoaiXuat" onchange="capNhatGiaXuat()" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;">
-          <option value="BanLe">Bán lẻ (Thu tiền)</option>
-          <option value="TangUuDai">Tặng ưu đãi (0 đ)</option>
-          <option value="HaoHut">Hao hụt / Hư hỏng (0 đ)</option>
+    <!-- KHỐI THÔNG TIN XUẤT KHO -->
+    <div id="khoXuatFields" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:800;color:#0369a1;text-transform:uppercase;margin-bottom:8px;">1. Phân loại xuất & Đối tượng nhận</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Loại xuất kho *</label>
+          <select id="khoLoaiXuat" onchange="capNhatGiaXuat()" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;font-weight:600;">
+            <option value="BanLe">🛒 Bán lẻ dụng cụ (Thu tiền)</option>
+            <option value="TangUuDai">🎁 Tặng ưu đãi khóa học (0 đ)</option>
+            <option value="HaoHut">⚠️ Xuất hủy / Hao hụt hư hỏng (0 đ)</option>
+          </select>
+        </div>
+        <div id="khoBoxPtttXuat">
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Hình thức thu tiền</label>
+          <select id="khoPtttXuat" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;">
+            <option value="Tiền mặt">Tiền mặt tại quầy</option>
+            <option value="Chuyển khoản VietQR">Chuyển khoản VietQR</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sub-panel: Bán lẻ -->
+      <div id="khoSubBanLe" style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Khách hàng / Học viên mua</label>
+          <input id="khoKhachMua" type="text" placeholder="VD: Phụ huynh bé Gia An (hoặc Khách lẻ)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;" />
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:600;color:#334155;">Số điện thoại khách</label>
+          <input id="khoKhachSdt" type="text" placeholder="VD: 0911000001" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;background:#fff;" />
+        </div>
+      </div>
+
+      <!-- Sub-panel: Tặng ưu đãi (Nối thẳng sang PHAT_QUA_TANG #PQ & QR) -->
+      <div id="khoSubTangQua" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;">
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:12.5px;font-weight:700;color:#92400e;">Phiếu đăng ký đủ điều kiện ưu đãi *</label>
+            <select id="khoSelectPDK" onchange="chonPdkTuDropdownKho()" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;margin-top:4px;background:#fff;font-size:12.5px;">
+              <option value="">-- Chọn phiếu đăng ký đủ điều kiện --</option>
+            </select>
+            <input id="khoMaPDK" type="text" placeholder="Hoặc nhập mã phiếu (VD: PDK19)" style="width:100%;box-sizing:border-box;padding:6px 10px;border:1px dashed #cbd5e1;border-radius:8px;margin-top:6px;background:#fff;font-size:12px;" />
+          </div>
+          <div>
+            <label style="font-size:12.5px;font-weight:700;color:#92400e;">Trạng thái bàn giao quà *</label>
+            <select id="khoTrangThaiQua" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;margin-top:4px;background:#fff;font-weight:600;">
+              <option value="ChoNhan">⏳ Chờ nhận (Cấp mã QR cho HV)</option>
+              <option value="DaPhat">✅ Đã phát trực tiếp (Trừ kho ngay)</option>
+            </select>
+            <div style="font-size:11.5px;color:#b45309;margin-top:6px;line-height:1.4;">
+              Chọn <b>Chờ nhận</b> để hiện mã QR bên Cổng Học viên; tồn kho chỉ trừ khi quét QR xác nhận trao.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel: Hao hụt -->
+      <div id="khoSubHaoHut" style="display:none;">
+        <label style="font-size:12.5px;font-weight:700;color:#b91c1c;">Lý do xuất hủy / Hao hụt *</label>
+        <select id="khoLyDoHaoHut" onchange="dongBoLyDoHaoHut()" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #fca5a5;border-radius:8px;margin-top:4px;background:#fff;">
+          <option value="Rách / thủng trong quá trình sử dụng tại bể">Rách / thủng trong quá trình sử dụng tại bể</option>
+          <option value="Trầy xước / gãy khóa không đạt chuẩn phát cho HV">Trầy xước / gãy khóa không đạt chuẩn phát cho HV</option>
+          <option value="Thất thoát khi kiểm kê định kỳ">Thất thoát khi kiểm kê định kỳ</option>
+          <option value="Hư hỏng do bảo quản">Hư hỏng do bảo quản</option>
         </select>
       </div>
-      <div>
-        <label style="font-size:13px;font-weight:600;">Mã phiếu ĐK (nếu tặng quà)</label>
-        <input id="khoMaPDK" type="text" placeholder="VD: PDK01" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;" />
+    </div>
+
+    <!-- KHỐI CHI TIẾT DỤNG CỤ -->
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:800;color:#0369a1;text-transform:uppercase;">2. Chi tiết danh mục dụng cụ</span>
+        <span id="khoCanhBaoTon" style="font-size:12px;font-weight:700;color:#dc2626;"></span>
       </div>
+
+      <div style="display:grid;grid-template-columns:1fr 84px 135px 125px 34px;gap:8px;padding:6px 8px;background:#f1f5f9;border-radius:8px;margin-bottom:6px;font-size:12px;font-weight:700;color:#475569;">
+        <span>Dụng cụ (Tồn hiện tại)</span>
+        <span style="text-align:center;">Số lượng</span>
+        <span style="text-align:right;">Đơn giá (VNĐ)</span>
+        <span style="text-align:right;">Thành tiền</span>
+        <span></span>
+      </div>
+
+      <div id="khoDanhSachDong" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+      <button type="button" onclick="themDongDungCu()" style="padding:6px 12px;border:1px dashed #0284c7;background:#f0f9ff;color:#0284c7;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;">
+        + Thêm dòng dụng cụ
+      </button>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 90px 150px 36px;gap:8px;margin-bottom:4px;font-size:12px;font-weight:700;color:#475569;">
-      <span>Dụng cụ</span>
-      <span>Số lượng</span>
-      <span>Đơn giá (VNĐ)</span>
-      <span></span>
-    </div>
-
-    <div id="khoDanhSachDong" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
-    <button type="button" onclick="themDongDungCu()" style="padding:6px 12px;border:1px dashed #0284c7;background:#f0f9ff;color:#0284c7;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:12px;">
-      + Thêm dụng cụ
-    </button>
-
+    <!-- GHI CHÚ -->
     <div style="margin-bottom:14px;">
-      <label style="font-size:13px;font-weight:600;">Ghi chú</label>
-      <input id="khoGhiChu" type="text" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;" />
+      <label style="font-size:12.5px;font-weight:600;color:#334155;">Ghi chú chứng từ</label>
+      <input id="khoGhiChu" type="text" placeholder="Nhập ghi chú giao nhận, đối soát hoặc lý do chi tiết..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:4px;" />
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div style="font-size:14px;font-weight:700;color:#0f172a;">
-        Tổng cộng: <span id="khoTongTienText" style="color:#0284c7;">0 đ</span>
+    <!-- FOOTER TỔNG KẾT -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e2e8f0;padding-top:12px;flex-wrap:wrap;">
+      <div style="font-size:13.5px;color:#334155;">
+        Tổng SL: <b id="khoTongSoLuongText" style="color:#0f172a;">0</b> món &nbsp;•&nbsp;
+        <span style="font-size:15px;font-weight:800;color:#0f172a;">Tổng cộng: <span id="khoTongTienText" style="color:#0284c7;">0 đ</span></span>
       </div>
       <div style="display:flex;gap:8px;">
-        <button type="button" onclick="document.getElementById('modalKhoNX').style.display='none'" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;cursor:pointer;">Đóng</button>
-        <button type="button" onclick="luuPhieuKho()" style="padding:8px 18px;border:none;background:#0284c7;color:#fff;font-weight:700;border-radius:8px;cursor:pointer;">Lưu phiếu</button>
+        <button type="button" onclick="document.getElementById('modalKhoNX').style.display='none'" style="padding:9px 15px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:600;border-radius:9px;cursor:pointer;">Đóng</button>
+        <button type="button" onclick="luuPhieuKho()" style="padding:9px 20px;border:none;background:#0284c7;color:#fff;font-weight:700;border-radius:9px;cursor:pointer;">💾 Lưu chứng từ</button>
       </div>
     </div>
   </div>
 </div>
-
 
 <!-- MODAL 2: ĐĂNG KÝ TRỰC TIẾP TẠI QUẦY (1 TK PHỤ HUYNH - N BÉ) -->
 <div id="modalDKTrucTiep" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:999;align-items:center;justify-content:center;">
@@ -7684,29 +7794,159 @@ function themDongDungCu() {
   capNhatTongTienKho();
 }
 
+function doDanhSachPdkVaoModalKho() {
+  const sel = document.getElementById('khoSelectPDK');
+  if (!sel) return;
+  const ds = (typeof khoDataCache !== 'undefined' && Array.isArray(khoDataCache.phieuDuDieuKien))
+    ? khoDataCache.phieuDuDieuKien
+    : [];
+  const cur = sel.value;
+  const opts = ['<option value="">-- Chọn phiếu đăng ký đủ điều kiện (Nhóm Trẻ em ≥ 2 HV) --</option>'];
+  ds.forEach(p => {
+    const label = `${p.MaPhieuDK} — ${p.TenHocVien || p.HoTen || ''} • ${p.TenKhoaHoc || ''} (Nhóm ${p.SoLuongNhom || 2} HV)`;
+    opts.push(`<option value="${p.MaPhieuDK}">${label}</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  if (cur && ds.some(p => p.MaPhieuDK === cur)) sel.value = cur;
+}
+
+function chonPdkTuDropdownKho() {
+  const v = document.getElementById('khoSelectPDK')?.value || '';
+  const inp = document.getElementById('khoMaPDK');
+  if (inp && v) inp.value = v;
+}
+
+function dongBoLyDoHaoHut() {
+  const lyDo = document.getElementById('khoLyDoHaoHut')?.value || '';
+  const gc = document.getElementById('khoGhiChu');
+  if (gc && lyDo) gc.value = lyDo;
+}
+
+function dongBoChiTietDongKho() {
+  const mode = document.getElementById('khoMode')?.value || 'XUAT';
+  let tongSL = 0;
+  let vuotTon = '';
+
+  document.querySelectorAll('#khoDanhSachDong .kho-item-row').forEach(row => {
+    row.style.gridTemplateColumns = '1fr 84px 135px 125px 34px';
+    const sel = row.querySelector('.k-madc');
+    const slInp = row.querySelector('.k-sl');
+    const giaInp = row.querySelector('.k-gia');
+    const delBtn = row.querySelector('button');
+
+    let subEl = row.querySelector('.k-thanhtien');
+    if (!subEl && delBtn) {
+      subEl = document.createElement('div');
+      subEl.className = 'k-thanhtien';
+      subEl.style.cssText = 'text-align:right;font-weight:700;font-size:13px;color:#0f172a;padding-right:4px;';
+      row.insertBefore(subEl, delBtn);
+    }
+
+    const sl = Number(slInp?.value) || 0;
+    const gia = parseTien(giaInp?.value || '0');
+    tongSL += sl;
+    if (subEl) subEl.textContent = formatTienSo(sl * gia) + ' đ';
+
+    if (mode === 'XUAT' && sel) {
+      const maDC = sel.value;
+      const dc = (typeof dsDungCuCache !== 'undefined' ? dsDungCuCache : []).find(d => String(d.MaDungCu).trim() === String(maDC).trim());
+      if (dc && sl > Number(dc.SoLuongTon || 0) && !vuotTon) {
+        vuotTon = `⚠️ "${dc.TenDungCu}" chỉ còn tồn ${dc.SoLuongTon} ${dc.DonViTinh || 'Cái'}!`;
+      }
+    }
+  });
+
+  const slText = document.getElementById('khoTongSoLuongText');
+  if (slText) slText.textContent = tongSL;
+  const cbEl = document.getElementById('khoCanhBaoTon');
+  if (cbEl) cbEl.textContent = vuotTon;
+}
+
 function capNhatGiaXuat() {
-  const loai = document.getElementById('khoLoaiXuat').value;
+  const mode = document.getElementById('khoMode')?.value || 'XUAT';
+  const loai = document.getElementById('khoLoaiXuat')?.value || 'BanLe';
+
+  const badge = document.getElementById('khoBadgeLoaiPhieu');
+  if (badge) {
+    if (mode === 'NHAP') {
+      badge.textContent = 'PHIẾU NHẬP KHO';
+      badge.style.background = '#dcfce7';
+      badge.style.color = '#15803d';
+    } else if (loai === 'TangUuDai') {
+      badge.textContent = 'PHIẾU QUÀ ƯU ĐÃI (#PQ)';
+      badge.style.background = '#fef3c7';
+      badge.style.color = '#b45309';
+    } else if (loai === 'HaoHut') {
+      badge.textContent = 'PHIẾU HAO HỤT';
+      badge.style.background = '#fee2e2';
+      badge.style.color = '#b91c1c';
+    } else {
+      badge.textContent = 'PHIẾU BÁN LẺ';
+      badge.style.background = '#e0f2fe';
+      badge.style.color = '#0369a1';
+    }
+  }
+
+  const subBanLe = document.getElementById('khoSubBanLe');
+  const subTangQua = document.getElementById('khoSubTangQua');
+  const subHaoHut = document.getElementById('khoSubHaoHut');
+  const boxPtttXuat = document.getElementById('khoBoxPtttXuat');
+
+  if (subBanLe) subBanLe.style.display = (mode === 'XUAT' && loai === 'BanLe') ? 'grid' : 'none';
+  if (boxPtttXuat) boxPtttXuat.style.visibility = (mode === 'XUAT' && loai === 'BanLe') ? 'visible' : 'hidden';
+  if (subTangQua) subTangQua.style.display = (mode === 'XUAT' && loai === 'TangUuDai') ? 'block' : 'none';
+  if (subHaoHut) subHaoHut.style.display = (mode === 'XUAT' && loai === 'HaoHut') ? 'block' : 'none';
+
+  if (mode === 'XUAT' && loai === 'TangUuDai') {
+    doDanhSachPdkVaoModalKho();
+  }
+  if (mode === 'XUAT' && loai === 'HaoHut' && !document.getElementById('khoGhiChu').value.trim()) {
+    dongBoLyDoHaoHut();
+  }
+
   document.querySelectorAll('#khoDanhSachDong .kho-item-row').forEach(row => {
     const sel = row.querySelector('.k-madc');
     const inp = row.querySelector('.k-gia');
-
-    // Lọc lại danh sách dụng cụ khớp với Loại xuất mới chọn
-    sel.innerHTML = taoOptionsDungCu(sel.value);
-
-    if (loai !== 'BanLe') {
+    if (sel && typeof taoOptionsDungCu === 'function') {
+      sel.innerHTML = taoOptionsDungCu(sel.value);
+    }
+    if (mode === 'XUAT' && loai !== 'BanLe') {
       inp.value = '0';
       inp.readOnly = true;
       inp.style.background = '#f1f5f9';
     } else {
-      const gia = Number(sel.selectedOptions[0]?.dataset.gia || 0);
-      inp.value = formatTienSo(gia);
+      const gia = Number(sel?.selectedOptions[0]?.dataset.gia || 0);
+      if (!parseTien(inp.value)) inp.value = formatTienSo(gia);
       inp.readOnly = false;
       inp.style.background = '#fff';
     }
   });
+
   capNhatTongTienKho();
+  dongBoChiTietDongKho();
 }
 
+(function theoDoiModalKhoNX() {
+  const modal = document.getElementById('modalKhoNX');
+  const dsDong = document.getElementById('khoDanhSachDong');
+  if (!modal) return;
+
+  const syncHeader = () => {
+    if (modal.style.display === 'none') return;
+    const ngayEl = document.getElementById('khoNgayLapText');
+    const qlEl = document.getElementById('khoNguoiLapText');
+    if (ngayEl) ngayEl.textContent = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (qlEl && typeof currentUser !== 'undefined' && currentUser?.name) qlEl.textContent = currentUser.name;
+    capNhatGiaXuat();
+  };
+
+  new MutationObserver(syncHeader).observe(modal, { attributes: true, attributeFilter: ['style'] });
+  if (dsDong) {
+    new MutationObserver(() => dongBoChiTietDongKho()).observe(dsDong, { childList: true });
+    dsDong.addEventListener('input', dongBoChiTietDongKho);
+    dsDong.addEventListener('change', dongBoChiTietDongKho);
+  }
+})();
 
 async function luuPhieuKho() {
   const mode = document.getElementById('khoMode').value;
@@ -7727,11 +7967,78 @@ async function luuPhieuKho() {
     return alert('Vui lòng chọn dụng cụ hợp lệ và số lượng lớn hơn 0!');
   }
 
-  const url = mode === 'NHAP' ? '/api/quanly/kho/nhap' : '/api/quanly/kho/xuat';
-  const payload = mode === 'NHAP'
-    ? { nhaCungCap: document.getElementById('khoNCC').value, ghiChu: document.getElementById('khoGhiChu').value, chiTiet }
-    : { loaiXuat: document.getElementById('khoLoaiXuat').value, maPDK: document.getElementById('khoMaPDK').value.trim() || null, ghiChu: document.getElementById('khoGhiChu').value, chiTiet };
+  const ghiChuRaw = document.getElementById('khoGhiChu').value.trim();
 
+  // 1. NHÁNH TẶNG QUÀ ƯU ĐÃI -> LƯU THẲNG VÀO PHAT_QUA_TANG (#PQ) ĐỂ HỖ TRỢ CHỜ NHẬN & MÃ QR
+  if (mode === 'XUAT' && document.getElementById('khoLoaiXuat').value === 'TangUuDai') {
+    const maPDK = (document.getElementById('khoMaPDK').value || document.getElementById('khoSelectPDK')?.value || '').trim().toUpperCase();
+    const trangThaiQua = document.getElementById('khoTrangThaiQua')?.value || 'ChoNhan';
+    if (!maPDK) {
+      return alert('Vui lòng chọn hoặc nhập Mã phiếu đăng ký (VD: PDK19) để lập phiếu quà ưu đãi!');
+    }
+
+    const msgs = [];
+    for (const ct of chiTiet) {
+      const resQ = await fetch('/api/kho/phatqua', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          maPhieuDK: maPDK,
+          maDungCu: ct.maDC,
+          soLuongPhat: ct.soLuong,
+          trangThai: trangThaiQua,
+          ghiChu: ghiChuRaw,
+          maQL: (typeof currentUser !== 'undefined' && currentUser?.maQL) ? currentUser.maQL : 'QL01'
+        })
+      });
+      const dataQ = await resQ.json();
+      if (!resQ.ok) return alert('Lỗi lập phiếu quà: ' + (dataQ.error || 'Không thể lập phiếu quà'));
+      msgs.push(dataQ.message);
+    }
+
+    alert(msgs.join('\n'));
+    document.getElementById('modalKhoNX').style.display = 'none';
+    if (typeof loadKhoVaQuaTang === 'function') loadKhoVaQuaTang();
+    if (typeof loadKhoTongHop === 'function') loadKhoTongHop();
+    return;
+  }
+
+  // 2. KIỂM TRA TỒN KHO TRƯỚC KHI XUẤT BÁN LẺ / HAO HỤT
+  if (mode === 'XUAT') {
+    for (const ct of chiTiet) {
+      const dc = (typeof dsDungCuCache !== 'undefined' ? dsDungCuCache : []).find(d => String(d.MaDungCu).trim() === String(ct.maDC).trim());
+      if (dc && ct.soLuong > Number(dc.SoLuongTon || 0)) {
+        return alert(`Không đủ tồn kho: "${dc.TenDungCu}" chỉ còn ${dc.SoLuongTon} ${dc.DonViTinh || 'Cái'}.`);
+      }
+    }
+  }
+
+  let payload;
+  if (mode === 'NHAP') {
+    const ncc = document.getElementById('khoNCC').value.trim();
+    if (!ncc) return alert('Vui lòng nhập tên Nhà cung cấp!');
+    const lh = document.getElementById('khoNccLienHe')?.value.trim();
+    const hd = document.getElementById('khoSoHoaDon')?.value.trim();
+    const pttt = document.getElementById('khoPtttNhap')?.value || '';
+    const metaNhap = [hd ? `HĐ: ${hd}` : '', lh ? `Giao hàng: ${lh}` : '', pttt ? `TT: ${pttt}` : '', ghiChuRaw].filter(Boolean).join(' | ');
+    payload = { nhaCungCap: ncc, ghiChu: metaNhap, chiTiet };
+  } else {
+    const loaiXuat = document.getElementById('khoLoaiXuat').value;
+    if (loaiXuat === 'HaoHut') {
+      const lyDo = document.getElementById('khoLyDoHaoHut')?.value || '';
+      const ghiChuHH = [lyDo, ghiChuRaw && ghiChuRaw !== lyDo ? ghiChuRaw : ''].filter(Boolean).join(' — ');
+      if (!ghiChuHH) return alert('Vui lòng chọn hoặc nhập lý do hao hụt!');
+      payload = { loaiXuat, maPDK: null, ghiChu: ghiChuHH, chiTiet };
+    } else {
+      const khach = document.getElementById('khoKhachMua')?.value.trim();
+      const sdt = document.getElementById('khoKhachSdt')?.value.trim();
+      const pttt = document.getElementById('khoPtttXuat')?.value || '';
+      const metaBan = [khach ? `Khách: ${khach}` : '', sdt ? `SĐT: ${sdt}` : '', pttt ? `TT: ${pttt}` : '', ghiChuRaw].filter(Boolean).join(' | ');
+      payload = { loaiXuat, maPDK: null, ghiChu: metaBan, chiTiet };
+    }
+  }
+
+  const url = mode === 'NHAP' ? '/api/quanly/kho/nhap' : '/api/quanly/kho/xuat';
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -7761,8 +8068,9 @@ async function luuPhieuKho() {
         MaPhieu: maMoi,
         LoaiXuat: loaiXuat,
         NgayLap: new Date(),
-        MaPhieuDK: document.getElementById('khoMaPDK').value.trim(),
-        GhiChu: document.getElementById('khoGhiChu').value.trim(),
+        MaPhieuDK: '',
+        NguoiNhan: document.getElementById('khoKhachMua')?.value.trim() || 'Khách lẻ tại quầy',
+        GhiChu: payload.ghiChu,
         TenQuanLy: (typeof currentUser !== 'undefined' && currentUser?.name) ? currentUser.name : '',
         Items: itemsIn
       });
@@ -10034,5 +10342,271 @@ async function luuDangKyTrucTiep() {
 </script>
 <script src="/qr-checkin.js"></script>
 <script src="/smart-makeup.js"></script>
+<script>
+(function () {
+  const knownClassesQL = new Map();
+
+  function getHvTableBodyQL() {
+    let el = document.getElementById('hvFilterLop');
+    while (el && el !== document.body) {
+      const tb = el.querySelector('table tbody');
+      if (tb) return tb;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  function parseRowQL(tr) {
+    const tds = tr.querySelectorAll('td');
+    if (tds.length < 5) return null;
+
+    const lines0 = (tds[0].innerText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const full0 = lines0.join(' ');
+    const maHV = (full0.match(/\((HV\d+)\)/i) || full0.match(/\b(HV\d+)\b/i) || ['', ''])[1];
+    const hoTen = (lines0[0] || '').replace(/\(HV\d+\)/i, '').trim();
+    const namSinh = (full0.match(/NS:\s*(\d{4})/i) || ['', ''])[1];
+    const sdt = (full0.match(/SĐT:\s*([0-9.\s+-]+)/i) || full0.match(/(0\d{8,10})/) || ['', ''])[1].trim();
+
+    const sucKhoe = (tds[1].innerText || '').replace(/\s+/g, ' ').trim();
+
+    const lines2 = (tds[2].innerText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const full2 = lines2.join(' ');
+    const khoaHoc = lines2[0] || '';
+    const maPhieuDK = (full2.match(/Phiếu:\s*([A-Z0-9_-]+)/i) || ['', ''])[1];
+    const maLop = (full2.match(/Lớp:\s*([A-Z0-9_-]+)/i) || ['', ''])[1].toUpperCase();
+    const hlv = (full2.match(/HLV:\s*([^•\n]+)/i) || ['', ''])[1].trim();
+
+    const tienDo = (tds[3].innerText || '').replace(/\s+/g, ' ').trim();
+    const danhGia = (tds[4].innerText || '').replace(/\s+/g, ' ').trim();
+    const trangThai = (tds[5]?.innerText || '').replace(/\s+/g, ' ').trim();
+
+    return { hoTen, maHV, namSinh, sdt, sucKhoe, khoaHoc, maPhieuDK, maLop, hlv, tienDo, danhGia, trangThai };
+  }
+
+  function dongBoDropdownLopQL() {
+    const sel = document.getElementById('hvFilterLop');
+    const tbody = getHvTableBodyQL();
+    if (!sel || !tbody) return;
+
+    const currentVal = sel.value || 'ALL';
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const info = parseRowQL(tr);
+      if (info && info.maLop) {
+        knownClassesQL.set(info.maLop, {
+          khoaHoc: info.khoaHoc,
+          hlv: info.hlv
+        });
+      }
+    });
+
+    const sortedKeys = Array.from(knownClassesQL.keys()).sort((a, b) =>
+      a.localeCompare(b, 'vi', { numeric: true })
+    );
+
+    const options = ['<option value="ALL">Tất cả lớp</option>'];
+    sortedKeys.forEach(maLop => {
+      const meta = knownClassesQL.get(maLop);
+      const label = meta.hlv ? `${maLop} — ${meta.hlv}` : maLop;
+      options.push(`<option value="${maLop}">${label}</option>`);
+    });
+    options.push('<option value="CHUA_XEP">Chưa xếp lớp</option>');
+
+    sel.innerHTML = options.join('');
+    if (Array.from(sel.options).some(o => o.value === currentVal)) {
+      sel.value = currentVal;
+    }
+  }
+
+  window.apDungLocLopQL = function () {
+    const sel = document.getElementById('hvFilterLop');
+    const tbody = getHvTableBodyQL();
+    if (!sel || !tbody) return;
+
+    const selected = sel.value || 'ALL';
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const info = parseRowQL(tr);
+      if (!info) return;
+      if (selected === 'ALL') {
+        tr.style.display = '';
+      } else if (selected === 'CHUA_XEP') {
+        tr.style.display = !info.maLop ? '' : 'none';
+      } else {
+        tr.style.display = info.maLop === selected ? '' : 'none';
+      }
+    });
+  };
+
+  function layDanhSachHienThiQL() {
+    const tbody = getHvTableBodyQL();
+    if (!tbody) return [];
+    const list = [];
+    tbody.querySelectorAll('tr').forEach(tr => {
+      if (tr.style.display === 'none') return;
+      const info = parseRowQL(tr);
+      if (info && info.hoTen) list.push(info);
+    });
+    return list;
+  }
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.inDanhSachLopQL = function () {
+    const data = layDanhSachHienThiQL();
+    if (!data.length) {
+      alert('Không có học viên nào trong danh sách đang lọc để in.');
+      return;
+    }
+
+    const selVal = document.getElementById('hvFilterLop')?.value || 'ALL';
+    const metaLop = knownClassesQL.get(selVal);
+    const tieuDe = (selVal !== 'ALL' && selVal !== 'CHUA_XEP')
+      ? `DANH SÁCH HỌC VIÊN LỚP ${selVal}`
+      : (selVal === 'CHUA_XEP' ? 'DANH SÁCH HỌC VIÊN CHƯA XẾP LỚP' : 'DANH SÁCH HỌC VIÊN TOÀN TRUNG TÂM');
+
+    const ngayIn = new Date().toLocaleDateString('vi-VN');
+    const subInfo = (metaLop && selVal !== 'ALL' && selVal !== 'CHUA_XEP')
+      ? `Khóa học: <b>${escHtml(metaLop.khoaHoc)}</b> &nbsp;|&nbsp; HLV phụ trách: <b>${escHtml(metaLop.hlv || '—')}</b> &nbsp;|&nbsp; Sĩ số: <b>${data.length}</b> học viên`
+      : `Tổng số đang hiển thị: <b>${data.length}</b> học viên &nbsp;|&nbsp; Ngày in: <b>${ngayIn}</b>`;
+
+    const rowsHtml = data.map((hv, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td style="text-align:center;">${escHtml(hv.maHV)}</td>
+        <td><b>${escHtml(hv.hoTen)}</b></td>
+        <td style="text-align:center;">${escHtml(hv.namSinh)}</td>
+        <td style="text-align:center;">${escHtml(hv.sdt)}</td>
+        <td>${escHtml(hv.sucKhoe)}</td>
+        <td>${escHtml(hv.maLop || 'Chưa xếp')}${hv.hlv ? ' — ' + escHtml(hv.hlv) : ''}</td>
+        <td style="text-align:center;">${escHtml(hv.tienDo)}</td>
+        <td style="text-align:center;">${escHtml(hv.trangThai)}</td>
+        <td style="width:90px;"></td>
+      </tr>
+    `).join('');
+
+    const win = window.open('', '_blank', 'width=1100,height=750');
+    if (!win) {
+      alert('Trình duyệt đang chặn cửa sổ in (popup). Vui lòng cho phép popup rồi bấm lại.');
+      return;
+    }
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escHtml(tieuDe)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; padding: 16px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
+    .club { font-size: 16px; font-weight: 700; color: #0369a1; }
+    .addr { font-size: 12px; color: #475569; margin-top: 2px; }
+    h1 { text-align: center; font-size: 19px; margin: 10px 0 4px; text-transform: uppercase; }
+    .sub { text-align: center; font-size: 13px; color: #334155; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #94a3b8; padding: 6px 8px; vertical-align: middle; }
+    th { background: #e0f2fe; font-weight: 700; text-align: center; }
+    .sign { display: flex; justify-content: space-around; margin-top: 28px; font-size: 13px; text-align: center; }
+    .no-print { text-align: right; margin-bottom: 10px; }
+    .no-print button { padding: 7px 14px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">🖨️ In ngay / Lưu PDF</button></div>
+  <div class="top-bar">
+    <div>
+      <div class="club">TRUNG TÂM BƠI LỘI KÌNH NGƯ HUẾ</div>
+      <div class="addr">Bể bơi KS Park View Huế</div>
+    </div>
+    <div style="font-size:12px; text-align:right;">Ngày in: ${ngayIn}</div>
+  </div>
+  <h1>${escHtml(tieuDe)}</h1>
+  <div class="sub">${subInfo}</div>
+  <table>
+    <thead>
+      <tr>
+        <th>STT</th>
+        <th>Mã HV</th>
+        <th>Họ và tên</th>
+        <th>Năm sinh</th>
+        <th>SĐT</th>
+        <th>Tình trạng sức khỏe</th>
+        <th>Lớp / HLV</th>
+        <th>Tiến độ</th>
+        <th>Trạng thái</th>
+        <th>Ghi chú / Ký tên</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="sign">
+    <div><b>Người lập bảng</b><br/><i style="font-size:11px;color:#64748b;">(Ký, ghi rõ họ tên)</i></div>
+    <div><b>Huấn luyện viên phụ trách</b><br/><i style="font-size:11px;color:#64748b;">(Ký, ghi rõ họ tên)</i></div>
+    <div><b>Quản lý trung tâm</b><br/><i style="font-size:11px;color:#64748b;">(Ký, đóng dấu)</i></div>
+  </div>
+</body>
+</html>`);
+    win.document.close();
+    setTimeout(() => { win.focus(); win.print(); }, 250);
+  };
+
+  window.xuatExcelLopQL = function () {
+    const data = layDanhSachHienThiQL();
+    if (!data.length) {
+      alert('Không có học viên nào trong danh sách đang lọc để xuất Excel.');
+      return;
+    }
+
+    const selVal = document.getElementById('hvFilterLop')?.value || 'ALL';
+    const headers = ['STT', 'Mã HV', 'Họ và tên', 'Năm sinh', 'SĐT', 'Tình trạng sức khỏe', 'Khóa học', 'Mã phiếu ĐK', 'Mã lớp', 'HLV phụ trách', 'Tiến độ', 'Đánh giá HLV', 'Trạng thái'];
+    const rows = [headers];
+
+    data.forEach((hv, i) => {
+      rows.push([
+        i + 1, hv.maHV, hv.hoTen, hv.namSinh, hv.sdt,
+        hv.sucKhoe, hv.khoaHoc, hv.maPhieuDK, hv.maLop || 'Chưa xếp lớp',
+        hv.hlv, hv.tienDo, hv.danhGia, hv.trangThai
+      ]);
+    });
+
+    const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = selVal === 'ALL' ? 'Danh_sach_hoc_vien_KinhNgu.csv' : `Danh_sach_${selVal}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  function khoiTaoTheoDoiBangHV() {
+    const tbody = getHvTableBodyQL();
+    if (!tbody) return;
+    dongBoDropdownLopQL();
+    apDungLocLopQL();
+
+    const observer = new MutationObserver(() => {
+      dongBoDropdownLopQL();
+      apDungLocLopQL();
+    });
+    observer.observe(tbody, { childList: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', khoiTaoTheoDoiBangHV);
+  } else {
+    khoiTaoTheoDoiBangHV();
+  }
+})();
+</script>
 </body>
 </html>

@@ -942,7 +942,10 @@
           <h3 id="mlTitle" style="font-size:18px;color:#0f172a;">Danh sách học viên</h3>
           <p id="mlSub" style="font-size:13px;color:#64748b;margin-top:2px;"></p>
         </div>
-        <button class="btn btn-outline" onclick="document.getElementById('modalLopHV').style.display='none'">✕ Đóng</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn" onclick="exportLopHocVienExcel()" style="background:#16a34a;color:#fff;border:1px solid #16a34a;">📊 Xuất Excel</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('modalLopHV').style.display='none'">✕ Đóng</button>
+      </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -1954,5 +1957,59 @@
   <script src="kinhngu-nav.js"></script>
 <script src="/qr-checkin.js"></script>
 <script src="/smart-makeup.js"></script>
+<script>
+function exportLopHocVienExcel() {
+  const modal = document.getElementById('modalLopHV');
+  if (!modal) return;
+
+  const titleText = (document.getElementById('mlTitle')?.textContent || 'Danh_sach_lop').trim();
+  const maLopMatch = titleText.match(/LOP\w+/i);
+  const maLop = maLopMatch ? maLopMatch[0].toUpperCase() : 'LOP';
+
+  const rows = Array.from(modal.querySelectorAll('table tbody tr'));
+  if (!rows.length) {
+    alert('Không có dữ liệu học viên để xuất.');
+    return;
+  }
+
+  const headers = ['STT', 'Họ tên', 'Mã HV', 'Phiếu ĐK', 'Năm sinh', 'SĐT', 'Tình trạng sức khỏe', 'Tiến độ', 'Trạng thái'];
+  const csvRows = [headers];
+
+  rows.forEach((tr, idx) => {
+    const tds = tr.querySelectorAll('td');
+    const col0 = (tds[0]?.innerText || '').replace(/\s+/g, ' ').trim();
+    const col1 = (tds[1]?.innerText || '').replace(/\s+/g, ' ').trim();
+    const health = (tds[2]?.innerText || '').replace(/\s+/g, ' ').trim();
+    const progress = (tds[3]?.innerText || '').replace(/\s+/g, ' ').trim();
+    const status = (tds[4]?.innerText || '').replace(/\s+/g, ' ').trim();
+
+    const maHV = (col0.match(/\bHV\d+\b/i) || [''])[0];
+    const pdk = (col0.match(/\bPDK\d+\b/i) || [''])[0];
+    const hoTen = col0
+      .replace(/\bHV\d+\b/i, '')
+      .replace(/•?\s*Phiếu\s*:?\s*PDK\d+/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const namSinh = (col1.match(/NS:\s*(\d{4})/i) || ['', ''])[1];
+    const sdt = (col1.match(/0\d{8,10}/) || [''])[0];
+
+    csvRows.push([idx + 1, hoTen, maHV, pdk, namSinh, sdt, health, progress, status]);
+  });
+
+  const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const csvContent = '\uFEFF' + csvRows.map(r => r.map(escapeCsv).join(',')).join('\r\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Danh_sach_${maLop}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+</script>
 </body>
 </html>

@@ -876,7 +876,32 @@
       showErr('Vui lòng quét mã QR hoặc nhập Mã học viên (VD: HV76).');
       return;
     }
-
+// Rẽ nhánh quét mã QR nhận quà ưu đãi (GIFT|PQ1002 hoặc PQ1002)
+    if (/^GIFT\|/i.test(code) || /^#?PQ\d+$/i.test(code)) {
+      const ctxGift = detectAuthContext();
+      if (ctxGift.role !== 'QuanLy') {
+        isProcessingScan = false;
+        if (playAudioOnErr) playBeep(false);
+        showErr('Chỉ tài khoản Quản lý mới có quyền quét QR trao quà tặng.');
+        return;
+      }
+      try {
+        const resG = await fetch(`${API_ROOT}/qr/qua-tang?code=${encodeURIComponent(code)}`);
+        const gift = await resG.json();
+        isProcessingScan = false;
+        if (!resG.ok) {
+          if (playAudioOnErr) playBeep(false);
+          showErr(gift.error || 'Không tìm thấy phiếu quà tặng.');
+          return;
+        }
+        playBeep(true);
+        hienThiXacNhanTraoQua(gift);
+      } catch (_) {
+        isProcessingScan = false;
+        showErr('Mất kết nối máy chủ khi tra cứu mã QR quà tặng.');
+      }
+      return;
+    }
     const ctx = detectAuthContext();
     const ngay = document.getElementById('knQrNgay')?.value || todayISO();
 
@@ -912,6 +937,211 @@
     }
   }
 
+  function inPhieuQuaTuQR(gift) {
+    const escP = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const now = new Date();
+    const ngayGio = now.toLocaleString('vi-VN', {
+      hour: '2-digit', minute: '2-digit',
+      day: '2-digit', month: '2-digit', year: 'numeric'
+    });
+    const tenQL = (typeof window.currentUser !== 'undefined' && window.currentUser?.name)
+      ? window.currentUser.name
+      : 'Hoàng Phi Hùng';
+
+    const win = window.open('', '_blank', 'width=760,height=640');
+    if (!win) {
+      alert('Trình duyệt đang chặn cửa sổ in (popup). Vui lòng cho phép popup rồi bấm lại.');
+      return;
+    }
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Phiếu bàn giao quà #PQ${escP(gift.maPhatQua)}</title>
+  <style>
+    @page { size: A5 landscape; margin: 10mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; padding: 18px; }
+    .box { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 18px 22px; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { font-size: 15px; font-weight: 800; color: #0369a1; }
+    .sub { font-size: 12px; color: #475569; margin-top: 2px; }
+    .title { text-align: center; font-size: 18px; font-weight: 800; margin: 6px 0 4px; text-transform: uppercase; color: #0f172a; }
+    .code { text-align: center; font-size: 12.5px; color: #475569; margin-bottom: 14px; }
+    .info { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 13px; margin-bottom: 14px; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+    th, td { border: 1px solid #94a3b8; padding: 7px 9px; }
+    th { background: #e0f2fe; text-align: center; font-weight: 700; }
+    .sign { display: flex; justify-content: space-around; margin-top: 22px; text-align: center; font-size: 13px; }
+    .sign i { font-size: 11px; color: #64748b; }
+    .no-print { text-align: right; margin-bottom: 10px; }
+    .no-print button { padding: 7px 14px; background: #0284c7; color: #fff; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; }
+    @media print { .no-print { display: none; } body { padding: 0; } .box { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">🖨️ In ngay / Lưu PDF</button></div>
+  <div class="box">
+    <div class="hdr">
+      <div>
+        <div class="brand">TRUNG TÂM BƠI LỘI KÌNH NGƯ HUẾ</div>
+        <div class="sub">Bể bơi KS Park View Huế • Quầy Lễ tân & Kho dụng cụ</div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#334155;">
+        <div>Số chứng từ: <b>#PQ${escP(gift.maPhatQua)}</b></div>
+        <div>Ngày giờ trao: <b>${ngayGio}</b></div>
+      </div>
+    </div>
+
+    <div class="title">Phiếu Bàn Giao Quà Tặng Ưu Đãi</div>
+    <div class="code">Xác thực bằng mã QR • Trạng thái: <b style="color:#15803d;">Đã bàn giao</b></div>
+
+    <div class="info">
+      <div>Học viên: <b>${escP(gift.hoTen)}</b> (${escP(gift.maHV)})</div>
+      <div>Phiếu đăng ký: <b>${escP(gift.maPhieuDK)}</b></div>
+      <div>Khóa học: <b>${escP(gift.tenKhoaHoc)}</b></div>
+      <div>Người bàn giao: <b>${escP(tenQL)}</b></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:45px;">STT</th>
+          <th>Tên quà tặng / Dụng cụ</th>
+          <th style="width:90px;">Mã DC</th>
+          <th style="width:80px;">Số lượng</th>
+          <th style="width:110px;">Giá trị thu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align:center;">1</td>
+          <td><b>${escP(gift.tenDungCu)}</b></td>
+          <td style="text-align:center;">${escP(gift.maDungCu)}</td>
+          <td style="text-align:center;"><b>${gift.soLuongPhat}</b></td>
+          <td style="text-align:right;font-weight:700;color:#15803d;">0 đ (Quà tặng)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+      <i>Ghi chú: Học viên / Phụ huynh đã kiểm tra đầy đủ số lượng và chất lượng dụng cụ quà tặng tại quầy.</i>
+    </div>
+
+    <div class="sign">
+      <div><b>Người nhận quà</b><br/><i>(Học viên / Phụ huynh ký, ghi rõ họ tên)</i></div>
+      <div><b>Quản lý bàn giao</b><br/><i>(Ký, ghi rõ họ tên)</i></div>
+    </div>
+  </div>
+</body>
+</html>`);
+    win.document.close();
+    setTimeout(() => { win.focus(); win.print(); }, 250);
+  }
+
+  function hienThiXacNhanTraoQua(gift) {
+    const escG = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const old = document.getElementById('knQrGiftConfirmOverlay');
+    if (old) old.remove();
+
+    const isChoNhan = gift.trangThai === 'ChoNhan';
+    const isDaPhat = gift.trangThai === 'DaPhat';
+    const duTonKho = Number(gift.soLuongTon) >= Number(gift.soLuongPhat);
+    const badgeBg = isChoNhan ? '#fef3c7' : (isDaPhat ? '#dcfce7' : '#fee2e2');
+    const badgeColor = isChoNhan ? '#b45309' : (isDaPhat ? '#15803d' : '#b91c1c');
+    const badgeText = isChoNhan ? '⏳ Chờ nhận' : (isDaPhat ? '✅ Đã phát' : '❌ Đã hủy');
+
+    const ov = document.createElement('div');
+    ov.id = 'knQrGiftConfirmOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = `
+      <div style="background:#fff;border-radius:18px;max-width:460px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(15,23,42,.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:17px;color:#0f172a;">🎁 Xác nhận trao quà ưu đãi</strong>
+          <span id="knQrGiftBadge" style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:${badgeBg};color:${badgeColor};">${badgeText}</span>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#334155;line-height:1.7;">
+          <div>📌 Phiếu quà: <b>#PQ${escG(gift.maPhatQua)}</b> • Phiếu ĐK: <b>${escG(gift.maPhieuDK)}</b></div>
+          <div>👤 Học viên: <b>${escG(gift.hoTen)}</b> (${escG(gift.maHV)})</div>
+          <div>🏊 Khóa học: <b>${escG(gift.tenKhoaHoc)}</b></div>
+          <div>🎁 Món quà: <b style="color:#0284c7;">${escG(gift.tenDungCu)}</b> (${escG(gift.maDungCu)}) — SL: <b>${gift.soLuongPhat}</b></div>
+          <div>📦 Tồn kho hiện tại: <b id="knQrGiftTonText" style="color:${duTonKho ? '#15803d' : '#dc2626'};">${gift.soLuongTon}</b>${!duTonKho && isChoNhan ? ' (Không đủ tồn kho!)' : ''}</div>
+        </div>
+        <div id="knQrGiftMsg" style="margin-top:10px;font-size:13px;font-weight:600;"></div>
+        <div id="knQrGiftActions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button type="button" id="knQrGiftCloseBtn" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;cursor:pointer;">Đóng</button>
+          <button type="button" id="knQrGiftPrintBtn" style="display:${isDaPhat ? 'inline-block' : 'none'};padding:9px 15px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">🖨️ In phiếu quà</button>
+          ${isChoNhan ? `<button type="button" id="knQrGiftConfirmBtn" ${duTonKho ? '' : 'disabled'} style="padding:9px 16px;border-radius:10px;border:none;background:${duTonKho ? '#16a34a' : '#94a3b8'};color:#fff;font-weight:700;cursor:${duTonKho ? 'pointer' : 'not-allowed'};">✅ Xác nhận đã trao quà</button>` : ''}
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+
+    const msgEl = ov.querySelector('#knQrGiftMsg');
+    const printBtn = ov.querySelector('#knQrGiftPrintBtn');
+    const badgeEl = ov.querySelector('#knQrGiftBadge');
+    const tonEl = ov.querySelector('#knQrGiftTonText');
+
+    if (isDaPhat) {
+      msgEl.style.color = '#d97706';
+      msgEl.textContent = '⚠️ Phiếu quà này đã được trao trước đó, không thể nhận lại.';
+    } else if (!isChoNhan) {
+      msgEl.style.color = '#dc2626';
+      msgEl.textContent = '❌ Phiếu quà này đã bị hủy.';
+    }
+
+    ov.querySelector('#knQrGiftCloseBtn').onclick = () => ov.remove();
+    printBtn.onclick = () => inPhieuQuaTuQR(gift);
+
+    const confirmBtn = ov.querySelector('#knQrGiftConfirmBtn');
+    if (confirmBtn && duTonKho) {
+      confirmBtn.onclick = async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Đang xác nhận...';
+        try {
+          const r = await fetch(`${API_ROOT}/kho/phatqua/${gift.maPhatQua}/trangthai`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trangThaiMoi: 'DaPhat' })
+          });
+          const rs = await r.json();
+          if (!r.ok) {
+            playBeep(false);
+            msgEl.style.color = '#dc2626';
+            msgEl.textContent = '❌ ' + (rs.error || 'Không thể xác nhận phát quà.');
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = '✅ Xác nhận đã trao quà';
+            return;
+          }
+          playBeep(true);
+          gift.trangThai = 'DaPhat';
+          gift.soLuongTon = Math.max(0, Number(gift.soLuongTon) - Number(gift.soLuongPhat));
+
+          // Cập nhật nhãn trạng thái & tồn kho mới ngay trên popup
+          badgeEl.textContent = '✅ Đã phát';
+          badgeEl.style.background = '#dcfce7';
+          badgeEl.style.color = '#15803d';
+          tonEl.textContent = `${gift.soLuongTon} (vừa trừ ${gift.soLuongPhat})`;
+
+          msgEl.style.color = '#15803d';
+          msgEl.textContent = '✅ ' + (rs.message || 'Đã trao quà và tự động trừ tồn kho!');
+          confirmBtn.remove();
+          printBtn.style.display = 'inline-block';
+
+          if (typeof window.loadKhoTongHop === 'function') window.loadKhoTongHop();
+          if (typeof window.loadKhoData === 'function') window.loadKhoData();
+          if (typeof window.loadKhoVaQuaTang === 'function') window.loadKhoVaQuaTang();
+        } catch (_) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = '❌ Lỗi kết nối khi cập nhật trạng thái phiếu quà.';
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '✅ Xác nhận đã trao quà';
+        }
+      };
+    }
+  }
   function getActivePhieu() {
     return currentData?.dsPhieu?.[selectedPhieuIdx] || null;
   }
