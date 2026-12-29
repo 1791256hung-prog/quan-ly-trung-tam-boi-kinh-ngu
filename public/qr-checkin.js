@@ -1242,6 +1242,14 @@
 
       <div class="kn-question-title">Bạn muốn thực hiện thao tác nào cho học viên này?</div>
 
+      ${!checkinDisabled ? `
+        <div style="margin-bottom:10px;">
+          <input type="text" id="knQrSkillNote" maxlength="500"
+            placeholder="📝 Ghi chú kỹ năng buổi học (tùy chọn, VD: đạp chân ếch ổn, cần luyện thở)..."
+            style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;outline:none;" />
+        </div>
+      ` : ''}
+
       <div class="kn-choice-grid">
         <button type="button" class="kn-choice-card checkin ${checkinDisabled ? 'locked' : ''}" id="knChoiceCheckin" ${checkinDisabled ? 'disabled' : ''}>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -1341,13 +1349,14 @@
 
       const recent5 = [...(p.lichSu || [])].reverse().slice(0, 5);
       const historyHtml = recent5.length ? recent5.map(item => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:12.5px;">
-          <div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:12.5px;">
+          <div style="flex:1;min-width:0;">
             <b>Buổi ${item.buoiThu}</b> • ${fmtDateVN(item.ngay)}
             <div style="font-size:11.5px;color:#64748b;">⏰ ${esc(item.tenCa)} ${item.khungGio ? `(${esc(item.khungGio)})` : ''} • 👨‍🏫 ${esc(item.tenGV)}</div>
+            ${item.ghiChuKyNang ? `<div style="margin-top:4px;font-size:12px;color:#0f172a;background:#f0f9ff;padding:4px 8px;border-radius:6px;border-left:3px solid #0284c7;">📝 ${esc(item.ghiChuKyNang)}</div>` : ''}
           </div>
-          <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${item.loai === 'HocBu' ? '#fef3c7;color:#b45309' : (item.loai === 'HocBoSung' ? '#f3e8ff;color:#7e22ce' : '#e0f2fe;color:#0369a1')};">
-            ${item.loai === 'HocBu' ? 'Học bù' : (item.loai === 'HocBoSung' ? 'Bổ sung 16+' : 'Chính khóa')}
+          <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;background:${item.loai === 'HocBu' ? '#fef3c7;color:#b45309' : ((item.loai === 'HocBoSung' || item.loaiBuoi === 'BoSung') ? '#f3e8ff;color:#7e22ce' : '#e0f2fe;color:#0369a1')};">
+            ${item.loai === 'HocBu' ? 'Học bù' : ((item.loai === 'HocBoSung' || item.loaiBuoi === 'BoSung') ? 'Bổ sung 16+' : 'Chính khóa')}
           </span>
         </div>
       `).join('') : '<div style="font-size:12.5px;color:#64748b;padding:8px 0;">Chưa có lịch sử điểm danh chi tiết.</div>';
@@ -1432,6 +1441,13 @@
       </div>
 
       ${courseSection}
+      ${canCheckin ? `
+        <div style="margin-top:12px;">
+          <input type="text" id="knQrSkillNote" maxlength="500"
+            placeholder="📝 Ghi chú kỹ năng buổi học (tùy chọn)..."
+            style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;outline:none;" />
+        </div>
+      ` : ''}
       <div class="kn-err-box" id="knQrErr"></div>
     `;
 
@@ -1472,6 +1488,7 @@
     }
     showErr('');
 
+    const ghiChuKyNang = (document.getElementById('knQrSkillNote')?.value || '').trim().slice(0, 500) || null;
     const ctx = detectAuthContext();
     try {
       const res = await fetch(`${API_ROOT}/qr/diem-danh`, {
@@ -1485,7 +1502,8 @@
           ngayDiemDanh: ngay,
           maCaThucTe: maCa,
           maPhieuBu: p.phieuHocBuHomNay?.maPhieuBu || null,
-          loai: p.loaiGoiY
+          loai: p.loaiGoiY,
+          ghiChuKyNang
         })
       });
       const result = await res.json();

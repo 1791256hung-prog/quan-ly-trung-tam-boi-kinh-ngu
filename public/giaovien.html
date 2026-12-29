@@ -660,6 +660,7 @@
           <span>🏊 Danh sách học viên chính thức của lớp</span>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="badge b-blue" id="badgeCountCT">0 học viên</span>
+            <input type="text" id="ddNoteCaLop" maxlength="500" placeholder="📝 Ghi chú kỹ năng chung cả lớp (tùy chọn)..." style="display:none;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;min-width:220px;" />
             <button id="btnDiemDanhCaLop" class="btn btn-green btn-sm" onclick="diemDanhCaLop()" style="display:none;">
               ✅ Điểm danh cả lớp
             </button>
@@ -725,13 +726,14 @@
                 <th>Học viên</th>
                 <th>Lớp</th>
                 <th>Ca thực tế</th>
+                <th>Loại buổi &amp; Ghi chú kỹ năng</th>
                 <th>Tổng buổi sau ĐD</th>
                 <th>Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody id="tbodyLichSuDD">
-              <tr><td colspan="8" class="empty-state">Chưa có lượt điểm danh nào trong ngày chọn.</td></tr>
+              <tr><td colspan="9" class="empty-state">Chưa có lượt điểm danh nào trong ngày chọn.</td></tr>
             </tbody>
           </table>
         </div>
@@ -921,7 +923,7 @@
               </div>
               <div class="field">
                 <label>Mật khẩu mới *</label>
-                <input id="mkMoi" type="password" placeholder="Ít nhất 4 ký tự" />
+                <input id="mkMoi" type="password" minlength="6" placeholder="Ít nhất 6 ký tự" />
               </div>
               <div class="field">
                 <label>Nhập lại mật khẩu mới *</label>
@@ -982,6 +984,37 @@
     let dsDanhGiaCache = [];
     let dsPhanHoiCache = [];
     let phanHoiLocSao = 'ALL';
+
+    function escGvHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Tự động xử lý hết phiên (HTTP 401) gọn gàng trên toàn bộ lệnh fetch /api/
+    (function installSessionGuardGV() {
+      if (window.__knFetchGuardInstalled) return;
+      window.__knFetchGuardInstalled = true;
+      let handled401 = false;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (...args) {
+        const res = await origFetch(...args);
+        try {
+          const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+          const isApi = rawUrl.includes('/api/') && !/\/api\/(login|logout|register|public\/|khoahoc$|cahoc$)/.test(rawUrl);
+          if (isApi && res.status === 401 && !handled401) {
+            handled401 = true;
+            localStorage.clear();
+            alert('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+            window.location.replace('login.html');
+          }
+        } catch (_) {}
+        return res;
+      };
+    })();
 
     function showToast(msg, isError = false) {
       const box = document.getElementById('toastBox');
@@ -1448,11 +1481,14 @@
       ).length;
 
       const btnBatch = document.getElementById('btnDiemDanhCaLop');
+      const noteBatch = document.getElementById('ddNoteCaLop');
       if (soDuDieuKienBatch > 0) {
         btnBatch.style.display = 'inline-flex';
         btnBatch.textContent = `✅ Điểm danh cả lớp (${soDuDieuKienBatch} HV)`;
+        if (noteBatch) noteBatch.style.display = 'inline-block';
       } else {
         btnBatch.style.display = 'none';
+        if (noteBatch) noteBatch.style.display = 'none';
       }
 
       // A. Học viên chính thức
@@ -1461,18 +1497,21 @@
             const daHoc = Number(hv.SoBuoiDaHoc || 0);
             const chuan = Number(hv.SoBuoiChuan || 15);
             const daDuBuoiChoDG = (hv.TrangThaiKhoaHoc === 'ChoDanhGia' || (hv.TrangThaiKhoaHoc === 'DangHoc' && daHoc >= chuan));
-            const tenEsc = String(hv.HoTen || '').replace(/'/g, "\\'");
+            const tenEscAttr = String(hv.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
             let nutThaoTac = '';
             if (hv.DaDiemDanhCaNay) {
               nutThaoTac = '<span class="badge b-green">✓ Đã điểm danh hôm nay</span>';
             } else if (daDuBuoiChoDG) {
-              nutThaoTac = `<button class="btn btn-orange btn-sm" onclick="nhaySangDanhGiaHV('${tenEsc}')">📝 Đánh giá ngay</button>`;
+              nutThaoTac = `<button class="btn btn-orange btn-sm" onclick="nhaySangDanhGiaHV('${tenEscAttr}')">📝 Đánh giá ngay</button>`;
             } else {
               nutThaoTac = `
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn btn-green btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'ChinhThuc')">✅ Điểm danh có mặt</button>
-                  <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openSmartMakeupModal({ maPhieuDK:'${hv.MaPhieuDK}', hoTen:'${tenEsc}', maHV:'${hv.MaHV}' })">🔄 Xin học bù</button>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <input type="text" id="dd-note-${escGvHtml(hv.MaPhieuDK)}" data-pdk-note="${escGvHtml(hv.MaPhieuDK)}" maxlength="500" placeholder="📝 Ghi chú kỹ năng buổi học (tùy chọn)..." style="padding:6px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;min-width:190px;" />
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-green btn-sm" onclick="xacNhanDiemDanh('${escGvHtml(hv.MaPhieuDK)}', null, 'ChinhThuc', null, 'dd-note-${escGvHtml(hv.MaPhieuDK)}')">✅ Điểm danh có mặt</button>
+                    <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openSmartMakeupModal({ maPhieuDK:'${escGvHtml(hv.MaPhieuDK)}', hoTen:'${tenEscAttr}', maHV:'${escGvHtml(hv.MaHV)}' })">🔄 Xin học bù</button>
+                  </div>
                 </div>
               `;
             }
@@ -1480,11 +1519,11 @@
             return `
               <tr class="${laSucKhoeBinhThuong(hv.TinhTrangSucKhoe) ? '' : 'row-health-alert'}">
                 <td>
-                  <strong>${hv.HoTen}</strong>
-                  <div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}${hv.NamSinh ? ' • NS ' + hv.NamSinh : ''}</div>
-                  ${hv.SoDienThoai ? `<a class="phone-link" href="tel:${hv.SoDienThoai}">📞 ${hv.SoDienThoai}</a>` : ''}
+                  <strong>${escGvHtml(hv.HoTen)}</strong>
+                  <div style="font-size:12px;color:#64748b;">${escGvHtml(hv.MaHV)} • Phiếu ${escGvHtml(hv.MaPhieuDK)}${hv.NamSinh ? ' • NS ' + escGvHtml(hv.NamSinh) : ''}</div>
+                  ${hv.SoDienThoai ? `<a class="phone-link" href="tel:${escGvHtml(hv.SoDienThoai)}">📞 ${escGvHtml(hv.SoDienThoai)}</a>` : ''}
                 </td>
-                <td>${badgeSucKhoe(hv.TinhTrangSucKhoe)}</td>
+                <td>${badgeSucKhoe(escGvHtml(hv.TinhTrangSucKhoe))}</td>
                 <td>${renderTienDo(daHoc, chuan)}</td>
                 <td>${badgeTrangThai(hv.TrangThaiKhoaHoc)}</td>
                 <td>${nutThaoTac}</td>
@@ -1497,10 +1536,10 @@
       document.getElementById('tbodyDDHocBu').innerHTML = hb.length
         ? hb.map(b => `
           <tr class="${laSucKhoeBinhThuong(b.TinhTrangSucKhoe) ? '' : 'row-health-alert'}">
-            <td><strong>${b.MaPhieuBu}</strong></td>
-            <td><strong>${b.HoTen}</strong><div style="font-size:12px;color:#64748b;">Phiếu ${b.MaPhieuDK} • Lớp gốc: ${b.MaLopGoc || '—'}</div></td>
-            <td>${badgeSucKhoe(b.TinhTrangSucKhoe)}</td>
-            <td><span class="badge b-orange">${b.CaHocBu}</span> • Lớp bù: <b>${b.MaLopBu || 'Chung'}</b></td>
+            <td><strong>${escGvHtml(b.MaPhieuBu)}</strong></td>
+            <td><strong>${escGvHtml(b.HoTen)}</strong><div style="font-size:12px;color:#64748b;">Phiếu ${escGvHtml(b.MaPhieuDK)} • Lớp gốc: ${escGvHtml(b.MaLopGoc || '—')}</div></td>
+            <td>${badgeSucKhoe(escGvHtml(b.TinhTrangSucKhoe))}</td>
+            <td><span class="badge b-orange">${escGvHtml(b.CaHocBu)}</span> • Lớp bù: <b>${escGvHtml(b.MaLopBu || 'Chung')}</b></td>
             <td>${renderTienDo(b.SoBuoiDaHoc, b.SoBuoiChuan)}</td>
             <td>${b.TrangThaiBu === 'DaDiemDanh'
               ? '<span class="badge b-green">Đã điểm danh</span>'
@@ -1508,23 +1547,35 @@
             <td>
               ${b.TrangThaiBu === 'DaDiemDanh'
                 ? '<span style="color:#15803d;font-weight:700;font-size:12.5px;">✓ Hoàn tất</span>'
-                : `<button class="btn btn-primary btn-sm" onclick="xacNhanDiemDanh('${b.MaPhieuDK}', '${b.MaPhieuBu}', 'HocBu', '${b.CaHocBu}')">🔁 Điểm danh học bù</button>`}
+                : `<div style="display:flex;flex-direction:column;gap:5px;">
+                    <input type="text" id="hb-note-${escGvHtml(b.MaPhieuBu)}" maxlength="500" placeholder="📝 Ghi chú kỹ năng (tùy chọn)..." style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;min-width:165px;" />
+                    <button class="btn btn-primary btn-sm" onclick="xacNhanDiemDanh('${escGvHtml(b.MaPhieuDK)}', '${escGvHtml(b.MaPhieuBu)}', 'HocBu', '${escGvHtml(b.CaHocBu)}', 'hb-note-${escGvHtml(b.MaPhieuBu)}')">🔁 Điểm danh học bù</button>
+                  </div>`}
             </td>
           </tr>
         `).join('')
         : '<tr><td colspan="7" class="empty-state">Không có lịch học bù nào thuộc quyền phụ trách của bạn trong ngày và ca này.</td></tr>';
 
-      // C. Lịch sử điểm danh trong ngày (kèm nút Hoàn tác)
+      // C. Lịch sử điểm danh trong ngày (kèm LoaiBuoi, GhiChuKyNang & nút Hoàn tác)
       document.getElementById('tbodyLichSuDD').innerHTML = ls.length
         ? ls.map(x => {
-            const tenEsc = String(x.HoTen || '').replace(/'/g, "\\'");
+            const tenEsc = String(x.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const loaiBadge = x.LoaiBuoi === 'BoSung'
+              ? '<span class="badge b-purple">Bổ sung 16+</span>'
+              : (x.LoaiBuoi === 'HocBu'
+                ? '<span class="badge b-orange">Học bù</span>'
+                : '<span class="badge b-blue">Chính khóa</span>');
+            const ghiChuHtml = x.GhiChuKyNang
+              ? `<div style="font-size:12px;color:#334155;margin-top:4px;max-width:240px;">📝 ${escGvHtml(x.GhiChuKyNang)}</div>`
+              : '';
             return `
               <tr>
                 <td><strong>#${x.MaDiemDanh}</strong></td>
-                <td><strong>${x.MaPhieuDK}</strong></td>
-                <td>${x.HoTen}</td>
-                <td>${x.MaLop || '—'}</td>
-                <td><span class="badge b-blue">${x.MaCaThucTe}</span></td>
+                <td><strong>${escGvHtml(x.MaPhieuDK)}</strong></td>
+                <td>${escGvHtml(x.HoTen)}</td>
+                <td>${escGvHtml(x.MaLop || '—')}</td>
+                <td><span class="badge b-blue">${escGvHtml(x.MaCaThucTe)}</span></td>
+                <td>${loaiBadge}${ghiChuHtml}</td>
                 <td><strong>${x.SoBuoiDaHoc} buổi</strong></td>
                 <td>${badgeTrangThai(x.TrangThaiKhoaHoc)}</td>
                 <td>
@@ -1535,7 +1586,7 @@
               </tr>
             `;
           }).join('')
-        : '<tr><td colspan="8" class="empty-state">Chưa có lượt điểm danh nào trong ngày đã chọn.</td></tr>';
+        : '<tr><td colspan="9" class="empty-state">Chưa có lượt điểm danh nào trong ngày đã chọn.</td></tr>';
     }
 
     async function diemDanhCaLop() {
@@ -1549,14 +1600,29 @@
         return;
       }
 
+      const ghiChuKyNang = (document.getElementById('ddNoteCaLop')?.value || '').trim().slice(0, 500) || null;
+      const ghiChuMap = {};
+      document.querySelectorAll('#tbodyDDChinhThuc input[data-pdk-note]').forEach(inp => {
+        const val = inp.value.trim().slice(0, 500);
+        if (val) ghiChuMap[inp.dataset.pdkNote] = val;
+      });
+
       const res = await fetch(`${API_BASE}/giaovien/diem-danh-ca-lop`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maGV: gvHienTai.MaGV, maLop, ngayDiemDanh, maCaThucTe })
+        body: JSON.stringify({
+          maGV: gvHienTai.MaGV,
+          maLop,
+          ngayDiemDanh,
+          maCaThucTe,
+          ghiChuKyNang,
+          ghiChuMap: Object.keys(ghiChuMap).length ? ghiChuMap : null
+        })
       });
       const data = await res.json();
       if (!res.ok) return showToast(data.error || 'Không thể điểm danh cả lớp', true);
 
+      if (document.getElementById('ddNoteCaLop')) document.getElementById('ddNoteCaLop').value = '';
       showToast(data.message);
       await taiToanBoDuLieu();
     }
@@ -1576,7 +1642,7 @@
       await taiToanBoDuLieu();
     }
 
-    async function xacNhanDiemDanh(maPhieuDK, maPhieuBu, loai, caOverride = null) {
+    async function xacNhanDiemDanh(maPhieuDK, maPhieuBu, loai, caOverride = null, noteInputId = null) {
       const ngayDiemDanh = loai === 'HocBoSung'
         ? document.getElementById('bsNgay').value
         : document.getElementById('ddNgay').value;
@@ -1588,6 +1654,9 @@
         return showToast('Vui lòng chọn đầy đủ Ngày và Ca học thực tế!', true);
       }
 
+      const noteEl = noteInputId ? document.getElementById(noteInputId) : null;
+      const ghiChuKyNang = noteEl ? (noteEl.value.trim().slice(0, 500) || null) : null;
+
       const res = await fetch(`${API_BASE}/giaovien/diem-danh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1597,7 +1666,8 @@
           ngayDiemDanh,
           maCaThucTe,
           maPhieuBu,
-          loai
+          loai,
+          ghiChuKyNang
         })
       });
       const data = await res.json();
@@ -1764,23 +1834,31 @@
 
         const nutDiemDanhBS = daDiemDanhNgayNay
           ? `<button type="button" class="btn btn-sm" disabled style="background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;cursor:not-allowed;opacity:1;">✅ Đã điểm danh</button>`
-          : `<button type="button" class="btn btn-purple btn-sm" onclick="xacNhanDiemDanh('${hv.MaPhieuDK}', null, 'HocBoSung')">
-              ➕ Điểm danh buổi ${Number(hv.SoBuoiDaHoc || 15) + 1}
-            </button>`;
+          : `<div style="display:flex;flex-direction:column;gap:5px;width:100%;">
+              <input type="text" id="bs-note-${escGvHtml(hv.MaPhieuDK)}" maxlength="500" placeholder="📝 Ghi chú kỹ năng buổi 16+ (tùy chọn)..." style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;" />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-purple btn-sm" onclick="xacNhanDiemDanh('${escGvHtml(hv.MaPhieuDK)}', null, 'HocBoSung', null, 'bs-note-${escGvHtml(hv.MaPhieuDK)}')">
+                  ➕ Điểm danh buổi ${Number(hv.SoBuoiDaHoc || 15) + 1}
+                </button>
+                ${hv.DanhGiaHLV !== 'Dat'
+                  ? `<button type="button" class="btn btn-green btn-sm" onclick="danhGiaDatBoSung('${escGvHtml(hv.MaPhieuDK)}', '${String(hv.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
+                  : ''}
+              </div>
+            </div>`;
 
         return `
         <tr>
-          <td><strong>${hv.HoTen}</strong><div style="font-size:12px;color:#64748b;">${hv.MaHV} • Phiếu ${hv.MaPhieuDK}</div></td>
-          <td><strong>${hv.MaLop}</strong><div style="font-size:12px;color:#64748b;">${hv.TenKhoaHoc}</div></td>
+          <td><strong>${escGvHtml(hv.HoTen)}</strong><div style="font-size:12px;color:#64748b;">${escGvHtml(hv.MaHV)} • Phiếu ${escGvHtml(hv.MaPhieuDK)}</div></td>
+          <td><strong>${escGvHtml(hv.MaLop)}</strong><div style="font-size:12px;color:#64748b;">${escGvHtml(hv.TenKhoaHoc)}</div></td>
           <td>${renderTienDo(hv.SoBuoiDaHoc, hv.SoBuoiChuan)}</td>
-          <td>${hv.NgayHocGanNhat || '—'}</td>
+          <td>${escGvHtml(hv.NgayHocGanNhat || '—')}</td>
           <td>${hv.DanhGiaHLV === 'Dat'
             ? '<span class="badge b-green">✅ Đã Đạt (Chờ QL chốt)</span>'
             : '<span class="badge b-purple">Đang phụ đạo</span>'}</td>
           <td style="display:flex;gap:6px;flex-wrap:wrap;">
             ${nutDiemDanhBS}
-            ${hv.DanhGiaHLV !== 'Dat'
-              ? `<button type="button" class="btn btn-green btn-sm" onclick="danhGiaDatBoSung('${hv.MaPhieuDK}', '${hv.HoTen.replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
+            ${daDiemDanhNgayNay && hv.DanhGiaHLV !== 'Dat'
+              ? `<button type="button" class="btn btn-green btn-sm" onclick="danhGiaDatBoSung('${escGvHtml(hv.MaPhieuDK)}', '${String(hv.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, '')}')">🎓 Đánh giá Đạt</button>`
               : ''}
           </td>
         </tr>
@@ -1871,24 +1949,28 @@
 
       box.innerHTML = list.map(x => {
         const ngay = x.NgayDanhGia ? new Date(x.NgayDanhGia).toLocaleDateString('vi-VN') : '';
+        const authorName = escGvHtml(x.TenHocVien || 'Học viên ẩn danh');
+        const metaParts = [
+          x.MaLop ? `Lớp ${escGvHtml(x.MaLop)}` : '',
+          x.TenKhoaHoc ? escGvHtml(x.TenKhoaHoc) : '',
+          ngay ? escGvHtml(ngay) : ''
+        ].filter(Boolean).join(' • ');
         return `
           <div class="fb-card">
             <div class="fb-card-head">
               <div>
-                <div class="fb-author">${x.TenHocVien}</div>
-                <div class="fb-meta">
-                  ${x.MaLop ? `Lớp ${x.MaLop}` : ''}${x.TenKhoaHoc ? ` • ${x.TenKhoaHoc}` : ''}${ngay ? ` • ${ngay}` : ''}
-                </div>
+                <div class="fb-author">${authorName}</div>
+                ${metaParts ? `<div class="fb-meta">${metaParts}</div>` : ''}
               </div>
               <div class="fb-stars">${renderSaoChuoi(x.SoSao)} (${Number(x.SoSao || 0).toFixed(1)})</div>
             </div>
             <div class="fb-sub-scores">
-              <span class="fb-sub-chip">💙 Tận tâm: ${x.SaoTanTam}★</span>
-              <span class="fb-sub-chip">🎯 Dễ hiểu: ${x.SaoDeHieu}★</span>
-              <span class="fb-sub-chip">🛡️ An toàn: ${x.SaoAnToan}★</span>
+              <span class="fb-sub-chip">💙 Tận tâm: ${Number(x.SaoTanTam || 0)}★</span>
+              <span class="fb-sub-chip">🎯 Dễ hiểu: ${Number(x.SaoDeHieu || 0)}★</span>
+              <span class="fb-sub-chip">🛡️ An toàn: ${Number(x.SaoAnToan || 0)}★</span>
               ${x.HienThiTrangChu ? '<span class="badge b-blue">🌐 Hiện trang chủ</span>' : ''}
             </div>
-            <div class="fb-comment">${x.NhanXet ? x.NhanXet : '<i style="color:#94a3b8;">Học viên chấm sao nhưng chưa để lại lời nhắn.</i>'}</div>
+            <div class="fb-comment">${x.NhanXet ? escGvHtml(x.NhanXet) : '<i style="color:#94a3b8;">Học viên chấm sao nhưng chưa để lại lời nhắn.</i>'}</div>
           </div>
         `;
       }).join('');
@@ -1898,9 +1980,15 @@
     async function luuHoSoGV() {
       const hoTen = document.getElementById('hsHoTen').value.trim();
       const soDienThoai = document.getElementById('hsSDT').value.trim();
-  const email = document.getElementById('hsEmail')?.value.trim() || '';
+      const email = document.getElementById('hsEmail')?.value.trim() || '';
       const chuyenMon = document.getElementById('hsChuyenMon').value.trim();
       if (!hoTen) return showToast('Họ tên không được để trống!', true);
+      if (soDienThoai && !/^0\d{8,10}$/.test(soDienThoai)) {
+        return showToast('Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 9–11 chữ số).', true);
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showToast('Địa chỉ email không đúng định dạng.', true);
+      }
 
       const res = await fetch(`${API_BASE}/giaovien/ho-so`, {
         method: 'PUT',
@@ -1912,7 +2000,7 @@
 
       gvHienTai.HoTen = hoTen;
       gvHienTai.SoDienThoai = soDienThoai;
-    gvHienTai.Email = email;
+      gvHienTai.Email = email;
       gvHienTai.ChuyenMon = chuyenMon;
       dienThongTinGV();
       showToast(data.message);
@@ -1938,6 +2026,8 @@
       const matKhauMoi = document.getElementById('mkMoi').value;
       const mkXacNhan = document.getElementById('mkXacNhan').value;
       if (!matKhauCu || !matKhauMoi) return showToast('Vui lòng nhập đầy đủ mật khẩu cũ và mật khẩu mới.', true);
+      if (matKhauMoi.length < 6) return showToast('Mật khẩu mới phải có ít nhất 6 ký tự.', true);
+      if (matKhauMoi === matKhauCu) return showToast('Mật khẩu mới phải khác mật khẩu hiện tại.', true);
       if (matKhauMoi !== mkXacNhan) return showToast('Mật khẩu nhập lại không khớp!', true);
 
       const res = await fetch(`${API_BASE}/giaovien/doi-mat-khau`, {

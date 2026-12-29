@@ -2487,35 +2487,39 @@
       const track = document.getElementById('hlvSliderTrack');
       if (!track) return;
 
-      // Tự động lấy thêm HLV mới từ CSDL (nếu có nhiều hơn 3 HLV mặc định)
+      // Chỉ gọi /api/giaovien khi đang đăng nhập Quản lý (tránh phát sinh 401 trên trang công khai)
       try {
-        const res = await fetch('/api/giaovien');
-        if (res.ok) {
-          const dsDB = await res.json();
-          if (Array.isArray(dsDB)) {
-            const existed = new Set(hlvDanhSachHienThi.map(x => x.maGV.toUpperCase()));
-            dsDB.forEach(gv => {
-              const ma = String(gv.MaGV || '').trim().toUpperCase();
-              const trangThai = String(gv.TrangThai || 'DangDay').trim();
-              if (!ma || existed.has(ma) || trangThai === 'NghiViec') return;
+        const loggedUser = typeof getLoggedUser === 'function' ? getLoggedUser() : null;
+        const roleLower = String(loggedUser?.role || loggedUser?.VaiTro || '').trim().toLowerCase();
+        if (loggedUser && (roleLower === 'quanly' || roleLower === 'admin')) {
+          const res = await fetch('/api/giaovien');
+          if (res.ok) {
+            const dsDB = await res.json();
+            if (Array.isArray(dsDB)) {
+              const existed = new Set(hlvDanhSachHienThi.map(x => x.maGV.toUpperCase()));
+              dsDB.forEach(gv => {
+                const ma = String(gv.MaGV || '').trim().toUpperCase();
+                const trangThai = String(gv.TrangThai || 'DangDay').trim();
+                if (!ma || existed.has(ma) || trangThai === 'NghiViec') return;
 
-              const chuyenMon = gv.ChuyenMon || 'Huấn luyện viên Bơi lội Kình Ngư';
-              hlvDanhSachHienThi.push({
-                maGV: ma,
-                hoTen: gv.HoTen,
-                danhXung: `HLV ${gv.HoTen}`,
-                anh: `images/${ma.toLowerCase()}.jpg`,
-                tag: `HLV KÌNH NGƯ • ★ 4.9/5`,
-                roleShort: chuyenMon,
-                subtitle: chuyenMon,
-                bullets: [
-                  `🏊 Phụ trách giảng dạy chuyên môn: ${chuyenMon}.`,
-                  '🎓 Chứng chỉ Huấn luyện viên Bơi lội & Cứu hộ an toàn dưới nước.',
-                  '✅ Trực tiếp xuống nước kèm sát từng động tác, cam kết đầu ra chuẩn kỹ thuật.'
-                ],
-                stat: `Mã HLV: ${ma}`
+                const chuyenMon = gv.ChuyenMon || 'Huấn luyện viên Bơi lội Kình Ngư';
+                hlvDanhSachHienThi.push({
+                  maGV: ma,
+                  hoTen: gv.HoTen,
+                  danhXung: `HLV ${gv.HoTen}`,
+                  anh: `images/${ma.toLowerCase()}.jpg`,
+                  tag: `HLV KÌNH NGƯ • ★ 4.9/5`,
+                  roleShort: chuyenMon,
+                  subtitle: chuyenMon,
+                  bullets: [
+                    `🏊 Phụ trách giảng dạy chuyên môn: ${chuyenMon}.`,
+                    '🎓 Chứng chỉ Huấn luyện viên Bơi lội & Cứu hộ an toàn dưới nước.',
+                    '✅ Trực tiếp xuống nước kèm sát từng động tác, cam kết đầu ra chuẩn kỹ thuật.'
+                  ],
+                  stat: `Mã HLV: ${ma}`
+                });
               });
-            });
+            }
           }
         }
       } catch (err) {

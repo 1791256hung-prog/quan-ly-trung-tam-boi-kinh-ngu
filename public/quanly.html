@@ -3711,7 +3711,7 @@
                   <div class="ql-field">
                     <label for="qlMkMoi">Mật khẩu mới *</label>
                     <div class="ql-pwd-input-wrap">
-                      <input id="qlMkMoi" type="password" autocomplete="new-password" placeholder="Ít nhất 4 ký tự" />
+                      <input id="qlMkMoi" type="password" autocomplete="new-password" minlength="6" placeholder="Ít nhất 6 ký tự" />
                       <button type="button" class="ql-eye-btn" onclick="toggleQlPwdEye('qlMkMoi', this)" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu mới">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
@@ -4457,6 +4457,37 @@
   
   <script>
     const API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin) + '/api';
+
+    function escQlHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Tự động xử lý hết phiên (HTTP 401) gọn gàng trên toàn bộ lệnh fetch /api/
+    (function installSessionGuardQL() {
+      if (window.__knFetchGuardInstalled) return;
+      window.__knFetchGuardInstalled = true;
+      let handled401 = false;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (...args) {
+        const res = await origFetch(...args);
+        try {
+          const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+          const isApi = rawUrl.includes('/api/') && !/\/api\/(login|logout|register|public\/|khoahoc$|cahoc$)/.test(rawUrl);
+          if (isApi && res.status === 401 && !handled401) {
+            handled401 = true;
+            localStorage.removeItem('currentUser');
+            alert('Phiên đăng nhập Quản lý đã hết hạn. Vui lòng đăng nhập lại!');
+            window.location.replace('login.html');
+          }
+        } catch (_) {}
+        return res;
+      };
+    })();
 
     const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
     if (currentUser && currentUser.name) {
@@ -5859,7 +5890,9 @@ function renderLopCard(l) {
 
         dsPhieuDK = data.danhSach || [];
         pdkChoDuyetCache.soLuong = soCanXuLy;
-        if (!kw && ['ChoDuyet', 'ChoThanhToan', 'ALL'].includes(currentPdkFilter)) {
+        if (data.TongTienChoXuLy !== undefined || tk.TongTienChoXuLy !== undefined) {
+          pdkChoDuyetCache.tongTien = Number(data.TongTienChoXuLy ?? tk.TongTienChoXuLy ?? 0);
+        } else if (!kw && ['ChoDuyet', 'ChoThanhToan', 'ALL'].includes(currentPdkFilter)) {
           const dsCho = dsPhieuDK.filter(p => ['ChoDuyet', 'ChoThanhToan'].includes(p.TrangThaiDuyet));
           pdkChoDuyetCache.tongTien = dsCho.reduce(
             (sum, p) => sum + Number(p.HocPhiThucThu || p.HocPhiNiemyet || 0),
@@ -8583,10 +8616,13 @@ function chonLopConChoNeuDay(targetRow) {
 function kiemTraSiSoFormQuay() {
   const rows = [...document.querySelectorAll('#dkttDanhSachBe .dktt-be-row')];
   const tongChonTheoLop = {};
+  const tongChonTheoKhoa = {};
 
   rows.forEach(r => {
     const ml = String(r.querySelector('.b-lop')?.value || '').trim();
+    const kh = String(r.querySelector('.b-kh')?.value || '').trim();
     if (ml) tongChonTheoLop[ml] = (tongChonTheoLop[ml] || 0) + 1;
+    if (kh) tongChonTheoKhoa[kh] = (tongChonTheoKhoa[kh] || 0) + 1;
   });
 
   const thuTuTheoLop = {};
@@ -8594,15 +8630,31 @@ function kiemTraSiSoFormQuay() {
 
   rows.forEach(r => {
     const selLop = r.querySelector('.b-lop');
+    const selKH = r.querySelector('.b-kh');
     const warnBox = r.querySelector('.b-lop-warn');
     const maLop = String(selLop?.value || '').trim();
-    const maKH = r.querySelector('.b-kh')?.value || '';
+    const maKH = selKH?.value || '';
+    const optKH = selKH?.selectedOptions?.[0];
+    const siSoMaxKH = Number(optKH?.dataset?.sisomax || 0);
 
     if (selLop) selLop.style.borderColor = '#cbd5e1';
+    if (selKH) selKH.style.borderColor = '#cbd5e1';
     if (warnBox) {
       warnBox.style.display = 'none';
       warnBox.textContent = '';
     }
+
+    // Chặn tổng số học viên đăng ký cùng 1 khóa vượt SiSoToiDa của khóa đó
+    if (maKH && siSoMaxKH > 0 && (tongChonTheoKhoa[maKH] || 0) > siSoMaxKH) {
+      const msgKH = `Khóa ${maKH} có sĩ số tối đa ${siSoMaxKH} HV, không thể đăng ký nhóm ${tongChonTheoKhoa[maKH]} HV.`;
+      loiTheoLop.set(`KH_${maKH}`, msgKH);
+      if (selKH) selKH.style.borderColor = '#dc2626';
+      if (warnBox) {
+        warnBox.textContent = `⚠️ ${msgKH}`;
+        warnBox.style.display = 'block';
+      }
+    }
+
     if (!maLop) return;
 
     thuTuTheoLop[maLop] = (thuTuTheoLop[maLop] || 0) + 1;
@@ -8637,7 +8689,9 @@ function themDongHocVienQuay() {
     const ma = k.MaKhoaHoc || k.MaKH || '';
     const ten = k.TenKhoaHoc || k.TenKH || '';
     const gia = Number(k.HocPhiNiemyet || k.HocPhi || 0);
-    return `<option value="${ma}" data-gia="${gia}">${ten} (${gia.toLocaleString('vi-VN')}đ)</option>`;
+    const loaiLop = k.LoaiLop || '';
+    const siSoMax = Number(k.SiSoToiDa || 0);
+    return `<option value="${escQlHtml(ma)}" data-gia="${gia}" data-loailop="${escQlHtml(loaiLop)}" data-sisomax="${siSoMax}">${escQlHtml(ten)} (${gia.toLocaleString('vi-VN')}đ)</option>`;
   }).join('');
 
   const card = document.createElement('div');
@@ -8695,10 +8749,21 @@ function themDongHocVienQuay() {
 
 function tinhLaiHocPhiQuay() {
   const rows = [...document.querySelectorAll('#dkttDanhSachBe .dktt-be-row')];
-  const giamNhom = rows.length >= 3 ? 100000 : 0; // Áp dụng giảm 100k/bé khi đăng ký từ 3 bé trở lên
+  const demTheoKhoa = {};
+  rows.forEach(r => {
+    const maKH = r.querySelector('.b-kh')?.value || '';
+    if (maKH) demTheoKhoa[maKH] = (demTheoKhoa[maKH] || 0) + 1;
+  });
+
   rows.forEach(r => {
     const sel = r.querySelector('.b-kh');
-    const giaGoc = Number(sel.selectedOptions[0]?.dataset.gia || 0);
+    const opt = sel?.selectedOptions?.[0];
+    const maKH = sel?.value || '';
+    const giaGoc = Number(opt?.dataset?.gia || 0);
+    const loaiLop = String(opt?.dataset?.loailop || '').trim();
+    const laTreEm = ['Trẻ em', 'TreEm'].includes(loaiLop);
+    // Chỉ áp dụng giảm 100.000đ/HV cho khóa LoaiLop = 'Trẻ em' có từ 3 học viên cùng khóa trở lên
+    const giamNhom = (laTreEm && (demTheoKhoa[maKH] || 0) >= 3) ? 100000 : 0;
     r.querySelector('.b-phi').value = formatTienDKTT(Math.max(0, giaGoc - giamNhom));
   });
   capNhatTongThuQuay();
@@ -8706,8 +8771,21 @@ function tinhLaiHocPhiQuay() {
 
 function capNhatTongThuQuay() {
   const rows = [...document.querySelectorAll('#dkttDanhSachBe .dktt-be-row')];
+  const demTheoKhoa = {};
+  rows.forEach(r => {
+    const maKH = r.querySelector('.b-kh')?.value || '';
+    if (maKH) demTheoKhoa[maKH] = (demTheoKhoa[maKH] || 0) + 1;
+  });
+  let soDuocGiam = 0;
+  rows.forEach(r => {
+    const sel = r.querySelector('.b-kh');
+    const opt = sel?.selectedOptions?.[0];
+    const maKH = sel?.value || '';
+    const laTreEm = ['Trẻ em', 'TreEm'].includes(String(opt?.dataset?.loailop || '').trim());
+    if (laTreEm && (demTheoKhoa[maKH] || 0) >= 3) soDuocGiam++;
+  });
   const tong = rows.reduce((s, r) => s + parseTienDKTT(r.querySelector('.b-phi')?.value), 0);
-  const ghiChuGiam = rows.length >= 3 ? ' (đã giảm 100.000đ/HV nhóm từ 3 người)' : '';
+  const ghiChuGiam = soDuocGiam > 0 ? ` (đã giảm 100.000đ/HV cho ${soDuocGiam} HV nhóm Trẻ em >= 3)` : '';
   document.getElementById('dkttTongTien').textContent = `Tổng thực thu: ${tong.toLocaleString('vi-VN')} đ${ghiChuGiam}`;
 }
 
@@ -10163,10 +10241,10 @@ async function luuDangKyTrucTiep() {
       return `
         <div style="padding:7px 10px; background:#f8fafc; border-radius:8px; margin-bottom:6px; border:1px solid #f1f5f9;">
           <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span>${tag} <b>${x.TenHocVien || x.MaPhieuDK}</b>: <b>${x.MaLopCu}</b> → <b style="color:#0284c7;">${x.MaLopMoi}</b></span>
-            <span style="color:#94a3b8; font-size:11.5px;">${ngay}</span>
+            <span>${tag} <b>${escQlHtml(x.TenHocVien || x.MaPhieuDK)}</b>: <b>${escQlHtml(x.MaLopCu)}</b> → <b style="color:#0284c7;">${escQlHtml(x.MaLopMoi)}</b></span>
+            <span style="color:#94a3b8; font-size:11.5px;">${escQlHtml(ngay)}</span>
           </div>
-          ${x.LyDo ? `<div style="color:#475569; margin-top:2px;">Lý do: ${x.LyDo}</div>` : ''}
+          ${x.LyDo ? `<div style="color:#475569; margin-top:2px;">Lý do: ${escQlHtml(x.LyDo)}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -10187,9 +10265,9 @@ async function luuDangKyTrucTiep() {
         <div class="cl-target-card ${duCho ? '' : 'is-full'}" data-malop="${l.MaLop}"
              onclick="chonLopDichChuyen('${l.MaLop}', ${duCho})">
           <div>
-            <div style="font-weight:800; color:#0f172a; font-size:14px;">${l.MaLop} • HLV ${l.TenGV}</div>
+            <div style="font-weight:800; color:#0f172a; font-size:14px;">${escQlHtml(l.MaLop)} • HLV ${escQlHtml(l.TenGV)}</div>
             <div style="font-size:12px; color:#64748b; margin-top:2px;">
-              Lịch: <b>${l.NhomNgayHoc || 'Linh hoạt'}</b>${l.CaHoc ? ` • Ca ${l.CaHoc}` : ''} • Hiện có ${l.SiSoThucTe}/${l.SiSoToiDa} HV
+              Lịch: <b>${escQlHtml(l.NhomNgayHoc || 'Linh hoạt')}</b>${l.CaHoc ? ` • Ca ${escQlHtml(l.CaHoc)}` : ''} • Hiện có ${l.SiSoThucTe}/${l.SiSoToiDa} HV
             </div>
           </div>
           ${badge}
@@ -11336,8 +11414,8 @@ async function doiMatKhauQuanLy() {
     showQlToast('Vui lòng nhập đầy đủ mật khẩu hiện tại, mật khẩu mới và xác nhận.', true);
     return;
   }
-  if (matKhauMoi.length < 4) {
-    showQlToast('Mật khẩu mới phải có ít nhất 4 ký tự.', true);
+  if (matKhauMoi.length < 6) {
+    showQlToast('Mật khẩu mới phải có ít nhất 6 ký tự.', true);
     document.getElementById('qlMkMoi')?.focus();
     return;
   }

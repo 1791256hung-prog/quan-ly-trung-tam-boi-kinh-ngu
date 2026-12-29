@@ -3903,7 +3903,16 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
             maHV = hvThuocTK[0] || '';
         }
 
-        // 2. Lấy hồ sơ học viên
+        // 2. Lấy danh sách hồ sơ các bé thuộc tài khoản & hồ sơ học viên đang chọn
+        const dsHvRes = await pool.request()
+            .input('maTK', sql.VarChar(20), sessionMaTK)
+            .query(`
+                SELECT MaHV, HoTen, NamSinh, SoDienThoai, TinhTrangSucKhoe, TenDangNhap
+                FROM dbo.HOC_VIEN
+                WHERE MaTK = @maTK
+                ORDER BY MaHV
+            `);
+        const dsHocVien = dsHvRes.recordset || [];
         let hocVien = null;
         if (maHV) {
             const hvRes = await pool.request()
@@ -4030,6 +4039,7 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
         res.json({
             maHV: maHV || null,
             hocVien,
+            dsHocVien,
             khoaHocCuaToi: khoaHocCuaToi.map(stripInternalFields),
             khoaHocChuaDangKy,
             tatCaKhoaHoc
@@ -5276,23 +5286,27 @@ ORDER BY hv.HoTen
           ORDER BY pb.CaHocBu, hv.HoTen
         `),
 
-      // Lịch sử đã điểm danh trong ngày của giáo viên
-      pool.request()
-        .input('maGV', sql.VarChar(20), maGV)
-        .input('ngay', sql.VarChar(10), ngay)
-        .query(`
-          SELECT
-            dd.MaDiemDanh, dd.MaPhieuDK,
-            CONVERT(VARCHAR(10), dd.NgayDiemDanh, 23) AS NgayDiemDanh,
-            dd.MaCaThucTe,
-            ISNULL(dd.LoaiBuoi, N'ChinhKhoa') AS LoaiBuoi,
-            hv.HoTen, p.MaLop, p.SoBuoiDaHoc, ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc
-          FROM dbo.DIEM_DANH dd
-          JOIN dbo.PHIEU_DANG_KY p ON dd.MaPhieuDK = p.MaPhieuDK
-          JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
-          WHERE dd.MaGV = @maGV AND dd.NgayDiemDanh = CAST(@ngay AS DATE)
-          ORDER BY dd.MaDiemDanh DESC
-        `)
+      // Lịch sử đã điểm danh trong ngày của giáo viên (kèm LoaiBuoi và GhiChuKyNang nếu có cột)
+      (async () => {
+        const hasGhiChu = await hasDiemDanhGhiChuColumn(pool);
+        return pool.request()
+          .input('maGV', sql.VarChar(20), maGV)
+          .input('ngay', sql.VarChar(10), ngay)
+          .query(`
+            SELECT
+              dd.MaDiemDanh, dd.MaPhieuDK,
+              CONVERT(VARCHAR(10), dd.NgayDiemDanh, 23) AS NgayDiemDanh,
+              dd.MaCaThucTe,
+              ISNULL(dd.LoaiBuoi, N'ChinhKhoa') AS LoaiBuoi,
+              ${hasGhiChu ? 'dd.GhiChuKyNang' : 'CAST(NULL AS NVARCHAR(500)) AS GhiChuKyNang'},
+              hv.HoTen, p.MaLop, p.SoBuoiDaHoc, ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc
+            FROM dbo.DIEM_DANH dd
+            JOIN dbo.PHIEU_DANG_KY p ON dd.MaPhieuDK = p.MaPhieuDK
+            JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+            WHERE dd.MaGV = @maGV AND dd.NgayDiemDanh = CAST(@ngay AS DATE)
+            ORDER BY dd.MaDiemDanh DESC
+          `);
+      })()
     ]);
 
     res.json({
