@@ -2275,8 +2275,10 @@
     }
 
     function logoutFromHome() {
-      localStorage.clear();
-      window.location.reload();
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => {
+        localStorage.clear();
+        window.location.reload();
+      });
     }
 
     function initHomeAuth() {

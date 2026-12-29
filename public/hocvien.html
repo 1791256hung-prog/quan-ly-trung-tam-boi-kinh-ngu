@@ -1848,8 +1848,10 @@ body { background: #f8fafc; }
     }
 
     function logout() {
-      localStorage.clear();
-      window.location.href = 'login.html';
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+      });
     }
 
 
@@ -3653,7 +3655,7 @@ body { background: #f8fafc; }
     });
 
     try {
-      const res = await fetch('/api/kho/tonghop');
+      const res = await fetch('/api/public/gianhang');
       const data = await res.json();
       hvShopItems = Array.isArray(data.dungCu) ? data.dungCu : [];
       renderHvShop();

@@ -153,7 +153,7 @@
     })();
 
 
-        const API_BASE = 'http://localhost:3000/api';
+        const API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin) + '/api';
         let cacheCoDinh = null;
 
         // Dữ liệu mẫu dự phòng (chỉ dùng khi chưa bật server.js)

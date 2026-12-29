@@ -3,11 +3,206 @@ const sql = require('mssql');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// ==================== XÁC THỰC PHIÊN (SESSION COOKIE / BEARER) & PHÂN QUYỀN (RBAC) ====================
+const SESSION_COOKIE_NAME = 'kn_session';
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const activeSessions = new Map();
+
+function normalizeLoginLane(rawRole) {
+    const s = String(rawRole || '').trim().toLowerCase();
+    if (!s) return '';
+    if (['quanly', 'admin', 'ql'].includes(s)) return 'quanly';
+    if (['giaovien', 'hlv', 'huanluyenvien', 'gv'].includes(s)) return 'hlv';
+    if (['hocvien', 'hv', 'phuhuynh'].includes(s)) return 'hocvien';
+    return s;
+}
+
+function signSessionId(sid) {
+    return crypto.createHmac('sha256', SESSION_SECRET).update(sid).digest('hex');
+}
+
+function createSession(payload) {
+    const sid = crypto.randomBytes(32).toString('hex');
+    const now = Date.now();
+    const sessionData = {
+        ...payload,
+        sid,
+        createdAt: now,
+        expiresAt: now + SESSION_TTL_MS
+    };
+    activeSessions.set(sid, sessionData);
+    return `${sid}.${signSessionId(sid)}`;
+}
+
+function verifySessionToken(token) {
+    if (!token || typeof token !== 'string') return null;
+    const dotIdx = token.indexOf('.');
+    if (dotIdx <= 0) return null;
+    const sid = token.slice(0, dotIdx);
+    const sig = token.slice(dotIdx + 1);
+    if (!sid || !sig) return null;
+    const expected = signSessionId(sid);
+    try {
+        const a = Buffer.from(sig, 'hex');
+        const b = Buffer.from(expected, 'hex');
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    } catch {
+        return null;
+    }
+    const session = activeSessions.get(sid);
+    if (!session) return null;
+    if (Date.now() > session.expiresAt) {
+        activeSessions.delete(sid);
+        return null;
+    }
+    return session;
+}
+
+function revokeSessionToken(token) {
+    const session = verifySessionToken(token);
+    if (session) activeSessions.delete(session.sid);
+}
+
+function revokeSessionsByMaTK(maTK) {
+    if (!maTK) return;
+    for (const [sid, sess] of activeSessions.entries()) {
+        if (sess.maTK === maTK) activeSessions.delete(sid);
+    }
+}
+
+function parseCookies(cookieHeader) {
+    const out = {};
+    if (!cookieHeader) return out;
+    String(cookieHeader).split(';').forEach(part => {
+        const idx = part.indexOf('=');
+        if (idx > 0) {
+            const k = part.slice(0, idx).trim();
+            const v = part.slice(idx + 1).trim();
+            try { out[k] = decodeURIComponent(v); } catch { out[k] = v; }
+        }
+    });
+    return out;
+}
+
+function extractSessionToken(req) {
+    const authHeader = String(req.headers.authorization || '');
+    if (authHeader.startsWith('Bearer ')) {
+        const bearer = authHeader.slice(7).trim();
+        if (bearer) return bearer;
+    }
+    const cookies = parseCookies(req.headers.cookie);
+    return cookies[SESSION_COOKIE_NAME] || '';
+}
+
+function setSessionCookie(res, token) {
+    res.setHeader(
+        'Set-Cookie',
+        `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`
+    );
+}
+
+function clearSessionCookie(res) {
+    res.setHeader(
+        'Set-Cookie',
+        `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`
+    );
+}
+
+async function getStudentIdsForMaTK(connOrTx, maTK) {
+    if (!maTK) return [];
+    const rs = await new sql.Request(connOrTx)
+        .input('maTK', sql.VarChar(20), maTK)
+        .query(`SELECT MaHV FROM dbo.HOC_VIEN WHERE MaTK = @maTK ORDER BY MaHV`);
+    return (rs.recordset || []).map(r => String(r.MaHV).trim()).filter(Boolean);
+}
+
+function assertCoachIdentity(req, res, requestedMaGV = '') {
+    const sessionMaGV = String(req.user?.maGV || '').trim();
+    if (!sessionMaGV) {
+        res.status(403).json({ error: 'Không xác định được mã Huấn luyện viên từ phiên đăng nhập.' });
+        return null;
+    }
+    const reqGV = String(requestedMaGV || '').trim();
+    if (reqGV && reqGV.toUpperCase() !== 'AUTO' && reqGV !== sessionMaGV) {
+        res.status(403).json({ error: 'Bạn không có quyền truy cập hoặc thao tác dữ liệu của Huấn luyện viên khác.' });
+        return null;
+    }
+    return sessionMaGV;
+}
+
+function isPublicApiRoute(method, pathNorm) {
+    if (method === 'GET' && ['/khoahoc', '/cahoc', '/public/danh-gia', '/public/gianhang'].includes(pathNorm)) {
+        return true;
+    }
+    if (method === 'POST' && ['/login', '/register', '/logout'].includes(pathNorm)) {
+        return true;
+    }
+    return false;
+}
+
+function apiAuthAndRbacGuard(req, res, next) {
+    const method = req.method.toUpperCase();
+    if (method === 'OPTIONS') return next();
+
+    const pathNorm = (req.path || '/').replace(/\/+$/, '') || '/';
+    if (isPublicApiRoute(method, pathNorm)) {
+        return next();
+    }
+
+    const token = extractSessionToken(req);
+    const session = verifySessionToken(token);
+    if (!session) {
+        return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.' });
+    }
+    req.user = session;
+
+    const lane = session.roleLane;
+
+    // 1. Nhóm Học viên
+    if (pathNorm.startsWith('/hocvien/') || pathNorm === '/danhgia-hlv' || pathNorm === '/phanhoi') {
+        if (lane !== 'hocvien') {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho tài khoản Học viên.' });
+        }
+        return next();
+    }
+
+    // 2. Nhóm Huấn luyện viên / Giáo viên (/api/giaovien/*, không gồm GET /api/giaovien của Quản lý)
+    if (pathNorm.startsWith('/giaovien/')) {
+        if (lane !== 'hlv') {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Huấn luyện viên.' });
+        }
+        return next();
+    }
+
+    // 3. Nhóm Quét QR & đề xuất học bù (HLV hoặc Quản lý)
+    if (pathNorm.startsWith('/qr/') || (method === 'POST' && pathNorm === '/hocbu')) {
+        if (!['hlv', 'quanly'].includes(lane)) {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Quản lý hoặc Huấn luyện viên.' });
+        }
+        return next();
+    }
+
+    // 4. Thời khóa biểu (mọi vai trò đã đăng nhập đều được xem)
+    if (method === 'GET' && pathNorm.startsWith('/thoikhoabieu/')) {
+        return next();
+    }
+
+    // 5. Toàn bộ API quản trị còn lại (mặc định chỉ Quản lý)
+    if (lane !== 'quanly') {
+        return res.status(403).json({ error: 'Chức năng này chỉ dành cho tài khoản Quản lý.' });
+    }
+    return next();
+}
+
+app.use('/api', apiAuthAndRbacGuard);
 
 // Cấu hình kết nối SQL Server
 const dbConfig = {
@@ -1236,38 +1431,55 @@ app.post('/api/hocvien/dangky', async (req, res) => {
             maCaMongMuon = caDef.recordset.length > 0 ? caDef.recordset[0].MaCa : 'CA01';
         }
 
-        // 3. Tìm học viên theo SĐT + Họ tên; nếu chưa có thì tạo mới mã HVxx
-        const hvCheck = await new sql.Request(transaction)
-            .input('HoTen', sql.NVarChar(100), hoTen.trim())
-            .input('SoDienThoai', sql.VarChar(15), soDienThoai.trim())
-            .query(`
-                SELECT TOP 1 MaHV
-                FROM dbo.HOC_VIEN
-                WHERE SoDienThoai = @SoDienThoai AND HoTen = @HoTen
-            `);
+        // 3. Xác thực chống IDOR: chỉ gắn với HOC_VIEN thuộc req.user.maTK hoặc tạo hồ sơ bé mới thuộc req.user.maTK
+        const sessionMaTK = req.user.maTK;
+        const sessionUsername = req.user.username;
+        const requestedMaHV = String(req.body.maHV || '').trim();
+        const hvThuocTK = await getStudentIdsForMaTK(transaction, sessionMaTK);
 
         let maHV;
-        if (hvCheck.recordset.length > 0) {
-            maHV = hvCheck.recordset[0].MaHV;
+        if (requestedMaHV) {
+            if (!hvThuocTK.includes(requestedMaHV)) {
+                await transaction.rollback();
+                started = false;
+                return res.status(403).json({ error: 'Bạn không có quyền đăng ký khóa học cho mã học viên thuộc tài khoản khác.' });
+            }
+            maHV = requestedMaHV;
         } else {
-            const maxHvRes = await new sql.Request(transaction).query(`
-                SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(MaHV, 3, 10) AS INT)), 0) AS MaxNum
-                FROM dbo.HOC_VIEN
-                WHERE MaHV LIKE 'HV%'
-            `);
-            const nextHvNum = (maxHvRes.recordset[0].MaxNum || 0) + 1;
-            maHV = 'HV' + String(nextHvNum).padStart(2, '0');
-
-            await new sql.Request(transaction)
-                .input('MaHV', sql.VarChar(20), maHV)
+            const hvCheck = await new sql.Request(transaction)
+                .input('MaTK', sql.VarChar(20), sessionMaTK)
                 .input('HoTen', sql.NVarChar(100), hoTen.trim())
-                .input('NamSinh', sql.Int, Number(namSinh) || 2015)
                 .input('SoDienThoai', sql.VarChar(15), soDienThoai.trim())
-                .input('TinhTrangSucKhoe', sql.NVarChar(255), (tinhTrangSucKhoe || 'Bình thường').trim())
                 .query(`
-                    INSERT INTO dbo.HOC_VIEN (MaHV, HoTen, NamSinh, SoDienThoai, TinhTrangSucKhoe)
-                    VALUES (@MaHV, @HoTen, @NamSinh, @SoDienThoai, @TinhTrangSucKhoe)
+                    SELECT TOP 1 MaHV
+                    FROM dbo.HOC_VIEN
+                    WHERE MaTK = @MaTK AND SoDienThoai = @SoDienThoai AND HoTen = @HoTen
                 `);
+
+            if (hvCheck.recordset.length > 0) {
+                maHV = hvCheck.recordset[0].MaHV;
+            } else {
+                const maxHvRes = await new sql.Request(transaction).query(`
+                    SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(MaHV, 3, 10) AS INT)), 0) AS MaxNum
+                    FROM dbo.HOC_VIEN
+                    WHERE MaHV LIKE 'HV%'
+                `);
+                const nextHvNum = (maxHvRes.recordset[0].MaxNum || 0) + 1;
+                maHV = 'HV' + String(nextHvNum).padStart(2, '0');
+
+                await new sql.Request(transaction)
+                    .input('MaHV', sql.VarChar(20), maHV)
+                    .input('MaTK', sql.VarChar(20), sessionMaTK)
+                    .input('HoTen', sql.NVarChar(100), hoTen.trim())
+                    .input('NamSinh', sql.Int, Number(namSinh) || 2015)
+                    .input('SoDienThoai', sql.VarChar(15), soDienThoai.trim())
+                    .input('TinhTrangSucKhoe', sql.NVarChar(255), (tinhTrangSucKhoe || 'Bình thường').trim())
+                    .input('TenDangNhap', sql.VarChar(50), sessionUsername)
+                    .query(`
+                        INSERT INTO dbo.HOC_VIEN (MaHV, MaTK, HoTen, NamSinh, SoDienThoai, TinhTrangSucKhoe, TenDangNhap)
+                        VALUES (@MaHV, @MaTK, @HoTen, @NamSinh, @SoDienThoai, @TinhTrangSucKhoe, @TenDangNhap)
+                    `);
+            }
         }
 
         // 4. Sinh mã phiếu đăng ký mới PDKxx và áp dụng ưu đãi nhóm CHỈ cho khóa LoaiLop = N'Trẻ em'
@@ -1335,16 +1547,7 @@ app.post('/api/hocvien/dangky', async (req, res) => {
         res.status(400).json({ error: err.message });
     }
 });
-// 11. API Đăng nhập xác thực trực tiếp với bảng TAI_KHOAN trong SQL Server
-function normalizeLoginLane(rawRole) {
-    const s = String(rawRole || '').trim().toLowerCase();
-    if (!s) return '';
-    if (['quanly', 'admin', 'ql'].includes(s)) return 'quanly';
-    if (['giaovien', 'hlv', 'huanluyenvien', 'gv'].includes(s)) return 'hlv';
-    if (['hocvien', 'hv', 'phuhuynh'].includes(s)) return 'hocvien';
-    return s;
-}
-
+// 11. API Đăng nhập xác thực trực tiếp với bảng TAI_KHOAN & cấp phiên HttpOnly Cookie + Bearer Token
 app.post('/api/login', async (req, res) => {
     try {
         const { username, password, role: requestedRole } = req.body;
@@ -1384,16 +1587,18 @@ app.post('/api/login', async (req, res) => {
             });
         }
 
-        // Lấy họ tên hiển thị tương ứng theo vai trò (và maGV nếu là HLV/GiaoVien)
+        // Lấy họ tên hiển thị + mã nghiệp vụ tương ứng theo vai trò (maQL / maGV)
         let displayName = tk.TenDangNhap;
         let maGV = null;
+        let maQL = null;
         try {
             if (tk.VaiTro === 'QuanLy') {
-                const nameRes = await pool.request()
+                const qlRes = await pool.request()
                     .input('maTK', sql.VarChar(20), tk.MaTK)
-                    .query(`SELECT TOP 1 HoTen FROM dbo.QUAN_LY WHERE MaTK = @maTK`);
-                if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
-                    displayName = nameRes.recordset[0].HoTen;
+                    .query(`SELECT TOP 1 MaQL, HoTen FROM dbo.QUAN_LY WHERE MaTK = @maTK`);
+                if (qlRes.recordset.length > 0) {
+                    if (qlRes.recordset[0].HoTen) displayName = qlRes.recordset[0].HoTen;
+                    if (qlRes.recordset[0].MaQL) maQL = qlRes.recordset[0].MaQL;
                 }
             } else if (['GiaoVien', 'HLV'].includes(tk.VaiTro)) {
                 const gvRes = await pool.request()
@@ -1415,20 +1620,41 @@ app.post('/api/login', async (req, res) => {
             // Giữ nguyên TenDangNhap nếu bảng không có liên kết MaTK
         }
 
+        const token = createSession({
+            maTK: tk.MaTK,
+            username: tk.TenDangNhap,
+            role: tk.VaiTro,
+            roleLane: actualLane,
+            name: displayName,
+            maGV,
+            maQL
+        });
+        setSessionCookie(res, token);
+
         res.json({
             message: 'Đăng nhập thành công!',
+            token,
             user: {
                 maTK: tk.MaTK,
                 username: tk.TenDangNhap,
                 role: tk.VaiTro,
                 name: displayName,
-                ...(maGV ? { maGV } : {})
+                ...(maGV ? { maGV } : {}),
+                ...(maQL ? { maQL } : {})
             }
         });
     } catch (err) {
         console.error('Lỗi đăng nhập:', err);
         res.status(500).json({ error: 'Lỗi hệ thống: ' + err.message });
     }
+});
+
+// 11b. API Đăng xuất — hủy phiên trên server và xóa cookie phiên
+app.post('/api/logout', (req, res) => {
+    const token = extractSessionToken(req);
+    if (token) revokeSessionToken(token);
+    clearSessionCookie(res);
+    res.json({ message: 'Đăng xuất thành công!' });
 });
 
 // 12. API Đăng ký tài khoản Học viên mới -> lưu đồng bộ vào TAI_KHOAN và HOC_VIEN
@@ -2540,9 +2766,11 @@ app.post('/api/hocbu', async (req, res) => {
         maLopBu = null,
         lyDo = '',
         ghiChu = '',
-        cheDo = 'DA_XEP',
-        maTK = null
+        cheDo: rawCheDo = 'DA_XEP'
     } = req.body;
+    // Nếu là HLV đề xuất học bù -> ép trạng thái chờ Quản lý duyệt (CHO)
+    const cheDo = req.user.roleLane === 'hlv' ? 'CHO' : rawCheDo;
+    const maTK = req.user.roleLane === 'quanly' ? req.user.maTK : null;
 
     if (!maPhieuDK || !ngayHocBu || !maCaBu) {
         return res.status(400).json({ error: 'Vui lòng chọn học viên, ngày học bù và ca học bù.' });
@@ -2575,6 +2803,17 @@ app.post('/api/hocbu', async (req, res) => {
             throw new Error('Không tìm thấy thông tin phiếu đăng ký của học viên.');
         }
         const pdk = pdkRes.recordset[0];
+
+        // Chống IDOR: HLV chỉ được đề xuất học bù cho học viên thuộc lớp mình phụ trách
+        if (req.user.roleLane === 'hlv') {
+            const sessionMaGV = String(req.user.maGV || '').trim();
+            const gvGocCheck = String(pdk.MaGVGoc || '').trim();
+            if (!sessionMaGV || !gvGocCheck || gvGocCheck !== sessionMaGV) {
+                await transaction.rollback();
+                started = false;
+                return res.status(403).json({ error: 'Bạn chỉ được đề xuất học bù cho học viên thuộc lớp do mình phụ trách.' });
+            }
+        }
 
         // 2. RÀNG BUỘC 1 HLV: Lớp ghép bù bắt buộc phải có cùng MaGV với lớp gốc
         if (maLopBu) {
@@ -3400,22 +3639,22 @@ app.get('/api/hocvien-totnghiep/tonghop', async (req, res) => {
                 FROM dbo.TAI_KHOAN tk
                 OUTER APPLY (
                     SELECT
-                        STRING_AGG(hv.HoTen, N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
-                        STRING_AGG(hv.MaHV, N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
+                        STRING_AGG(CAST(hv.HoTen AS NVARCHAR(MAX)), N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
+                        STRING_AGG(CAST(hv.MaHV AS NVARCHAR(MAX)), N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
                     FROM dbo.HOC_VIEN hv
                     WHERE hv.MaTK = tk.MaTK
                 ) hvAgg
                 OUTER APPLY (
                     SELECT
-                        STRING_AGG(gv.HoTen, N', ') WITHIN GROUP (ORDER BY gv.MaGV) AS HoTenGV,
-                        STRING_AGG(gv.MaGV, N', ')  WITHIN GROUP (ORDER BY gv.MaGV) AS MaGVList
+                        STRING_AGG(CAST(gv.HoTen AS NVARCHAR(MAX)), N', ') WITHIN GROUP (ORDER BY gv.MaGV) AS HoTenGV,
+                        STRING_AGG(CAST(gv.MaGV AS NVARCHAR(MAX)), N', ')  WITHIN GROUP (ORDER BY gv.MaGV) AS MaGVList
                     FROM dbo.GIAO_VIEN gv
                     WHERE gv.MaTK = tk.MaTK
                 ) gvAgg
                 OUTER APPLY (
                     SELECT
-                        STRING_AGG(ql.HoTen, N', ') WITHIN GROUP (ORDER BY ql.MaQL) AS HoTenQL,
-                        STRING_AGG(ql.MaQL, N', ')  WITHIN GROUP (ORDER BY ql.MaQL) AS MaQLList
+                        STRING_AGG(CAST(ql.HoTen AS NVARCHAR(MAX)), N', ') WITHIN GROUP (ORDER BY ql.MaQL) AS HoTenQL,
+                        STRING_AGG(CAST(ql.MaQL AS NVARCHAR(MAX)), N', ')  WITHIN GROUP (ORDER BY ql.MaQL) AS MaQLList
                     FROM dbo.QUAN_LY ql
                     WHERE ql.MaTK = tk.MaTK
                 ) qlAgg
@@ -3433,8 +3672,8 @@ app.get('/api/hocvien-totnghiep/tonghop', async (req, res) => {
                 FROM dbo.TAI_KHOAN tk
                 OUTER APPLY (
                     SELECT
-                        STRING_AGG(hv.HoTen, N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
-                        STRING_AGG(hv.MaHV, N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
+                        STRING_AGG(CAST(hv.HoTen AS NVARCHAR(MAX)), N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
+                        STRING_AGG(CAST(hv.MaHV AS NVARCHAR(MAX)), N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
                     FROM dbo.HOC_VIEN hv
                     WHERE hv.MaTK = tk.MaTK
                 ) hvAgg
@@ -3488,6 +3727,10 @@ app.put('/api/taikhoan/:maTK/trangthai', async (req, res) => {
             .input('maTK', sql.VarChar(20), maTK)
             .input('trangThai', sql.NVarChar(20), trangThai)
             .query('UPDATE dbo.TAI_KHOAN SET TrangThai = @trangThai WHERE MaTK = @maTK');
+
+        if (trangThai === 'Khoa') {
+            revokeSessionsByMaTK(maTK);
+        }
 
         res.json({
             message: trangThai === 'Khoa'
@@ -3638,70 +3881,26 @@ app.put('/api/hocvien-totnghiep/:maPhieuDK/quyetdinh', async (req, res) => {
 app.get('/api/hocvien/dashboard', async (req, res) => {
     try {
         const pool = await poolPromise;
-        let { maHV, username, hoTen } = req.query;
-        let tkHoTen = (hoTen || '').trim();
-        let tkSDT = '';
+        const sessionMaTK = req.user.maTK;
+        const sessionUsername = req.user.username;
+        const reqMaHV = String(req.query.maHV || '').trim();
+        const reqUsername = String(req.query.username || '').trim();
 
-        // 1. Tự tìm MaHV nếu frontend chưa có sẵn
-        if (!maHV && username) {
-            const tkRes = await pool.request()
-                .input('u', sql.NVarChar(100), username)
-                .query('SELECT TOP 1 * FROM dbo.TAI_KHOAN WHERE TenDangNhap = @u');
+        // Chống IDOR: không cho phép truyền username của tài khoản khác
+        if (reqUsername && reqUsername !== sessionUsername) {
+            return res.status(403).json({ error: 'Bạn không có quyền xem bảng điều khiển của tài khoản khác.' });
+        }
 
-                        if (tkRes.recordset.length) {
-                const tk = tkRes.recordset[0];
-                maHV = tk.MaHV || tk.MaHocVien || tk.MaLienKet || tk.MaNguoiDung || tk.MaDoiTuong || '';
-                if (!tkHoTen) tkHoTen = (tk.HoTen || tk.TenHienThi || tk.FullName || '').trim();
-                tkSDT = (tk.SoDienThoai || tk.SDT || '').trim();
-
-                // Tìm MaHV trực tiếp qua cột MaTK trong HOC_VIEN
-                if (!maHV && tk.MaTK) {
-                    const hvByTk = await pool.request()
-                        .input('maTK', sql.VarChar(20), tk.MaTK)
-                        .query('SELECT TOP 1 MaHV FROM dbo.HOC_VIEN WHERE MaTK = @maTK');
-                    if (hvByTk.recordset.length) {
-                        maHV = hvByTk.recordset[0].MaHV;
-                    }
-                }
+        // Lấy danh sách MaHV thuộc đúng tài khoản đang đăng nhập
+        const hvThuocTK = await getStudentIdsForMaTK(pool, sessionMaTK);
+        let maHV = '';
+        if (reqMaHV) {
+            if (!hvThuocTK.includes(reqMaHV)) {
+                return res.status(403).json({ error: 'Mã học viên yêu cầu không thuộc tài khoản đang đăng nhập.' });
             }
-
-
-            // 1a. Thử tìm theo cột TenDangNhap trong HOC_VIEN (nếu có)
-            if (!maHV) {
-                const colChk = await pool.request()
-                    .query(`SELECT COL_LENGTH('dbo.HOC_VIEN', 'TenDangNhap') AS HasCol`);
-                if (colChk.recordset[0].HasCol) {
-                    const hvChk = await pool.request()
-                        .input('u', sql.NVarChar(100), username)
-                        .query('SELECT TOP 1 MaHV FROM dbo.HOC_VIEN WHERE TenDangNhap = @u');
-                    if (hvChk.recordset.length) maHV = hvChk.recordset[0].MaHV;
-                }
-            }
-
-            // 1b. Thử tìm theo Số điện thoại trong HOC_VIEN (nếu tài khoản có SĐT)
-            if (!maHV && tkSDT) {
-                const sdtChk = await pool.request().query(`
-                    SELECT COL_LENGTH('dbo.HOC_VIEN', 'SoDienThoai') AS HasSDT1,
-                           COL_LENGTH('dbo.HOC_VIEN', 'SDT') AS HasSDT2
-                `);
-                const sdtCol = sdtChk.recordset[0].HasSDT1
-                    ? 'SoDienThoai'
-                    : (sdtChk.recordset[0].HasSDT2 ? 'SDT' : '');
-                if (sdtCol) {
-                    const hvSdt = await pool.request()
-                        .input('sdt', sql.NVarChar(30), tkSDT)
-                        .query(`SELECT TOP 1 MaHV FROM dbo.HOC_VIEN WHERE ${sdtCol} = @sdt`);
-                    if (hvSdt.recordset.length) maHV = hvSdt.recordset[0].MaHV;
-                }
-            }
-
-            // 1c. Thử đối chiếu theo Họ tên (VD: "Nguyễn Văn Hùng" -> HV04)
-            if (!maHV && tkHoTen) {
-                const hvName = await pool.request()
-                    .input('ten', sql.NVarChar(150), tkHoTen)
-                    .query('SELECT TOP 1 MaHV FROM dbo.HOC_VIEN WHERE LTRIM(RTRIM(HoTen)) = @ten');
-                if (hvName.recordset.length) maHV = hvName.recordset[0].MaHV;
-            }
+            maHV = reqMaHV;
+        } else {
+            maHV = hvThuocTK[0] || '';
         }
 
         // 2. Lấy hồ sơ học viên
@@ -3843,6 +4042,8 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
 // ==================== API HỒ SƠ & ĐỔI MẬT KHẨU HỌC VIÊN ====================
 app.put('/api/hocvien/ho-so', async (req, res) => {
     try {
+        const sessionMaTK = req.user.maTK;
+        const sessionUsername = req.user.username;
         const maHVInput = String(req.body.maHV || req.body.MaHV || '').trim();
         const maTKInput = String(req.body.maTK || req.body.MaTK || '').trim();
         const usernameInput = String(req.body.username || req.body.tenDangNhap || '').trim();
@@ -3851,8 +4052,9 @@ app.put('/api/hocvien/ho-so', async (req, res) => {
         const namSinhRaw = req.body.namSinh ?? req.body.NamSinh;
         const tinhTrangSucKhoe = String(req.body.tinhTrangSucKhoe ?? req.body.TinhTrangSucKhoe ?? req.body.sucKhoe ?? 'Bình thường').trim();
 
-        if (!maHVInput && !maTKInput && !usernameInput) {
-            return res.status(400).json({ error: 'Thiếu thông tin định danh học viên (maHV, maTK hoặc username).' });
+        // Chống IDOR: không cho phép sửa hồ sơ của tài khoản khác
+        if ((maTKInput && maTKInput !== sessionMaTK) || (usernameInput && usernameInput !== sessionUsername)) {
+            return res.status(403).json({ error: 'Bạn không có quyền cập nhật hồ sơ của tài khoản khác.' });
         }
         if (!hoTen || hoTen.length < 2) {
             return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ và tên học viên.' });
@@ -3867,20 +4069,15 @@ app.put('/api/hocvien/ho-so', async (req, res) => {
         }
 
         const pool = await poolPromise;
-        let targetMaHV = maHVInput;
-        if (!targetMaHV) {
-            const findRes = await pool.request()
-                .input('maTK', sql.VarChar(20), maTKInput)
-                .input('username', sql.VarChar(50), usernameInput)
-                .query(`
-                    SELECT TOP 1 hv.MaHV
-                    FROM dbo.HOC_VIEN hv
-                    LEFT JOIN dbo.TAI_KHOAN tk ON hv.MaTK = tk.MaTK
-                    WHERE (@maTK <> '' AND hv.MaTK = @maTK)
-                       OR (@username <> '' AND (tk.TenDangNhap = @username OR hv.TenDangNhap = @username))
-                    ORDER BY hv.MaHV
-                `);
-            targetMaHV = findRes.recordset[0]?.MaHV || '';
+        const hvThuocTK = await getStudentIdsForMaTK(pool, sessionMaTK);
+        let targetMaHV = '';
+        if (maHVInput) {
+            if (!hvThuocTK.includes(maHVInput)) {
+                return res.status(403).json({ error: 'Mã học viên không thuộc tài khoản đang đăng nhập.' });
+            }
+            targetMaHV = maHVInput;
+        } else {
+            targetMaHV = hvThuocTK[0] || '';
         }
 
         if (!targetMaHV) {
@@ -3889,6 +4086,7 @@ app.put('/api/hocvien/ho-so', async (req, res) => {
 
         const updRes = await pool.request()
             .input('maHV', sql.VarChar(20), targetMaHV)
+            .input('maTK', sql.VarChar(20), sessionMaTK)
             .input('hoTen', sql.NVarChar(100), hoTen)
             .input('soDienThoai', sql.VarChar(15), soDienThoai)
             .input('namSinh', sql.Int, parsedNamSinh)
@@ -3899,7 +4097,7 @@ app.put('/api/hocvien/ho-so', async (req, res) => {
                     SoDienThoai = @soDienThoai,
                     NamSinh = @namSinh,
                     TinhTrangSucKhoe = @tinhTrangSucKhoe
-                WHERE MaHV = @maHV
+                WHERE MaHV = @maHV AND MaTK = @maTK
             `);
 
         if (!updRes.rowsAffected || updRes.rowsAffected[0] === 0) {
@@ -3924,16 +4122,23 @@ app.put('/api/hocvien/ho-so', async (req, res) => {
 
 app.post('/api/hocvien/doi-mat-khau', async (req, res) => {
     try {
-        const maTK = String(req.body.maTK || req.body.MaTK || '').trim();
-        const username = String(req.body.username || req.body.tenDangNhap || '').trim();
+        const sessionMaTK = req.user.maTK;
+        const sessionUsername = req.user.username;
+        const maTKInput = String(req.body.maTK || req.body.MaTK || '').trim();
+        const usernameInput = String(req.body.username || req.body.tenDangNhap || '').trim();
         const matKhauCu = req.body.matKhauCu ?? req.body.oldPassword ?? '';
         const matKhauMoi = req.body.matKhauMoi ?? req.body.newPassword ?? '';
+
+        // Chống IDOR: tuyệt đối không cho đổi mật khẩu tài khoản khác
+        if ((maTKInput && maTKInput !== sessionMaTK) || (usernameInput && usernameInput !== sessionUsername)) {
+            return res.status(403).json({ error: 'Bạn không có quyền đổi mật khẩu của tài khoản khác.' });
+        }
 
         const oldPass = String(matKhauCu);
         const newPass = String(matKhauMoi);
 
-        if ((!maTK && !username) || !oldPass || !newPass) {
-            return res.status(400).json({ error: 'Vui lòng nhập đầy đủ thông tin tài khoản, mật khẩu hiện tại và mật khẩu mới.' });
+        if (!oldPass || !newPass) {
+            return res.status(400).json({ error: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.' });
         }
         if (newPass.length < 6) {
             return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
@@ -3944,13 +4149,11 @@ app.post('/api/hocvien/doi-mat-khau', async (req, res) => {
 
         const pool = await poolPromise;
         const tkRes = await pool.request()
-            .input('maTK', sql.VarChar(20), maTK)
-            .input('username', sql.VarChar(50), username)
+            .input('maTK', sql.VarChar(20), sessionMaTK)
             .query(`
                 SELECT TOP 1 MaTK, TenDangNhap, MatKhau, VaiTro
                 FROM dbo.TAI_KHOAN
-                WHERE (@maTK <> '' AND MaTK = @maTK)
-                   OR (@maTK = '' AND @username <> '' AND TenDangNhap = @username)
+                WHERE MaTK = @maTK
             `);
 
         if (tkRes.recordset.length === 0) {
@@ -3963,7 +4166,7 @@ app.post('/api/hocvien/doi-mat-khau', async (req, res) => {
         }
 
         await pool.request()
-            .input('maTK', sql.VarChar(20), tk.MaTK)
+            .input('maTK', sql.VarChar(20), sessionMaTK)
             .input('matKhauMoi', sql.VarChar(255), newPass)
             .query(`UPDATE dbo.TAI_KHOAN SET MatKhau = @matKhauMoi WHERE MaTK = @maTK`);
 
@@ -4542,24 +4745,27 @@ async function ensureQuanLyEmailColumn(pool) {
   }
 }
 
-// 1. Lấy hồ sơ quản lý (theo maTK hoặc username)
+// 1. Lấy hồ sơ quản lý (ràng buộc đúng req.user.maTK để chống IDOR)
 app.get('/api/quanly/ho-so', async (req, res) => {
   try {
-    const maTK = String(req.query.maTK || '').trim();
-    const username = String(req.query.username || req.query.tenDangNhap || '').trim();
-    const maQL = String(req.query.maQL || '').trim();
+    const sessionMaTK = req.user.maTK;
+    const sessionUsername = req.user.username;
+    const sessionMaQL = String(req.user.maQL || '').trim();
+    const maTKReq = String(req.query.maTK || '').trim();
+    const usernameReq = String(req.query.username || req.query.tenDangNhap || '').trim();
+    const maQLReq = String(req.query.maQL || '').trim();
 
-    if (!maTK && !username && !maQL) {
-      return res.status(400).json({ error: 'Thiếu thông tin định danh tài khoản quản lý (maTK hoặc username).' });
+    if ((maTKReq && maTKReq !== sessionMaTK)
+      || (usernameReq && usernameReq !== sessionUsername)
+      || (maQLReq && sessionMaQL && maQLReq !== sessionMaQL)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem hồ sơ của quản lý khác.' });
     }
 
     const pool = await poolPromise;
     const hasEmailCol = await ensureQuanLyEmailColumn(pool);
 
     const qlRes = await pool.request()
-      .input('maTK', sql.VarChar(20), maTK)
-      .input('username', sql.VarChar(50), username)
-      .input('maQL', sql.VarChar(20), maQL)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .query(`
         SELECT TOP 1
           ql.MaQL,
@@ -4571,9 +4777,7 @@ app.get('/api/quanly/ho-so', async (req, res) => {
           tk.VaiTro
         FROM dbo.QUAN_LY ql
         JOIN dbo.TAI_KHOAN tk ON ql.MaTK = tk.MaTK
-        WHERE (@maQL <> '' AND ql.MaQL = @maQL)
-           OR (@maTK <> '' AND ql.MaTK = @maTK)
-           OR (@username <> '' AND tk.TenDangNhap = @username)
+        WHERE ql.MaTK = @maTK
       `);
 
     if (qlRes.recordset.length === 0) {
@@ -4596,17 +4800,19 @@ app.get('/api/quanly/ho-so', async (req, res) => {
   }
 });
 
-// 2. Cập nhật thông tin cá nhân quản lý
+// 2. Cập nhật thông tin cá nhân quản lý (ràng buộc đúng req.user.maTK để chống IDOR)
 app.put('/api/quanly/ho-so', async (req, res) => {
   try {
-    const maQL = String(req.body.maQL || '').trim();
-    const maTK = String(req.body.maTK || '').trim();
+    const sessionMaTK = req.user.maTK;
+    const sessionMaQL = String(req.user.maQL || '').trim();
+    const maQLReq = String(req.body.maQL || '').trim();
+    const maTKReq = String(req.body.maTK || '').trim();
     const hoTen = String(req.body.hoTen || '').trim();
     const soDienThoai = String(req.body.soDienThoai || '').trim();
     const email = String(req.body.email || '').trim();
 
-    if (!maQL && !maTK) {
-      return res.status(400).json({ error: 'Thiếu mã quản lý hoặc mã tài khoản cần cập nhật.' });
+    if ((maTKReq && maTKReq !== sessionMaTK) || (maQLReq && sessionMaQL && maQLReq !== sessionMaQL)) {
+      return res.status(403).json({ error: 'Bạn không có quyền sửa hồ sơ của quản lý khác.' });
     }
     if (!hoTen) {
       return res.status(400).json({ error: 'Họ và tên không được để trống.' });
@@ -4622,8 +4828,7 @@ app.put('/api/quanly/ho-so', async (req, res) => {
     const hasEmailCol = await ensureQuanLyEmailColumn(pool);
 
     const request = pool.request()
-      .input('maQL', sql.VarChar(20), maQL)
-      .input('maTK', sql.VarChar(20), maTK)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .input('hoTen', sql.NVarChar(100), hoTen)
       .input('sdt', sql.VarChar(15), soDienThoai || null);
 
@@ -4637,8 +4842,7 @@ app.put('/api/quanly/ho-so', async (req, res) => {
       updateSql += `, Email = @email`;
     }
     updateSql += `
-      WHERE (@maQL <> '' AND MaQL = @maQL)
-         OR (@maQL = '' AND @maTK <> '' AND MaTK = @maTK)
+      WHERE MaTK = @maTK
     `;
 
     const updRes = await request.query(updateSql);
@@ -4648,7 +4852,7 @@ app.put('/api/quanly/ho-so', async (req, res) => {
 
     res.json({
       message: 'Cập nhật thông tin cá nhân thành công!',
-      hoSo: { maQL, maTK, hoTen, soDienThoai, email }
+      hoSo: { maQL: sessionMaQL || maQLReq, maTK: sessionMaTK, hoTen, soDienThoai, email }
     });
   } catch (err) {
     console.error('Lỗi cập nhật hồ sơ quản lý:', err);
@@ -4656,14 +4860,18 @@ app.put('/api/quanly/ho-so', async (req, res) => {
   }
 });
 
-// 3. Đổi mật khẩu tài khoản quản lý
+// 3. Đổi mật khẩu tài khoản quản lý (ràng buộc đúng req.user.maTK để chống IDOR)
 app.put('/api/quanly/doi-mat-khau', async (req, res) => {
   try {
-    const maTK = String(req.body.maTK || '').trim();
+    const sessionMaTK = req.user.maTK;
+    const maTKReq = String(req.body.maTK || '').trim();
     const matKhauCu = req.body.matKhauCu !== undefined && req.body.matKhauCu !== null ? String(req.body.matKhauCu) : '';
     const matKhauMoi = req.body.matKhauMoi !== undefined && req.body.matKhauMoi !== null ? String(req.body.matKhauMoi) : '';
 
-    if (!maTK || !matKhauCu || !matKhauMoi) {
+    if (maTKReq && maTKReq !== sessionMaTK) {
+      return res.status(403).json({ error: 'Bạn không có quyền đổi mật khẩu của tài khoản khác.' });
+    }
+    if (!matKhauCu || !matKhauMoi) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.' });
     }
     if (matKhauMoi.length < 6) {
@@ -4675,7 +4883,7 @@ app.put('/api/quanly/doi-mat-khau', async (req, res) => {
 
     const pool = await poolPromise;
     const check = await pool.request()
-      .input('maTK', sql.VarChar(20), maTK)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .query(`SELECT MatKhau FROM dbo.TAI_KHOAN WHERE MaTK = @maTK`);
 
     if (check.recordset.length === 0) {
@@ -4686,7 +4894,7 @@ app.put('/api/quanly/doi-mat-khau', async (req, res) => {
     }
 
     await pool.request()
-      .input('maTK', sql.VarChar(20), maTK)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .input('matKhauMoi', sql.VarChar(255), matKhauMoi)
       .query(`UPDATE dbo.TAI_KHOAN SET MatKhau = @matKhauMoi WHERE MaTK = @maTK`);
 
@@ -4700,29 +4908,31 @@ app.put('/api/quanly/doi-mat-khau', async (req, res) => {
 // PHÂN HỆ GIÁO VIÊN / HUẤN LUYỆN VIÊN
 // =========================================================================
 
-// 1. Lấy hồ sơ giáo viên (từ maGV / maTK / tenDangNhap) kèm danh mục ca học
+// 1. Lấy hồ sơ giáo viên (ràng buộc đúng req.user để chống IDOR)
 app.get('/api/giaovien/ho-so', async (req, res) => {
   try {
-    const { maGV = '', maTK = '', tenDangNhap = '' } = req.query;
-    if (!maGV && !maTK && !tenDangNhap) {
-      return res.status(400).json({ error: 'Thiếu thông tin định danh giáo viên.' });
+    const reqMaGV = String(req.query.maGV || '').trim();
+    const reqMaTK = String(req.query.maTK || '').trim();
+    const reqTenDN = String(req.query.tenDangNhap || '').trim();
+
+    if ((reqMaTK && reqMaTK !== req.user.maTK) || (reqTenDN && reqTenDN !== req.user.username)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem hồ sơ của giáo viên khác.' });
     }
+    const maGV = assertCoachIdentity(req, res, reqMaGV);
+    if (!maGV) return;
 
     const pool = await poolPromise;
     const [gvRes, caRes] = await Promise.all([
       pool.request()
         .input('maGV', sql.VarChar(20), maGV)
-        .input('maTK', sql.VarChar(20), maTK)
-        .input('tenDangNhap', sql.VarChar(50), tenDangNhap)
+        .input('maTK', sql.VarChar(20), req.user.maTK)
         .query(`
           SELECT TOP 1
             gv.MaGV, gv.MaTK, gv.HoTen, gv.SoDienThoai, gv.Email, gv.ChuyenMon,
             tk.TenDangNhap, tk.VaiTro, tk.TrangThai
           FROM dbo.GIAO_VIEN gv
           JOIN dbo.TAI_KHOAN tk ON gv.MaTK = tk.MaTK
-          WHERE (@maGV <> '' AND gv.MaGV = @maGV)
-             OR (@maTK <> '' AND gv.MaTK = @maTK)
-             OR (@tenDangNhap <> '' AND tk.TenDangNhap = @tenDangNhap)
+          WHERE gv.MaGV = @maGV AND gv.MaTK = @maTK
         `),
       pool.request().query(`
         SELECT
@@ -4744,16 +4954,19 @@ app.get('/api/giaovien/ho-so', async (req, res) => {
   }
 });
 
-// 2. Cập nhật thông tin cá nhân & chuyên môn giáo viên
+// 2. Cập nhật thông tin cá nhân & chuyên môn giáo viên (ràng buộc đúng req.user.maGV)
 app.put('/api/giaovien/ho-so', async (req, res) => {
   try {
-    const { maGV, hoTen, soDienThoai = '', email = '', chuyenMon = '' } = req.body;
+    const { maGV: reqMaGV, hoTen, soDienThoai = '', email = '', chuyenMon = '' } = req.body;
+    const maGV = assertCoachIdentity(req, res, reqMaGV);
+    if (!maGV) return;
+
     const cleanHoTen = String(hoTen || '').trim();
     const cleanSdt = String(soDienThoai || '').trim();
     const cleanEmail = String(email || '').trim();
     const cleanChuyenMon = String(chuyenMon || '').trim();
 
-    if (!maGV || !cleanHoTen) {
+    if (!cleanHoTen) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ tên giáo viên.' });
     }
     if (cleanSdt && !/^0\d{8,10}$/.test(cleanSdt)) {
@@ -4766,6 +4979,7 @@ app.put('/api/giaovien/ho-so', async (req, res) => {
     const pool = await poolPromise;
     await pool.request()
       .input('maGV', sql.VarChar(20), maGV)
+      .input('maTK', sql.VarChar(20), req.user.maTK)
       .input('hoTen', sql.NVarChar(100), cleanHoTen)
       .input('sdt', sql.VarChar(20), cleanSdt)
       .input('email', sql.VarChar(100), cleanEmail || null)
@@ -4773,7 +4987,7 @@ app.put('/api/giaovien/ho-so', async (req, res) => {
       .query(`
         UPDATE dbo.GIAO_VIEN
         SET HoTen = @hoTen, SoDienThoai = @sdt, Email = @email, ChuyenMon = @chuyenMon
-        WHERE MaGV = @maGV
+        WHERE MaGV = @maGV AND MaTK = @maTK
       `);
     res.json({ message: 'Cập nhật thông tin cá nhân thành công!' });
   } catch (err) {
@@ -4782,11 +4996,17 @@ app.put('/api/giaovien/ho-so', async (req, res) => {
   }
 });
 
-// 3. Đổi mật khẩu tài khoản giáo viên
+// 3. Đổi mật khẩu tài khoản giáo viên (ràng buộc đúng req.user.maTK)
 app.put('/api/giaovien/doi-mat-khau', async (req, res) => {
   try {
-    const { maTK, matKhauCu, matKhauMoi } = req.body;
-    if (!maTK || !matKhauCu || !matKhauMoi) {
+    const sessionMaTK = req.user.maTK;
+    const reqMaTK = String(req.body.maTK || '').trim();
+    const { matKhauCu, matKhauMoi } = req.body;
+
+    if (reqMaTK && reqMaTK !== sessionMaTK) {
+      return res.status(403).json({ error: 'Bạn không có quyền đổi mật khẩu của tài khoản khác.' });
+    }
+    if (!matKhauCu || !matKhauMoi) {
       return res.status(400).json({ error: 'Vui lòng nhập đủ mật khẩu cũ và mật khẩu mới.' });
     }
     if (String(matKhauMoi).length < 6) {
@@ -4798,7 +5018,7 @@ app.put('/api/giaovien/doi-mat-khau', async (req, res) => {
 
     const pool = await poolPromise;
     const check = await pool.request()
-      .input('maTK', sql.VarChar(20), maTK)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .query(`SELECT MatKhau FROM dbo.TAI_KHOAN WHERE MaTK = @maTK`);
 
     if (check.recordset.length === 0) {
@@ -4809,7 +5029,7 @@ app.put('/api/giaovien/doi-mat-khau', async (req, res) => {
     }
 
     await pool.request()
-      .input('maTK', sql.VarChar(20), maTK)
+      .input('maTK', sql.VarChar(20), sessionMaTK)
       .input('matKhauMoi', sql.VarChar(100), matKhauMoi)
       .query(`UPDATE dbo.TAI_KHOAN SET MatKhau = @matKhauMoi WHERE MaTK = @maTK`);
 
@@ -4887,7 +5107,8 @@ async function insertDiemDanhRecord(transaction, {
 // 4. Lấy lịch dạy T2-T7, danh sách lớp phụ trách & thống kê nhanh
 app.get('/api/giaovien/:maGV/lich-day', async (req, res) => {
   try {
-    const { maGV } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
     const [caRes, lopRes, statRes] = await Promise.all([
       pool.request().query(`
@@ -4953,7 +5174,9 @@ app.get('/api/giaovien/:maGV/lich-day', async (req, res) => {
 // 5. Lấy danh sách học viên chính thức của một lớp thuộc giáo viên
 app.get('/api/giaovien/:maGV/lop/:maLop/hocvien', async (req, res) => {
   try {
-    const { maGV, maLop } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
+    const { maLop } = req.params;
     const pool = await poolPromise;
     const result = await pool.request()
       .input('maGV', sql.VarChar(20), maGV)
@@ -4984,7 +5207,8 @@ app.get('/api/giaovien/:maGV/lop/:maLop/hocvien', async (req, res) => {
 // 6. Lấy danh sách Điểm danh hằng ngày (chính thức) + Học bù đúng ngày & ca
 app.get('/api/giaovien/:maGV/diem-danh', async (req, res) => {
   try {
-    const { maGV } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const { maLop = '', ngay = '', maCa = '' } = req.query;
     if (!ngay) return res.status(400).json({ error: 'Thiếu ngày điểm danh.' });
 
@@ -5085,7 +5309,7 @@ ORDER BY hv.HoTen
 // 7. Thực hiện điểm danh (Dùng chung cho Buổi thường, Học bù & Học bổ sung 16+)
 app.post('/api/giaovien/diem-danh', async (req, res) => {
   const {
-    maGV,
+    maGV: reqMaGV,
     maPhieuDK,
     ngayDiemDanh,
     maCaThucTe,
@@ -5093,7 +5317,9 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
     loai = 'ChinhThuc',
     ghiChuKyNang = null
   } = req.body;
-  if (!maGV || !maPhieuDK || !ngayDiemDanh || !maCaThucTe) {
+  const maGV = assertCoachIdentity(req, res, reqMaGV);
+  if (!maGV) return;
+  if (!maPhieuDK || !ngayDiemDanh || !maCaThucTe) {
     return res.status(400).json({ error: 'Thiếu thông tin điểm danh (GV, Phiếu ĐK, Ngày hoặc Ca học).' });
   }
 
@@ -5262,7 +5488,8 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
 // 8. Danh sách học viên đánh giá & đã tốt nghiệp (Chờ đánh giá, Đang học, Đã tốt nghiệp)
 app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
   try {
-    const { maGV } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
     const result = await pool.request()
       .input('maGV', sql.VarChar(20), maGV)
@@ -5306,8 +5533,10 @@ app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
 // 9. Lưu đánh giá chuyên môn (Đạt: cho phép tốt nghiệp sớm bất kỳ buổi nào | Chưa đạt: yêu cầu đủ số buổi chuẩn)
 app.put('/api/giaovien/danh-gia', async (req, res) => {
   try {
-    const { maGV, maPhieuDK, danhGiaHLV, nhanXetHLV = '' } = req.body;
-    if (!maGV || !maPhieuDK || !['Dat', 'ChuaDat'].includes(danhGiaHLV)) {
+    const { maGV: reqMaGV, maPhieuDK, danhGiaHLV, nhanXetHLV = '' } = req.body;
+    const maGV = assertCoachIdentity(req, res, reqMaGV);
+    if (!maGV) return;
+    if (!maPhieuDK || !['Dat', 'ChuaDat'].includes(danhGiaHLV)) {
       return res.status(400).json({ error: 'Vui lòng chọn kết quả đánh giá hợp lệ (Đạt hoặc Chưa đạt).' });
     }
 
@@ -5369,7 +5598,8 @@ app.put('/api/giaovien/danh-gia', async (req, res) => {
 // 10. Danh sách học viên đang Học bổ sung miễn phí (buổi thứ 16 trở đi)
 app.get('/api/giaovien/:maGV/hoc-bo-sung', async (req, res) => {
   try {
-    const { maGV } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
     const result = await pool.request()
       .input('maGV', sql.VarChar(20), maGV)
@@ -5399,8 +5629,10 @@ app.get('/api/giaovien/:maGV/hoc-bo-sung', async (req, res) => {
 });
 // 11. Điểm danh hàng loạt cả lớp (chỉ điểm danh học viên đang học, chưa đủ buổi & chưa điểm danh hôm nay)
 app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
-  const { maGV, maLop, ngayDiemDanh, maCaThucTe, ghiChuKyNang = null, ghiChuMap = null } = req.body;
-  if (!maGV || !maLop || !ngayDiemDanh || !maCaThucTe) {
+  const { maGV: reqMaGV, maLop, ngayDiemDanh, maCaThucTe, ghiChuKyNang = null, ghiChuMap = null } = req.body;
+  const maGV = assertCoachIdentity(req, res, reqMaGV);
+  if (!maGV) return;
+  if (!maLop || !ngayDiemDanh || !maCaThucTe) {
     return res.status(400).json({ error: 'Thiếu thông tin lớp, ngày hoặc ca học để điểm danh cả lớp.' });
   }
 
@@ -5411,6 +5643,21 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
   try {
     await transaction.begin();
     started = true;
+
+    // Kiểm tra quyền sở hữu lớp học trước khi điểm danh cả lớp
+    const lopOwnerRes = await new sql.Request(transaction)
+      .input('maLop', sql.VarChar(20), maLop)
+      .query(`SELECT MaLop, MaGV FROM dbo.LOP_HOC WHERE MaLop = @maLop`);
+    if (!lopOwnerRes.recordset.length) {
+      await transaction.rollback();
+      started = false;
+      return res.status(404).json({ error: `Không tìm thấy lớp học "${maLop}".` });
+    }
+    if (String(lopOwnerRes.recordset[0].MaGV || '').trim() !== maGV) {
+      await transaction.rollback();
+      started = false;
+      return res.status(403).json({ error: `Lớp "${maLop}" không thuộc quyền phụ trách của bạn.` });
+    }
 
     const dsRes = await new sql.Request(transaction)
       .input('maGV', sql.VarChar(20), maGV)
@@ -5518,10 +5765,11 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
 // 12. Hoàn tác (xóa) một lượt điểm danh bị bấm nhầm trong ngày
 app.delete('/api/giaovien/diem-danh/:maDiemDanh', async (req, res) => {
   const maDiemDanh = Number(req.params.maDiemDanh);
-  const maGV = String(req.query.maGV || req.body?.maGV || '').trim();
+  const maGV = assertCoachIdentity(req, res, req.query.maGV || req.body?.maGV || '');
+  if (!maGV) return;
 
-  if (!maDiemDanh || !maGV) {
-    return res.status(400).json({ error: 'Thiếu mã điểm danh hoặc mã giáo viên.' });
+  if (!maDiemDanh) {
+    return res.status(400).json({ error: 'Thiếu mã điểm danh.' });
   }
 
   const pool = await poolPromise;
@@ -5628,7 +5876,8 @@ app.delete('/api/giaovien/diem-danh/:maDiemDanh', async (req, res) => {
 // 13. Lấy danh sách đánh giá & phản hồi từ học viên gửi cho HLV (ẨN DANH tên học viên theo cam kết cổng HV)
 app.get('/api/giaovien/:maGV/danh-gia-hoc-vien', async (req, res) => {
   try {
-    const { maGV } = req.params;
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
 
     const rs = await pool.request()
@@ -6176,8 +6425,12 @@ app.get('/api/public/danh-gia', async (req, res) => {
 // 1. Học viên tải: Map HLV theo phiếu + Danh sách đánh giá đã gửi + Danh sách phản hồi đã gửi
 app.get('/api/hocvien/:maHV/danhgia-phanhoi', async (req, res) => {
     try {
-        const { maHV } = req.params;
+        const maHV = String(req.params.maHV || '').trim();
         const pool = await poolPromise;
+        const hvThuocTK = await getStudentIdsForMaTK(pool, req.user.maTK);
+        if (!hvThuocTK.includes(maHV)) {
+            return res.status(403).json({ error: 'Bạn không có quyền xem đánh giá/phản hồi của học viên thuộc tài khoản khác.' });
+        }
         const result = await pool.request()
             .input('maHV', sql.VarChar(20), maHV)
             .query(`
@@ -6247,38 +6500,50 @@ app.get('/api/hocvien/:maHV/danhgia-phanhoi', async (req, res) => {
     }
 });
 
-// 2. Học viên gửi / cập nhật đánh giá HLV theo MaPhieuDK
+// 2. Học viên gửi / cập nhật đánh giá HLV theo MaPhieuDK (chống IDOR theo req.user.maTK)
 app.post('/api/danhgia-hlv', async (req, res) => {
     try {
-        const { maPhieuDK, maHV, soSao, saoTanTam, saoDeHieu, saoAnToan, nhanXet } = req.body;
+        const { maPhieuDK, maHV: reqMaHV, soSao, saoTanTam, saoDeHieu, saoAnToan, nhanXet } = req.body;
         const sao = Number(soSao);
-        if (!maPhieuDK || !maHV || !sao || sao < 1 || sao > 5) {
+        if (!maPhieuDK || !sao || sao < 1 || sao > 5) {
             return res.status(400).json({ error: 'Vui lòng chọn số sao hợp lệ (từ 1 đến 5).' });
         }
 
         const pool = await poolPromise;
-        // Xác thực phiếu thuộc học viên, đã duyệt, đã xếp lớp và đã học ít nhất 1 buổi
+        const hvThuocTK = await getStudentIdsForMaTK(pool, req.user.maTK);
+        const cleanReqMaHV = String(reqMaHV || '').trim();
+        if (cleanReqMaHV && !hvThuocTK.includes(cleanReqMaHV)) {
+            return res.status(403).json({ error: 'Bạn không có quyền gửi đánh giá thay cho học viên thuộc tài khoản khác.' });
+        }
+
+        // Xác thực phiếu thuộc đúng tài khoản req.user.maTK, đã duyệt, đã xếp lớp và đã học ít nhất 1 buổi
         const check = await pool.request()
             .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
-            .input('maHV', sql.VarChar(20), maHV)
             .query(`
-                SELECT p.MaPhieuDK, p.MaLop, l.MaGV, ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc
+                SELECT p.MaPhieuDK, p.MaHV, hv.MaTK AS HV_MaTK, p.MaLop, l.MaGV,
+                       p.TrangThaiDuyet, ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc
                 FROM dbo.PHIEU_DANG_KY p
-                JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
+                JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+                LEFT JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
                 WHERE p.MaPhieuDK = @maPhieuDK
-                  AND p.MaHV = @maHV
-                  AND p.TrangThaiDuyet = N'DaDuyet'
             `);
 
         if (!check.recordset.length) {
+            return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký để đánh giá.' });
+        }
+        const row = check.recordset[0];
+        if (String(row.HV_MaTK || '').trim() !== req.user.maTK || (cleanReqMaHV && row.MaHV !== cleanReqMaHV)) {
+            return res.status(403).json({ error: 'Phiếu đăng ký này không thuộc tài khoản đang đăng nhập.' });
+        }
+        if (row.TrangThaiDuyet !== 'DaDuyet' || !row.MaLop || !row.MaGV) {
             return res.status(400).json({ error: 'Chỉ có thể đánh giá HLV cho lớp đã duyệt và đã xếp lịch học.' });
         }
-
-        if (Number(check.recordset[0].SoBuoiDaHoc || 0) < 1) {
+        if (Number(row.SoBuoiDaHoc || 0) < 1) {
             return res.status(400).json({ error: 'Bạn cần hoàn thành ít nhất 1 buổi học trước khi gửi đánh giá Huấn luyện viên.' });
         }
 
-        const { MaLop, MaGV } = check.recordset[0];
+        const maHV = row.MaHV;
+        const { MaLop, MaGV } = row;
         await pool.request()
             .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
             .input('maHV', sql.VarChar(20), maHV)
@@ -6317,31 +6582,45 @@ app.post('/api/danhgia-hlv', async (req, res) => {
     }
 });
 
-// 3. Học viên gửi phản hồi / khiếu nại riêng tư lên Trung tâm (HLV không thấy)
+// 3. Học viên gửi phản hồi / khiếu nại riêng tư lên Trung tâm (HLV không thấy, chống IDOR)
 app.post('/api/phanhoi', async (req, res) => {
     try {
-        const { maHV, maPhieuDK, loaiPhanHoi, tieuDe, noiDung } = req.body;
-        if (!maHV || !loaiPhanHoi || !tieuDe?.trim() || !noiDung?.trim()) {
+        const { maHV: reqMaHV, maPhieuDK, loaiPhanHoi, tieuDe, noiDung } = req.body;
+        if (!loaiPhanHoi || !tieuDe?.trim() || !noiDung?.trim()) {
             return res.status(400).json({ error: 'Vui lòng nhập đầy đủ loại phản hồi, tiêu đề và nội dung.' });
         }
 
         const pool = await poolPromise;
+        const hvThuocTK = await getStudentIdsForMaTK(pool, req.user.maTK);
+        const cleanMaHV = String(reqMaHV || '').trim();
+        if (cleanMaHV && !hvThuocTK.includes(cleanMaHV)) {
+            return res.status(403).json({ error: 'Bạn không có quyền gửi phản hồi thay cho học viên thuộc tài khoản khác.' });
+        }
+        const maHV = cleanMaHV || hvThuocTK[0] || '';
+        if (!maHV) {
+            return res.status(400).json({ error: 'Không tìm thấy hồ sơ học viên gắn với tài khoản của bạn.' });
+        }
+
         let maLop = null;
         let maGV = null;
 
         if (maPhieuDK) {
             const pRes = await pool.request()
                 .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
-                .input('maHV', sql.VarChar(20), maHV)
                 .query(`
-                    SELECT p.MaLop, l.MaGV
+                    SELECT p.MaHV, hv.MaTK AS HV_MaTK, p.MaLop, l.MaGV
                     FROM dbo.PHIEU_DANG_KY p
+                    JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
                     LEFT JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
-                    WHERE p.MaPhieuDK = @maPhieuDK AND p.MaHV = @maHV
+                    WHERE p.MaPhieuDK = @maPhieuDK
                 `);
             if (pRes.recordset.length) {
-                maLop = pRes.recordset[0].MaLop;
-                maGV = pRes.recordset[0].MaGV;
+                const pRow = pRes.recordset[0];
+                if (String(pRow.HV_MaTK || '').trim() !== req.user.maTK || pRow.MaHV !== maHV) {
+                    return res.status(403).json({ error: 'Phiếu đăng ký không thuộc tài khoản đang đăng nhập.' });
+                }
+                maLop = pRow.MaLop;
+                maGV = pRow.MaGV;
             }
         }
 
@@ -6431,7 +6710,8 @@ app.get('/api/quanly/danhgia-hlv', async (req, res) => {
 // 4A. HLV xem đánh giá của riêng mình (ẨN DANH hoàn toàn học viên, không lộ phản hồi nội bộ)
 app.get('/api/giaovien/:maGV/danhgia', async (req, res) => {
     try {
-        const { maGV } = req.params;
+        const maGV = assertCoachIdentity(req, res, req.params.maGV);
+        if (!maGV) return;
         const pool = await poolPromise;
         const result = await pool.request()
             .input('maGV', sql.VarChar(20), maGV)
@@ -7584,8 +7864,9 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
     const pdkRes = await pool.request()
       .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
       .query(`
-        SELECT p.*, ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan, kh.TenKhoaHoc, kh.LoaiLop
+        SELECT p.*, hv.MaTK AS HV_MaTK, ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan, kh.TenKhoaHoc, kh.LoaiLop
         FROM dbo.PHIEU_DANG_KY p
+        JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
         LEFT JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
         WHERE p.MaPhieuDK = @maPhieuDK
       `);
@@ -7594,6 +7875,9 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký.' });
     }
     const pdk = pdkRes.recordset[0];
+    if (String(pdk.HV_MaTK || '').trim() !== req.user.maTK) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem tiến độ phiếu đăng ký của học viên khác.' });
+    }
 
     const ddRes = await pool.request()
       .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
@@ -7737,10 +8021,11 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
   try {
     const pool = await poolPromise;
     const rawCode = String(req.query.code || '').trim();
-    const role = String(req.query.role || 'QuanLy').trim();
+    // Tuyệt đối không tin role / maGV từ query client: luôn lấy theo phiên xác thực
+    const role = req.user.roleLane === 'quanly' ? 'QuanLy' : 'GiaoVien';
     const ngay = String(req.query.ngay || '').trim() || new Date().toISOString().slice(0, 10);
     const maGVCurrent = role === 'GiaoVien'
-      ? await timMaGVTuYeuCau(pool, req.query.maGV, req.query.username)
+      ? String(req.user.maGV || '').trim()
       : '';
 
     if (!rawCode) {
@@ -8043,9 +8328,6 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
 
 app.post('/api/qr/diem-danh', async (req, res) => {
   const {
-    role = 'QuanLy',
-    maGV = '',
-    username = '',
     maPhieuDK,
     ngayDiemDanh,
     maCaThucTe,
@@ -8053,6 +8335,8 @@ app.post('/api/qr/diem-danh', async (req, res) => {
     loai = 'ChinhThuc',
     ghiChuKyNang = null
   } = req.body || {};
+  // Tuyệt đối không tin role / maGV từ body client: luôn lấy theo phiên xác thực
+  const role = req.user.roleLane === 'quanly' ? 'QuanLy' : 'GiaoVien';
 
   if (!maPhieuDK || !ngayDiemDanh || !maCaThucTe) {
     return res.status(400).json({ error: 'Thiếu thông tin điểm danh (Phiếu ĐK, Ngày hoặc Ca học).' });
@@ -8063,7 +8347,7 @@ app.post('/api/qr/diem-danh', async (req, res) => {
 
   try {
     const maGVCurrent = role === 'GiaoVien'
-      ? await timMaGVTuYeuCau(pool, maGV, username)
+      ? String(req.user.maGV || '').trim()
       : '';
 
     await transaction.begin();
@@ -8234,8 +8518,9 @@ app.post('/api/qr/diem-danh', async (req, res) => {
 // ==================== SMART MAKEUP PASS (CHON NGAY + CUNG KHOA + CUNG HLV + CHUONG QL) ====================
 app.get('/api/giaovien/:maGV/hocbu/radar', async (req, res) => {
   try {
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
-    const { maGV } = req.params;
     const { maPhieuDK, ngayHocBu } = req.query;
     const meta = await getHocBuMeta(pool);
 
@@ -8263,7 +8548,11 @@ app.get('/api/giaovien/:maGV/hocbu/radar', async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký học viên.' });
     }
     const pdk = pdkRes.recordset[0];
-    const maGVMucTieu = String(pdk.MaGVGoc || (maGV !== 'AUTO' ? maGV : '') || '').trim();
+    const maGVGocCheck = String(pdk.MaGVGoc || '').trim();
+    if (maGVGocCheck && maGVGocCheck !== maGV) {
+      return res.status(403).json({ error: 'Học viên này không thuộc lớp do bạn phụ trách.' });
+    }
+    const maGVMucTieu = maGV;
     const maKhoaMucTieu = String(pdk.MaKhoaHoc || pdk.MaKhoaHocLop || '').trim();
 
     const now = new Date();
@@ -8423,8 +8712,9 @@ app.get('/api/giaovien/:maGV/hocbu/radar', async (req, res) => {
 
 app.get('/api/giaovien/:maGV/hocbu/de-xuat', async (req, res) => {
   try {
+    const maGV = assertCoachIdentity(req, res, req.params.maGV);
+    if (!maGV) return;
     const pool = await poolPromise;
-    const { maGV } = req.params;
     const meta = await getHocBuMeta(pool);
     const lopBuJoin = meta.lopBuCol ? `LEFT JOIN dbo.LOP_HOC lb ON hb.[${meta.lopBuCol}] = lb.MaLop` : 'LEFT JOIN dbo.LOP_HOC lb ON 1=0';
     const caBuJoin = meta.caBuCol ? `LEFT JOIN dbo.CA_HOC ca ON hb.[${meta.caBuCol}] = ca.MaCa` : 'LEFT JOIN dbo.CA_HOC ca ON 1=0';
@@ -8629,39 +8919,31 @@ app.put('/api/hocbu/:maPhieuHB/tu-choi', async (req, res) => {
 });
 
 // ==================== MÃ QR NHẬN QUÀ ƯU ĐÃI (GIFT|PQ...) ====================
-// Lay danh sach lich hoc bu cua hoc vien (cho Cong Hoc vien - hỗ trợ chọn 1 bé hoặc toàn bộ các bé thuộc MaTK)
+// Lay danh sach lich hoc bu cua hoc vien (cho Cong Hoc vien - ràng buộc chặt theo req.user.maTK)
 app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
   try {
     const pool = await poolPromise;
-    let maHV = String(req.query.maHV || '').trim();
-    let maTK = String(req.query.maTK || '').trim();
-    const username = String(req.query.username || '').trim();
+    const sessionMaTK = req.user.maTK;
+    const sessionUsername = req.user.username;
+    const maHV = String(req.query.maHV || '').trim();
+    const reqMaTK = String(req.query.maTK || '').trim();
+    const reqUsername = String(req.query.username || '').trim();
 
-    if (!maTK && username) {
-      const tkRes = await pool.request()
-        .input('username', sql.VarChar(100), username)
-        .query(`SELECT TOP 1 MaTK FROM dbo.TAI_KHOAN WHERE TenDangNhap = @username`);
-      maTK = tkRes.recordset?.[0]?.MaTK || '';
+    if ((reqMaTK && reqMaTK !== sessionMaTK) || (reqUsername && reqUsername !== sessionUsername)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem lịch học bù của tài khoản khác.' });
     }
 
+    const maTK = sessionMaTK;
+    const hvThuocTK = await getStudentIdsForMaTK(pool, maTK);
     let dsMaHV = [];
-    if (maTK) {
-      const hvListRes = await pool.request()
-        .input('maTK', sql.VarChar(20), maTK)
-        .query(`SELECT MaHV FROM dbo.HOC_VIEN WHERE MaTK = @maTK ORDER BY MaHV`);
-      const hvThuocTK = (hvListRes.recordset || []).map(r => String(r.MaHV).trim()).filter(Boolean);
-
-      if (maHV && maHV.toUpperCase() !== 'ALL') {
-        if (hvThuocTK.includes(maHV)) {
-          dsMaHV = [maHV];
-        } else {
-          return res.status(403).json({ error: 'Học viên được chọn không thuộc tài khoản đang đăng nhập.' });
-        }
+    if (maHV && maHV.toUpperCase() !== 'ALL') {
+      if (hvThuocTK.includes(maHV)) {
+        dsMaHV = [maHV];
       } else {
-        dsMaHV = hvThuocTK;
+        return res.status(403).json({ error: 'Học viên được chọn không thuộc tài khoản đang đăng nhập.' });
       }
-    } else if (maHV && maHV.toUpperCase() !== 'ALL') {
-      dsMaHV = [maHV];
+    } else {
+      dsMaHV = hvThuocTK;
     }
 
     if (!dsMaHV.length) {
@@ -8762,25 +9044,43 @@ app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
 app.get('/api/hocvien/qua-tang', async (req, res) => {
   try {
     const pool = await poolPromise;
+    const sessionMaTK = req.user.maTK;
     const rawDs = String(req.query.dsPhieu || '').trim();
     const maHV = String(req.query.maHV || '').trim();
 
-    if (!rawDs && !maHV) return res.json([]);
+    const hvThuocTK = await getStudentIdsForMaTK(pool, sessionMaTK);
+    if (maHV && !hvThuocTK.includes(maHV)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem quà tặng của học viên thuộc tài khoản khác.' });
+    }
 
-    const request = pool.request();
-    let whereSql = '';
+    const request = pool.request().input('sessionMaTK', sql.VarChar(20), sessionMaTK);
+    let whereSql = `hv.MaTK = @sessionMaTK`;
 
     if (rawDs) {
       const ds = rawDs.split(',').map(s => s.trim()).filter(s => /^[A-Za-z0-9_-]{1,30}$/.test(s));
       if (!ds.length) return res.json([]);
+      const ownReq = pool.request().input('sessionMaTK', sql.VarChar(20), sessionMaTK);
+      const ownParams = ds.map((v, idx) => {
+        ownReq.input(`op${idx}`, sql.VarChar(30), v);
+        return `@op${idx}`;
+      });
+      const ownChk = await ownReq.query(`
+        SELECT p.MaPhieuDK, hv.MaTK
+        FROM dbo.PHIEU_DANG_KY p
+        JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+        WHERE p.MaPhieuDK IN (${ownParams.join(', ')})
+      `);
+      if ((ownChk.recordset || []).some(r => String(r.MaTK || '').trim() !== sessionMaTK)) {
+        return res.status(403).json({ error: 'Danh sách phiếu yêu cầu chứa phiếu không thuộc tài khoản của bạn.' });
+      }
       const params = ds.map((v, idx) => {
         request.input(`p${idx}`, sql.VarChar(30), v);
         return `@p${idx}`;
       });
-      whereSql = `pq.MaPhieuDK IN (${params.join(', ')})`;
-    } else {
+      whereSql += ` AND pq.MaPhieuDK IN (${params.join(', ')})`;
+    } else if (maHV) {
       request.input('maHV', sql.VarChar(30), maHV);
-      whereSql = `p.MaHV = @maHV`;
+      whereSql += ` AND p.MaHV = @maHV`;
     }
 
     const result = await request.query(`
@@ -8883,6 +9183,7 @@ app.get('/api/qr/qua-tang', async (req, res) => {
     res.status(500).json({ error: 'Không thể tra cứu mã QR quà tặng.' });
   }
 });
-app.listen(3000, () => {
-    console.log('Server đang chạy tại: http://localhost:3000');
+const PORT = Number(process.env.PORT) || 3000;
+app.listen(PORT, () => {
+    console.log(`Server đang chạy tại: http://localhost:${PORT}`);
 });
