@@ -62,8 +62,9 @@
 1. **Khởi tạo cơ sở dữ liệu (`database.sql`):**
    - Mở SQL Server Management Studio (SSMS) và chạy tệp `database.sql` để tạo cơ sở dữ liệu `QUANLY_BOILOI_KINHNGU`, 19 bảng nền, khóa chính/khóa ngoại, ràng buộc, chỉ mục và dữ liệu mẫu.
 
-2. **Chạy kịch bản cập nhật bổ sung (`update_db.sql`):**
-   - Chạy toàn bộ tệp `update_db.sql` trên SSMS để bổ sung 2 bảng mới (`LICH_SU_CHUYEN_LOP`, `PHAN_HOI_TRUNG_TAM`), các cột mở rộng (`GIAO_VIEN.Email`, `QUAN_LY.Email`, `DUNG_CU_KHO.GiaNhap`, `CHI_TIET_XUAT_KHO.GiaVon`, `PHIEU_XUAT_KHO.TrangThai`, các cột mở rộng của `DANH_GIA_HLV`), 3 Trigger đồng bộ tồn kho (`TRG_NHAP_KHO_CONG_TON`, `TRG_XUAT_KHO_TRU_TON`, `TRG_PHAT_QUA_TANG_TONKHO`) và chuẩn hóa dữ liệu mẫu.
+2. **Chạy kịch bản cập nhật bổ sung (`update_db.sql` — UTF-8, idempotent):**
+   - Chạy toàn bộ tệp `update_db.sql` trên SSMS để bổ sung 2 bảng mới (`LICH_SU_CHUYEN_LOP`, `PHAN_HOI_TRUNG_TAM`), các cột mở rộng (`GIAO_VIEN.Email`, `QUAN_LY.Email`, `DIEM_DANH.GhiChuKyNang`, `DUNG_CU_KHO.GiaNhap`, `CHI_TIET_XUAT_KHO.GiaVon`, `PHIEU_XUAT_KHO.TrangThai`, các cột mở rộng của `DANH_GIA_HLV`), ràng buộc `CK_PHIEU_HOC_BU_TrangThaiBu` & `DF_PHIEU_DANG_KY_TrangThaiKhoaHoc`, 3 Trigger đồng bộ tồn kho (`TRG_NHAP_KHO_CONG_TON`, `TRG_XUAT_KHO_TRU_TON`, `TRG_PHAT_QUA_TANG_TONKHO`) và chuẩn hóa dữ liệu mẫu.
+   - **Lưu ý:** Tệp `update_db.sql` dùng bảng mã **UTF-8** và được viết theo dạng **idempotent** (tự kiểm tra tồn tại cột/bảng/ràng buộc qua SQL động), có thể chạy lại nhiều lần mà không gây lỗi trùng lặp.
 
 3. **Cài đặt thư viện Node.js:**
    Mở Terminal / PowerShell tại thư mục gốc dự án và chạy:
@@ -73,7 +74,7 @@
 
 4. **Cấu hình kết nối cơ sở dữ liệu:**
    - Tham khảo các tham số mẫu trong tệp `.env.example`.
-   - Mở tệp `server.js` (biến `dbConfig` tại dòng 12–22) và cập nhật `user`, `password`, `server`, `port`, `database` khớp với cấu hình SQL Server trên máy của bạn.
+   - Mở tệp `server.js` (biến `dbConfig`) và cập nhật `user`, `password`, `server`, `port`, `database` khớp với cấu hình SQL Server trên máy của bạn (hỗ trợ biến môi trường `PORT`, mặc định `3000`).
 
 5. **Khởi chạy máy chủ:**
    ```bash
@@ -97,3 +98,15 @@ Các tài khoản dưới đây được trích theo dữ liệu mẫu trong b�
 | **Học viên / Phụ huynh (`HocVien`)** | `nguyengiabinh` | `123` | Học viên Nguyễn Gia Bình (`TK_HV02`) |
 | **Học viên / Phụ huynh (`HocVien`)** | `phuhuynh_an` | `123` | Phụ huynh học viên (`TK_PH01`) |
 | **Học viên / Phụ huynh (`HocVien`)** | `phihung2026` | `123` | Học viên (`TK_HV12`) |
+
+## 7. Bảo mật phiên, phân quyền & các API bổ sung
+
+- **Xác thực phiên (Authentication):** `POST /api/login` cấp phiên ký `HMAC-SHA256` lưu phía server và gắn **HttpOnly Cookie** (`kn_session`, `SameSite=Lax`, hiệu lực 24 giờ), đồng thời hỗ trợ `Authorization: Bearer <token>` cho kiểm thử API. `POST /api/logout` thu hồi phiên và xóa cookie; khi Quản lý khóa tài khoản, phiên đang mở của tài khoản đó cũng bị thu hồi ngay.
+- **Phân quyền (RBAC) & Chống IDOR:**
+  - **Route công khai:** `GET /api/khoahoc` (đã loại `DonGiaHLV`), `GET /api/cahoc`, `GET /api/public/danh-gia`, `GET /api/public/gianhang`, `POST /api/login`, `POST /api/register`, `POST /api/logout`.
+  - Mọi API nội bộ/cá nhân còn lại yêu cầu phiên hợp lệ (chưa đăng nhập trả `401`), kiểm tra đúng vai trò (`QuanLy` / `HLV`–`GiaoVien` / `HocVien`, sai quyền trả `403`) và ràng buộc danh tính từ phiên (`req.user.maTK` / `req.user.maGV`) để chặn thao tác chéo tài khoản (IDOR).
+- **API & trường dữ liệu bổ sung:**
+  - `GET /api/cahoc`: trả danh mục ca học chuẩn `HH:mm`.
+  - `GET /api/public/gianhang`: API công khai cho Gian hàng dụng cụ (không trả `GiaNhap` hay danh sách phát quà nội bộ).
+  - `PUT /api/hocvien/ho-so` & `POST /api/hocvien/doi-mat-khau`: quản lý hồ sơ cá nhân và đổi mật khẩu học viên (thống nhất mật khẩu mới tối thiểu 6 ký tự trên toàn hệ thống).
+  - `dbo.DIEM_DANH.GhiChuKyNang` (`NVARCHAR(500) NULL`): lưu ghi chú kỹ năng theo từng buổi khi HLV điểm danh lẻ, điểm danh cả lớp hoặc quét QR, hiển thị đồng bộ trên nhật ký học viên và Hồ sơ 360°.
