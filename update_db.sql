@@ -417,3 +417,141 @@ SET TrangThaiBu = N'Huy'
 WHERE MaPhieuBu = 'PHB05'
   AND TrangThaiBu = N'ChoDuyet';
 GO
+
+-- ============================================================================
+-- PHẦN 6: SỰ KIỆN ƯU ĐÃI TẶNG KÍNH BƠI (ĐỢT 5A — IDEMPOTENT)
+-- ============================================================================
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- 6.1. Bảng dbo.SU_KIEN_UU_DAI (cấu hình chiến dịch sự kiện ưu đãi & quà tặng)
+IF OBJECT_ID('dbo.SU_KIEN_UU_DAI', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SU_KIEN_UU_DAI (
+        MaSuKien           VARCHAR(20)    NOT NULL,
+        TenSuKien          NVARCHAR(150)  NOT NULL,
+        TieuDeNgan         NVARCHAR(120)  NULL,
+        MoTa               NVARCHAR(500)  NULL,
+        BadgeText          NVARCHAR(60)   NULL,
+        MaDungCuQua        VARCHAR(20)    NULL,
+        SoLuongQuaMoiPhieu INT            NOT NULL CONSTRAINT DF_SKUD_SoLuongQua DEFAULT (1),
+        SoSuatToiDa        INT            NOT NULL,
+        SoSuatDaDung       INT            NOT NULL CONSTRAINT DF_SKUD_SoSuatDaDung DEFAULT (0),
+        LoaiLopApDung      NVARCHAR(50)   NULL,
+        MaKhoaHocApDung    VARCHAR(20)    NULL,
+        GiaTriGiamTien     DECIMAL(18, 0) NOT NULL CONSTRAINT DF_SKUD_GiaTriGiamTien DEFAULT (0),
+        PhanTramGiam       INT            NOT NULL CONSTRAINT DF_SKUD_PhanTramGiam DEFAULT (0),
+        ChoPhepCongDon     BIT            NOT NULL CONSTRAINT DF_SKUD_ChoPhepCongDon DEFAULT (1),
+        NgayBatDau         DATE           NOT NULL,
+        NgayKetThuc        DATE           NOT NULL,
+        ChuDeMau           NVARCHAR(20)   NOT NULL CONSTRAINT DF_SKUD_ChuDeMau DEFAULT N'ocean',
+        TrangThai          NVARCHAR(20)   NOT NULL CONSTRAINT DF_SKUD_TrangThai DEFAULT N'Nhap',
+        HienThiTrangChu    BIT            NOT NULL CONSTRAINT DF_SKUD_HienThiTrangChu DEFAULT (1),
+        NgayTao            DATETIME       NOT NULL CONSTRAINT DF_SKUD_NgayTao DEFAULT (GETDATE()),
+        CONSTRAINT PK_SU_KIEN_UU_DAI PRIMARY KEY CLUSTERED (MaSuKien ASC),
+        CONSTRAINT FK_SKUD_DungCu        FOREIGN KEY (MaDungCuQua)     REFERENCES dbo.DUNG_CU_KHO (MaDungCu),
+        CONSTRAINT FK_SKUD_KhoaHoc       FOREIGN KEY (MaKhoaHocApDung) REFERENCES dbo.KHOA_HOC (MaKhoaHoc),
+        CONSTRAINT CK_SKUD_SoLuongQua    CHECK (SoLuongQuaMoiPhieu >= 1),
+        CONSTRAINT CK_SKUD_SoSuatToiDa   CHECK (SoSuatToiDa > 0),
+        CONSTRAINT CK_SKUD_SoSuatDaDung  CHECK (SoSuatDaDung >= 0 AND SoSuatDaDung <= SoSuatToiDa),
+        CONSTRAINT CK_SKUD_GiaTriGiam    CHECK (GiaTriGiamTien >= 0),
+        CONSTRAINT CK_SKUD_PhanTramGiam  CHECK (PhanTramGiam >= 0 AND PhanTramGiam <= 100),
+        CONSTRAINT CK_SKUD_NgayHopLe     CHECK (NgayKetThuc > NgayBatDau),
+        CONSTRAINT CK_SKUD_ChuDeMau      CHECK (ChuDeMau IN (N'ocean', N'sunset', N'emerald')),
+        CONSTRAINT CK_SKUD_TrangThai     CHECK (TrangThai IN (N'Nhap', N'DangChay', N'TamDung', N'KetThuc'))
+    );
+END
+GO
+
+-- 6.2. Bảng dbo.SU_KIEN_QUA_TANG (phiếu nhận quà gắn từng phiếu đăng ký hưởng sự kiện)
+IF OBJECT_ID('dbo.SU_KIEN_QUA_TANG', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SU_KIEN_QUA_TANG (
+        MaQuaSuKien   INT IDENTITY(1,1) NOT NULL,
+        MaSuKien      VARCHAR(20)       NOT NULL,
+        MaPhieuDK     VARCHAR(20)       NOT NULL,
+        MaHV          VARCHAR(20)       NOT NULL,
+        MaDungCu      VARCHAR(20)       NOT NULL,
+        SoLuong       INT               NOT NULL CONSTRAINT DF_SKQT_SoLuong DEFAULT (1),
+        MaNhanQua     VARCHAR(30)       NOT NULL,
+        TrangThaiNhan NVARCHAR(20)      NOT NULL CONSTRAINT DF_SKQT_TrangThaiNhan DEFAULT N'ChoDuyetPhieu',
+        NgayCap       DATETIME          NOT NULL CONSTRAINT DF_SKQT_NgayCap DEFAULT (GETDATE()),
+        NgayPhat      DATETIME          NULL,
+        NguoiPhat     VARCHAR(20)       NULL,
+        GhiChu        NVARCHAR(300)     NULL,
+        CONSTRAINT PK_SU_KIEN_QUA_TANG PRIMARY KEY CLUSTERED (MaQuaSuKien ASC),
+        CONSTRAINT UQ_SKQT_MaNhanQua   UNIQUE (MaNhanQua),
+        CONSTRAINT FK_SKQT_SuKien      FOREIGN KEY (MaSuKien)  REFERENCES dbo.SU_KIEN_UU_DAI (MaSuKien),
+        CONSTRAINT FK_SKQT_PhieuDK     FOREIGN KEY (MaPhieuDK) REFERENCES dbo.PHIEU_DANG_KY (MaPhieuDK),
+        CONSTRAINT FK_SKQT_HocVien     FOREIGN KEY (MaHV)      REFERENCES dbo.HOC_VIEN (MaHV),
+        CONSTRAINT FK_SKQT_DungCu      FOREIGN KEY (MaDungCu)  REFERENCES dbo.DUNG_CU_KHO (MaDungCu),
+        CONSTRAINT FK_SKQT_NguoiPhat   FOREIGN KEY (NguoiPhat) REFERENCES dbo.TAI_KHOAN (MaTK),
+        CONSTRAINT CK_SKQT_SoLuong     CHECK (SoLuong >= 1),
+        CONSTRAINT CK_SKQT_TrangThai   CHECK (TrangThaiNhan IN (N'ChoDuyetPhieu', N'ChoNhan', N'DaNhan', N'DaHuy'))
+    );
+END
+GO
+
+-- 6.2b. Chống cấp trùng phiếu quà sự kiện còn hiệu lực cho cùng 1 phiếu đăng ký
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'UX_SKQT_Active_SuKien_PhieuDK'
+      AND object_id = OBJECT_ID(N'dbo.SU_KIEN_QUA_TANG')
+)
+BEGIN
+    CREATE UNIQUE NONCLUSTERED INDEX UX_SKQT_Active_SuKien_PhieuDK
+    ON dbo.SU_KIEN_QUA_TANG (MaSuKien, MaPhieuDK)
+    WHERE TrangThaiNhan <> N'DaHuy';
+END
+GO
+
+-- 6.3. Bổ sung cột tùy chọn MaSuKien trên dbo.PHIEU_DANG_KY (lưu vết phiếu hưởng sự kiện nào)
+IF COL_LENGTH('dbo.PHIEU_DANG_KY', 'MaSuKien') IS NULL
+BEGIN
+    ALTER TABLE dbo.PHIEU_DANG_KY
+    ADD MaSuKien VARCHAR(20) NULL;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE name = N'FK_PHIEU_DANG_KY_SuKien'
+      AND parent_object_id = OBJECT_ID(N'dbo.PHIEU_DANG_KY')
+)
+BEGIN
+    ALTER TABLE dbo.PHIEU_DANG_KY
+    ADD CONSTRAINT FK_PHIEU_DANG_KY_SuKien
+        FOREIGN KEY (MaSuKien) REFERENCES dbo.SU_KIEN_UU_DAI (MaSuKien);
+END
+GO
+
+-- 6.4. Seed 1 sự kiện mẫu ĐANG CHẠY (dùng mã DC01 — Kính bơi trẻ em, tồn kho thực tế 34 cái > 0)
+IF NOT EXISTS (SELECT 1 FROM dbo.SU_KIEN_UU_DAI WHERE MaSuKien = 'SK2027_KINHBOI')
+BEGIN
+    INSERT INTO dbo.SU_KIEN_UU_DAI (
+        MaSuKien, TenSuKien, TieuDeNgan, MoTa, BadgeText,
+        MaDungCuQua, SoLuongQuaMoiPhieu, SoSuatToiDa, SoSuatDaDung,
+        LoaiLopApDung, MaKhoaHocApDung, GiaTriGiamTien, PhanTramGiam, ChoPhepCongDon,
+        NgayBatDau, NgayKetThuc, ChuDeMau, TrangThai, HienThiTrangChu
+    )
+    VALUES (
+        'SK2027_KINHBOI',
+        N'Chào Năm Mới 2027 – Tặng Kính Bơi Chống Sương',
+        N'Đăng ký khóa bơi hôm nay – Nhận ngay kính bơi miễn phí',
+        N'Chương trình ưu đãi chào năm mới 2027 tại Trung tâm bơi lội Kình Ngư – KS Park View. Tặng ngay 01 kính bơi trẻ em miễn phí cho 20 học viên đăng ký khóa Trẻ em và hoàn tất duyệt sớm nhất.',
+        N'TẶNG KÍNH BƠI MIỄN PHÍ',
+        'DC01', 1, 20, 0,
+        N'Trẻ em', NULL, 0, 0, 1,
+        '2026-12-25', '2027-01-31', N'ocean', N'DangChay', 1
+    );
+END
+ELSE
+BEGIN
+    UPDATE dbo.SU_KIEN_UU_DAI
+    SET LoaiLopApDung = N'Trẻ em'
+    WHERE MaSuKien = 'SK2027_KINHBOI'
+      AND LoaiLopApDung IS NULL;
+END
+GO
