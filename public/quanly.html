@@ -1672,70 +1672,25 @@
             </div>
           </div>
 
-          <style id="knKhFormStyle">
-  .kn-kh-form-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px 20px;margin:10px 0 18px;box-shadow:0 2px 10px rgba(15,23,42,.04);display:block !important;}
-  .kn-kh-form-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
-  .kn-kh-form-title{font-size:15px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px;}
-  .kn-kh-form-sub{font-size:12.5px;color:#64748b;}
-  .kn-kh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px;align-items:end;}
-  .kn-kh-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
-  .kn-kh-field label{font-size:12.5px;font-weight:700;color:#334155;line-height:1.2;margin:0;}
-  .kn-kh-form-card .kn-kh-field input,.kn-kh-form-card .kn-kh-field select{width:100% !important;height:42px !important;padding:0 12px !important;border:1.5px solid #cbd5e1 !important;border-radius:10px !important;background:#f8fafc !important;color:#0f172a !important;font-size:13.5px !important;box-sizing:border-box !important;margin:0 !important;outline:none !important;transition:border-color .15s,box-shadow .15s,background .15s;}
-  .kn-kh-form-card .kn-kh-field input:focus,.kn-kh-form-card .kn-kh-field select:focus{background:#ffffff !important;border-color:#0284c7 !important;box-shadow:0 0 0 3px rgba(2,132,199,.14) !important;}
-  .kn-kh-actions{display:flex;align-items:flex-end;gap:8px;min-width:0;}
-  .kn-kh-actions button{height:42px !important;flex:1;padding:0 16px !important;border-radius:10px !important;font-size:14px !important;font-weight:700 !important;white-space:nowrap;cursor:pointer;margin:0 !important;}
-  @media (max-width:1024px){.kn-kh-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @media (max-width:600px){.kn-kh-grid{grid-template-columns:1fr;}}
-</style>
-<form id="formKhoaHoc" class="kn-kh-form-card">
-  
-  <div class="kn-kh-form-head">
-    <div class="kn-kh-form-title">➕ Thêm / Cập nhật khóa học mới</div>
-    <div class="kn-kh-form-sub">Điền thông tin khóa bơi đồng bộ với danh mục bên dưới</div>
-  </div>
-  <div class="kn-kh-grid">
-    <div class="kn-kh-field">
-      <label>Mã khóa học</label>
-      <input type="text" id="khMa" placeholder="Mã khóa (vd: KH_NEW)" required />
-    </div>
-    <div class="kn-kh-field">
-      <label>Tên khóa học</label>
-      <input type="text" id="khTen" placeholder="Tên khóa học" required />
-    </div>
-    <div class="kn-kh-field">
-      <label>Cấp độ</label>
-      <select id="khCapDo">
+          <form id="formKhoaHoc" class="inline-form" style="display: none;">
+            <input type="text" id="khMa" placeholder="Mã khóa (vd: KH_NEW)" required />
+            <input type="text" id="khTen" placeholder="Tên khóa học" required />
+            <select id="khCapDo">
               <option value="CoBan">Khóa 1 - Cơ bản</option>
               <option value="NangCao">Khóa 2 - Nâng cao</option>
             </select>
-    </div>
-    <div class="kn-kh-field">
-      <label>Nhóm lớp</label>
-      <select id="khLoai">
+            <select id="khLoai">
               <option value="Trẻ em">Trẻ em</option>
               <option value="Người lớn">Người lớn</option>
               <option value="Kèm 1:1">Kèm 1:1</option>
               <option value="Kèm 1:2">Kèm 1:2</option>
               <option value="Kèm 1:3">Kèm 1:3</option>
             </select>
-    </div>
-    <div class="kn-kh-field">
-      <label>Học phí niêm yết (VNĐ)</label>
-      <input type="number" id="khHocPhi" placeholder="Học phí (VNĐ)" min="0" required />
-    </div>
-    <div class="kn-kh-field">
-      <label>Sĩ số tối đa</label>
-      <input type="number" id="khSiSo" placeholder="Sĩ số tối đa" min="1" required />
-    </div>
-    <div class="kn-kh-field">
-      <label>Số buổi chuẩn</label>
-      <input type="number" id="khSoBuoi" placeholder="Số buổi chuẩn" value="15" min="1" required />
-    </div>
-    <div class="kn-kh-actions">
-      <button type="submit" class="btn btn-primary">Lưu khóa học</button>
-    </div>
-  </div>
-</form>
+            <input type="number" id="khHocPhi" placeholder="Học phí (VNĐ)" min="0" required />
+            <input type="number" id="khSiSo" placeholder="Sĩ số tối đa" min="1" required />
+            <input type="number" id="khSoBuoi" placeholder="Số buổi chuẩn" value="15" min="1" required />
+            <button type="submit" class="btn btn-primary">Lưu khóa học</button>
+          </form>
 
           <table>
             <thead>
