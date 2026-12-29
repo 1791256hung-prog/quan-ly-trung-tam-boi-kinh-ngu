@@ -7,8 +7,26 @@
   'use strict';
 
   const STORAGE_SELECTED_EVENT = 'kn_selected_event_id';
-  const STORAGE_TOPBAR_DISMISSED = 'kn_event_topbar_dismissed';
-  const STORAGE_MODAL_SEEN = 'kn_event_modal_seen';
+  const STORAGE_TOPBAR_CLOSED_AT = 'kn_event_topbar_closed_at';
+  const STORAGE_MODAL_CLOSED_AT = 'kn_event_modal_closed_at';
+  const STORAGE_MODAL_MUTE = 'kn_event_modal_mute_session';
+  const STORAGE_QUICKPILL_CLOSED = 'kn_event_quickpill_closed';
+
+  const INTERNAL_REFERRER_PATHS = [
+    '/hocvien.html',
+    '/giaovien.html',
+    '/quanly.html',
+    '/xac-thuc-chung-nhan.html'
+  ];
+
+  function isReturningFromInternalPage() {
+    try {
+      const ref = String(document.referrer || '').toLowerCase();
+      return INTERNAL_REFERRER_PATHS.some(p => ref.includes(p));
+    } catch (_) {
+      return false;
+    }
+  }
 
   function escHtml(v) {
     return String(v ?? '')
@@ -342,14 +360,24 @@
     ).join('');
   }
 
-  function closeCampaignModal() {
+  function closeCampaignModal(recordClose = true) {
     const el = document.getElementById('skCampaignModalBackdrop');
-    if (el) el.remove();
+    if (el) {
+      if (recordClose) {
+        try {
+          const muteChk = el.querySelector('#skModalMuteCheckbox');
+          if (muteChk && muteChk.checked) {
+            sessionStorage.setItem(STORAGE_MODAL_MUTE, '1');
+          }
+          sessionStorage.setItem(STORAGE_MODAL_CLOSED_AT, String(Date.now()));
+        } catch (_) {}
+      }
+      el.remove();
+    }
     if (modalState.escHandler) {
       document.removeEventListener('keydown', modalState.escHandler);
       modalState.escHandler = null;
     }
-    try { sessionStorage.setItem(STORAGE_MODAL_SEEN, '1'); } catch (_) {}
   }
 
   function openCampaignModal(eventsList, startIdx, startView) {
@@ -360,7 +388,7 @@
     modalState.activeIdx = Math.max(0, Math.min(list.length - 1, Number(startIdx) || 0));
     modalState.view = startView === 'rules' ? 'rules' : 'offer';
 
-    closeCampaignModal();
+    closeCampaignModal(false);
 
     const backdrop = document.createElement('div');
     backdrop.id = 'skCampaignModalBackdrop';
@@ -522,19 +550,26 @@
           <div class="sk-modal-content">
             ${paneHtml}
 
-            ${modalState.events.length > 1 ? `
-              <div class="sk-modal-carousel">
-                <div class="sk-carousel-dots" role="tablist" aria-label="Chuyển sự kiện ưu đãi">
-                  ${modalState.events.map((item, idx) => `
-                    <button type="button" class="sk-dot ${idx === modalState.activeIdx ? 'active' : ''}" data-sk-dot="${idx}" aria-label="${escHtml(item.TenSuKien)}"></button>
-                  `).join('')}
+            <div class="sk-modal-footbar">
+              <label class="sk-mute-opt">
+                <input type="checkbox" id="skModalMuteCheckbox" />
+                <span>Không hiện lại trong phiên này</span>
+              </label>
+
+              ${modalState.events.length > 1 ? `
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div class="sk-carousel-dots" role="tablist" aria-label="Chuyển sự kiện ưu đãi">
+                    ${modalState.events.map((item, idx) => `
+                      <button type="button" class="sk-dot ${idx === modalState.activeIdx ? 'active' : ''}" data-sk-dot="${idx}" aria-label="${escHtml(item.TenSuKien)}"></button>
+                    `).join('')}
+                  </div>
+                  <div style="display:flex;gap:7px;">
+                    <button type="button" class="sk-arrow-btn" id="skModalPrev" aria-label="Sự kiện trước">${icon('chevLeft')}</button>
+                    <button type="button" class="sk-arrow-btn" id="skModalNext" aria-label="Sự kiện tiếp theo">${icon('chevRight')}</button>
+                  </div>
                 </div>
-                <div style="display:flex;gap:7px;">
-                  <button type="button" class="sk-arrow-btn" id="skModalPrev" aria-label="Sự kiện trước">${icon('chevLeft')}</button>
-                  <button type="button" class="sk-arrow-btn" id="skModalNext" aria-label="Sự kiện tiếp theo">${icon('chevRight')}</button>
-                </div>
-              </div>
-            ` : ''}
+              ` : ''}
+            </div>
           </div>
 
           <div class="sk-modal-waves" aria-hidden="true">
@@ -546,7 +581,18 @@
         </div>
       `;
 
-      backdrop.querySelector('#skModalCloseX')?.addEventListener('click', closeCampaignModal);
+      const muteChk = backdrop.querySelector('#skModalMuteCheckbox');
+      if (muteChk) {
+        try { muteChk.checked = sessionStorage.getItem(STORAGE_MODAL_MUTE) === '1'; } catch (_) {}
+        muteChk.addEventListener('change', () => {
+          try {
+            if (muteChk.checked) sessionStorage.setItem(STORAGE_MODAL_MUTE, '1');
+            else sessionStorage.removeItem(STORAGE_MODAL_MUTE);
+          } catch (_) {}
+        });
+      }
+
+      backdrop.querySelector('#skModalCloseX')?.addEventListener('click', () => closeCampaignModal(true));
       backdrop.querySelector('#skOpenRulesInlineBtn')?.addEventListener('click', () => {
         modalState.view = 'rules';
         renderBody();
@@ -583,17 +629,84 @@
     };
 
     backdrop.addEventListener('click', e => {
-      if (e.target === backdrop) closeCampaignModal();
+      if (e.target === backdrop) closeCampaignModal(true);
     });
     modalState.escHandler = e => {
-      if (e.key === 'Escape') closeCampaignModal();
+      if (e.key === 'Escape') closeCampaignModal(true);
     };
     document.addEventListener('keydown', modalState.escHandler);
 
     renderBody();
   }
 
-  // ==================== 2. TRANG CHỦ (INDEX.HTML — KIỂU 2: PROMO TOPBAR + POPUP 3D) ====================
+  function mountBottomLeftQuickPill(events, topbarEl, fromInternal) {
+    if (!Array.isArray(events) || !events.length) return;
+    if (fromInternal) {
+      try { sessionStorage.removeItem(STORAGE_QUICKPILL_CLOSED); } catch (_) {}
+    }
+    try {
+      if (sessionStorage.getItem(STORAGE_QUICKPILL_CLOSED) === '1') return;
+    } catch (_) {}
+
+    const old = document.getElementById('skLeftQuickPill');
+    if (old) old.remove();
+
+    const ev = events[0];
+    const themeCls = getThemeClass(ev.ChuDeMau);
+    const conLai = Math.max(0, Number(ev.SoSuatConLai ?? (Number(ev.SoSuatToiDa || 0) - Number(ev.SoSuatDaDung || 0))));
+    const isHot = conLai <= 5;
+
+    const pill = document.createElement('div');
+    pill.id = 'skLeftQuickPill';
+    pill.className = `sk-quick-pill ${themeCls}`;
+    pill.setAttribute('aria-hidden', 'true');
+    pill.innerHTML = `
+      <button type="button" class="sk-qp-trigger" id="skQpOpenBtn">
+        <span class="sk-qp-ico">${icon('goggles')}</span>
+        <span class="sk-qp-text">Tặng kính</span>
+        <span class="sk-qp-sep">•</span>
+        <span class="sk-qp-slot ${isHot ? 'is-hot' : ''}">Còn ${conLai} suất</span>
+      </button>
+      <button type="button" class="sk-qp-close" id="skQpCloseBtn" title="Ẩn nút ưu đãi" aria-label="Ẩn nút ưu đãi nhanh">
+        ${icon('close')}
+      </button>
+    `;
+    document.body.appendChild(pill);
+
+    let dismissed = false;
+    let topbarIntersecting = true;
+
+    const syncVisibility = () => {
+      if (dismissed) return;
+      const y = global.scrollY || document.documentElement.scrollTop || 0;
+      const showNow = y > 120 || (!topbarIntersecting && y > 44);
+      pill.classList.toggle('is-visible', showNow);
+      pill.setAttribute('aria-hidden', showNow ? 'false' : 'true');
+    };
+
+    if (topbarEl && typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(entries => {
+        topbarIntersecting = Boolean(entries[0] && entries[0].isIntersecting);
+        syncVisibility();
+      }, { threshold: 0.05 });
+      io.observe(topbarEl);
+    }
+
+    global.addEventListener('scroll', syncVisibility, { passive: true });
+    syncVisibility();
+
+    pill.querySelector('#skQpOpenBtn')?.addEventListener('click', () => {
+      openCampaignModal(events, 0, 'offer');
+    });
+    pill.querySelector('#skQpCloseBtn')?.addEventListener('click', () => {
+      dismissed = true;
+      try { sessionStorage.setItem(STORAGE_QUICKPILL_CLOSED, '1'); } catch (_) {}
+      pill.classList.remove('is-visible');
+      setTimeout(() => { if (pill.parentNode) pill.remove(); }, 280);
+    });
+  }
+
+  // ==================== 2. TRANG CHỦ (INDEX.HTML — KIỂU 2: PROMO TOPBAR + POPUP 3D + NÚT GÓC TRÁI) ====================
   async function initIndexPage(options) {
     const mountSelector = options?.mountSelector || '#knEventTopbarMount';
     const mount = document.querySelector(mountSelector);
@@ -617,11 +730,22 @@
       const isHot = conLai <= 5;
       const shortBadge = (ev.BadgeText && ev.BadgeText.length <= 22) ? ev.BadgeText : 'TẶNG KÍNH BƠI';
       const ctaUrl = `hocvien.html?suKien=${encodeURIComponent(ev.MaSuKien)}`;
+      const fromInternal = isReturningFromInternalPage();
 
-      let topbarDismissed = false;
-      try { topbarDismissed = sessionStorage.getItem(STORAGE_TOPBAR_DISMISSED) === '1'; } catch (_) {}
+      // Topbar: quay về từ trang nội bộ thì hiện lại ngay; nếu bấm × trực tiếp thì chỉ ẩn 3 phút (180s)
+      let showTopbar = true;
+      if (fromInternal) {
+        try { sessionStorage.removeItem(STORAGE_TOPBAR_CLOSED_AT); } catch (_) {}
+      } else {
+        try {
+          const closedAt = Number(sessionStorage.getItem(STORAGE_TOPBAR_CLOSED_AT) || 0);
+          if (closedAt > 0 && (Date.now() - closedAt) < 180000) {
+            showTopbar = false;
+          }
+        } catch (_) {}
+      }
 
-      if (!topbarDismissed) {
+      if (showTopbar) {
         mount.className = `sk-topbar-mount ${themeCls}`;
         mount.innerHTML = `
           <div class="sk-promo-topbar" role="region" aria-label="Thông báo sự kiện ưu đãi">
@@ -645,7 +769,7 @@
                 </a>
               </div>
             </div>
-            <button type="button" class="sk-tb-close" id="skTopbarCloseBtn" title="Ẩn thanh ưu đãi" aria-label="Đóng thanh ưu đãi">
+            <button type="button" class="sk-tb-close" id="skTopbarCloseBtn" title="Ẩn thanh ưu đãi (3 phút)" aria-label="Đóng thanh ưu đãi">
               ${icon('close')}
             </button>
           </div>
@@ -655,7 +779,7 @@
           openCampaignModal(events, 0, 'offer');
         });
         mount.querySelector('#skTopbarCloseBtn')?.addEventListener('click', () => {
-          try { sessionStorage.setItem(STORAGE_TOPBAR_DISMISSED, '1'); } catch (_) {}
+          try { sessionStorage.setItem(STORAGE_TOPBAR_CLOSED_AT, String(Date.now())); } catch (_) {}
           mount.classList.add('is-collapsed');
           setTimeout(() => { mount.innerHTML = ''; }, 360);
         });
@@ -665,14 +789,28 @@
         mount.classList.add('is-collapsed');
       }
 
-      // Tự mở Popup 3D sau ~450ms nếu lần đầu trong phiên
-      let modalSeen = false;
-      try { modalSeen = sessionStorage.getItem(STORAGE_MODAL_SEEN) === '1'; } catch (_) {}
-      if (!modalSeen) {
-        setTimeout(() => {
-          try { sessionStorage.setItem(STORAGE_MODAL_SEEN, '1'); } catch (_) {}
-          openCampaignModal(events, 0, 'offer');
-        }, 450);
+      // Gắn nút mở nhanh góc dưới bên trái (chỉ trượt hiện khi đã cuộn qua Topbar > 120px)
+      mountBottomLeftQuickPill(events, mount, fromInternal);
+
+      // Quy tắc Cooldown tự bật Popup 3D:
+      // - Tắt hẳn nếu người dùng đã tick "Không hiện lại trong phiên này"
+      // - Từ trang nội bộ quay về: bật lại nếu >= 20s từ lần đóng trước
+      // - Mở trực tiếp / F5: bật lại nếu >= 120s (2 phút) từ lần đóng trước
+      let isMuted = false;
+      let lastClosedAt = 0;
+      try {
+        isMuted = sessionStorage.getItem(STORAGE_MODAL_MUTE) === '1';
+        lastClosedAt = Number(sessionStorage.getItem(STORAGE_MODAL_CLOSED_AT) || 0);
+      } catch (_) {}
+
+      if (!isMuted) {
+        const cooldownMs = fromInternal ? 20000 : 120000;
+        const elapsedMs = lastClosedAt > 0 ? (Date.now() - lastClosedAt) : Infinity;
+        if (!lastClosedAt || elapsedMs >= cooldownMs) {
+          setTimeout(() => {
+            openCampaignModal(events, 0, 'offer');
+          }, 450);
+        }
       }
     } catch (_) {
       mount.classList.add('is-collapsed');
