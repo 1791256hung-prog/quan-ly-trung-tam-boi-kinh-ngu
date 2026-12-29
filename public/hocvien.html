@@ -1348,6 +1348,7 @@ body { background: #f8fafc; }
   box-shadow: 0 6px 14px rgba(0, 104, 255, 0.25);
 }
  </style>
+  <link rel="stylesheet" href="su-kien.css" />
 </head>
 <body>
     <header class="navbar">
@@ -1405,6 +1406,9 @@ body { background: #f8fafc; }
     🏊 Khóa học khác <span class="hv-nav-badge" id="navCntOther">0</span>
   </button>
   <button type="button" class="hv-nav-btn" data-view="schedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
+  <button type="button" class="hv-nav-btn" data-view="gifts" onclick="switchHvView('gifts')">
+    🎁 Quà tặng của tôi <span class="hv-nav-badge" id="navCntGifts">0</span>
+  </button>
   <button type="button" class="hv-nav-btn" data-view="shop" onclick="openHvGianHang()">🛍️ Gian hàng dụng cụ</button>
   <button type="button" class="hv-nav-btn" data-view="profile" onclick="switchHvView('profile')">👤 Thông tin cá nhân</button>
 </div>
@@ -1458,6 +1462,9 @@ body { background: #f8fafc; }
       <div>
                 <!-- LỜI CHÀO & 3 THẺ KPI -->
         <div class="hv-welcome-box">
+          <!-- BANNER SỰ KIỆN ƯU ĐÃI MINI (TỰ ẨN KHI KHÔNG CÓ SỰ KIỆN) -->
+          <div id="hvEventMiniBanner" style="display:none;"></div>
+
           <div class="hv-welcome-top">
             <h2 style="margin:0;font-size:21px;color:#0f172a;">
   Xin chào <span id="hvWelcomeName" style="color:#0284c7;">Học viên</span>!
@@ -1583,6 +1590,19 @@ body { background: #f8fafc; }
           </div>
         </section>
 
+        <!-- QUÀ TẶNG CỦA TÔI (TICKET CARD SỰ KIỆN & QUÀ ƯU ĐÃI NHÓM) -->
+        <section id="secMyGifts" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:18px;">🎁 Quà tặng của tôi</h3>
+              <div style="font-size:13px;color:#64748b;margin-top:3px;">Theo dõi vé nhận quà Sự kiện ưu đãi và quà tặng ưu đãi nhóm tại quầy lễ tân Park View.</div>
+            </div>
+            <button type="button" onclick="window.KNSuKien && window.KNSuKien.loadHocVienMyGifts()" style="padding:7px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">
+              🔄 Làm mới
+            </button>
+          </div>
+          <div id="hvMyGiftsContent" style="font-size:13.5px;color:#64748b;">Đang tải danh sách quà tặng...</div>
+        </section>
 
         <!-- MỞ BỌC PHẦN KHÓA HỌC CHƯA ĐĂNG KÝ -->
         <section id="secOtherCourses">
@@ -1652,6 +1672,21 @@ body { background: #f8fafc; }
                 <option value="3-5-7">Lịch Thứ 3 - 5 - 7</option>
                 <option value="LinhHoat">Lịch linh hoạt</option>
               </select>
+            </div>
+
+            <!-- CHỌN ƯU ĐÃI SỰ KIỆN -->
+            <div id="hvRegEventWrap" class="sk-reg-event-wrap" style="display:none;">
+              <div class="sk-reg-event-head">
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg class="sk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                  Ưu đãi sự kiện đang chạy
+                </span>
+                <span style="font-size:11.5px;font-weight:600;color:#64748b;">Tùy chọn</span>
+              </div>
+              <select id="regSuKienSelect" class="sk-reg-event-select" onchange="this.dataset.userTouched='1'; updateRegGroupPromo();">
+                <option value="">-- Không áp dụng sự kiện ưu đãi --</option>
+              </select>
+              <div id="regEventFeedback" class="sk-reg-event-feedback" style="display:none;"></div>
             </div>
 
             <div id="regGroupPromoBox" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;"></div>
@@ -2280,6 +2315,10 @@ body { background: #f8fafc; }
         box.style.display = 'none';
         box.textContent = '';
       }
+
+      if (window.KNSuKien && typeof window.KNSuKien.syncHocVienRegEventForCourse === 'function') {
+        window.KNSuKien.syncHocVienRegEventForCourse(selectedCourse, sl);
+      }
     }
 
 
@@ -2335,6 +2374,10 @@ body { background: #f8fafc; }
         return;
       }
 
+      const evSync = (window.KNSuKien && typeof window.KNSuKien.syncHocVienRegEventForCourse === 'function')
+        ? window.KNSuKien.syncHocVienRegEventForCourse(selectedCourse, soLuongNhom)
+        : { maSuKien: '', eligible: false };
+
       const payload = {
         hoTen,
         soDienThoai,
@@ -2348,6 +2391,9 @@ body { background: #f8fafc; }
         nhomNgayMongMuon,
         ghiChu: document.getElementById('regGhiChu').value.trim()
       };
+      if (evSync.eligible && evSync.maSuKien) {
+        payload.maSuKien = evSync.maSuKien;
+      }
 
       try {
         const res = await fetch(`${API_BASE}/hocvien/dangky`, {
@@ -2358,12 +2404,30 @@ body { background: #f8fafc; }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Đăng ký thất bại.');
 
-        alert(data.message);
+        const regEvSel = document.getElementById('regSuKienSelect');
+        if (regEvSel) delete regEvSel.dataset.userTouched;
+
         this.reset();
         document.getElementById('regSucKhoe').value = 'Bình thường';
         if (document.getElementById('regSoLuongNhom')) document.getElementById('regSoLuongNhom').value = '1';
         await loadStudentDashboard();
+        if (window.KNSuKien && typeof window.KNSuKien.loadHocVienMyGifts === 'function') {
+          window.KNSuKien.loadHocVienMyGifts();
+        }
         backToCatalog();
+
+        if ((data.quaSuKien || data.maSuKien) && window.KNSuKien && typeof window.KNSuKien.showCelebratePopup === 'function') {
+          window.KNSuKien.showCelebratePopup({
+            maPhieuDK: data.maPhieuDK,
+            maNhanQua: data.quaSuKien?.maNhanQua || '',
+            tenDungCu: evSync.suKien?.TenQua || 'Kính bơi ưu đãi',
+            tenSuKien: evSync.suKien?.TenSuKien || 'Sự kiện ưu đãi Kình Ngư',
+            message: data.message,
+            onOpenGifts: () => { switchHvView('gifts'); }
+          });
+        } else {
+          alert(data.message);
+        }
       } catch (err) {
         alert('Lỗi gửi đăng ký: ' + err.message);
       }
@@ -2373,6 +2437,10 @@ body { background: #f8fafc; }
     loadData();
         let hvDashboardData = { khoaHocCuaToi: [], khoaHocChuaDangKy: [], hocVien: null, maHV: null };
     async function loadStudentDashboard() {
+      try {
+        const skUrl = new URLSearchParams(window.location.search).get('suKien');
+        if (skUrl && skUrl.trim()) sessionStorage.setItem('kn_selected_event_id', skUrl.trim());
+      } catch (_) {}
       const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
       if (!raw) {
         window.location.replace('login.html');
@@ -2730,11 +2798,17 @@ body { background: #f8fafc; }
       const secOther = document.getElementById('secOtherCourses');
       const secProfile = document.getElementById('secProfile');
       const secSchedule = document.getElementById('secSchedule');
+      const secGifts = document.getElementById('secMyGifts');
+      const secShop = document.getElementById('hvShopSection');
+
+      if (secShop) secShop.style.display = 'none';
+      document.querySelectorAll('.hv-shop-hidden').forEach(el => el.classList.remove('hv-shop-hidden'));
 
       if (secMine) secMine.style.display = (view === 'all' || view === 'mine') ? 'block' : 'none';
       if (secOther) secOther.style.display = (view === 'all' || view === 'other') ? 'block' : 'none';
       if (secProfile) secProfile.style.display = (view === 'profile') ? 'block' : 'none';
       if (secSchedule) secSchedule.style.display = isSchedule ? 'block' : 'none';
+      if (secGifts) secGifts.style.display = (view === 'gifts') ? 'block' : 'none';
       const welcomeBox = document.querySelector('.hv-welcome-box');
       if (welcomeBox) welcomeBox.style.display = (view === 'all') ? 'block' : 'none';
 
@@ -2743,6 +2817,7 @@ body { background: #f8fafc; }
         mine: 'Khóa học của tôi',
         other: 'Khóa học khác',
         schedule: 'Thời khóa biểu',
+        gifts: 'Quà tặng của tôi',
         profile: 'Thông tin cá nhân'
       };
       const bc = document.getElementById('breadcrumb');
@@ -2757,6 +2832,9 @@ body { background: #f8fafc; }
       }
 
       if (isSchedule) renderMySchedule();
+      if (view === 'gifts' && window.KNSuKien && typeof window.KNSuKien.loadHocVienMyGifts === 'function') {
+        window.KNSuKien.loadHocVienMyGifts();
+      }
     }
 
 
@@ -5473,25 +5551,51 @@ function openStudentQrModal() {
         const q = byPdk.get(pdk);
         if (!q) return;
 
-        const isChoNhan = q.TrangThai === 'ChoNhan';
-        const ngay = q.NgayPhat ? new Date(q.NgayPhat).toLocaleDateString('vi-VN') : '';
         const box = document.createElement('div');
         box.className = 'kn-hv-gift-box';
-        box.style.cssText = isChoNhan
-          ? 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'
-          : 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
 
-        box.innerHTML = `
-          <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
-            <div style="font-weight:800;color:${isChoNhan ? '#b45309' : '#15803d'};">
-              ${isChoNhan ? '🎁 Quà ưu đãi • Chờ nhận' : '✅ Quà ưu đãi • Đã nhận'}
+        if (q.NguonQua === 'SuKien') {
+          const st = window.KNSuKien ? window.KNSuKien.getGiftStatusMeta(q.TrangThaiNhan || q.TrangThai) : { label: q.TrangThaiNhan, cls: 'sk-badge-ready', iconName: 'gift' };
+          const icoTicket = window.KNSuKien ? window.KNSuKien.icon('ticket') : '';
+          const icoSt = window.KNSuKien ? window.KNSuKien.icon(st.iconName) : '';
+          const icoCopy = window.KNSuKien ? window.KNSuKien.icon('copy') : '';
+          box.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#f0f9ff,#fffbeb);border:1.5px solid #7dd3fc;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
+          box.innerHTML = `
+            <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;color:#0369a1;display:inline-flex;align-items:center;gap:5px;">${icoTicket} ${escHtml(q.TenSuKien || 'Quà sự kiện')}</span>
+                <span class="sk-badge ${st.cls}" style="font-size:10.5px;padding:2px 8px;">${icoSt} ${escHtml(st.label)}</span>
+              </div>
+              <div><b>${escHtml(q.TenDungCu)}</b> × ${Number(q.SoLuong || 1)} • Mã: <strong style="font-family:ui-monospace,Consolas,monospace;">${escHtml(q.MaNhanQua || '')}</strong></div>
             </div>
-            <div><b>${escHtml(q.TenDungCu)}</b> × ${q.SoLuongPhat} (Phiếu #PQ${q.MaPhatQua}${!isChoNhan && ngay ? ' • ' + ngay : ''})</div>
-          </div>
-          ${isChoNhan
-            ? `<button type="button" onclick="moModalQrQuaTang(${q.MaPhatQua})" style="padding:7px 11px;border:none;border-radius:9px;background:#d97706;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">📱 Mã QR nhận quà</button>`
-            : `<button type="button" onclick="moModalQrQuaTang(${q.MaPhatQua})" style="padding:6px 10px;border:1px solid #86efac;border-radius:9px;background:#fff;color:#15803d;font-size:12px;font-weight:700;cursor:pointer;">Xem phiếu quà</button>`
-          }`;
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="sk-copy-btn" data-card-copy="${escHtml(q.MaNhanQua || '')}">${icoCopy} Sao chép mã</button>
+              <button type="button" onclick="switchHvView('gifts')" style="padding:6px 10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Xem vé quà</button>
+            </div>`;
+          const copyBtn = box.querySelector('[data-card-copy]');
+          if (copyBtn && window.KNSuKien) {
+            copyBtn.addEventListener('click', () => window.KNSuKien.copyText(copyBtn.getAttribute('data-card-copy'), copyBtn));
+          }
+        } else {
+          const isChoNhan = q.TrangThai === 'ChoNhan';
+          const ngay = q.NgayPhat ? new Date(q.NgayPhat).toLocaleDateString('vi-VN') : '';
+          const safeId = escHtml(String(q.MaPhatQua));
+          box.style.cssText = isChoNhan
+            ? 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'
+            : 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
+
+          box.innerHTML = `
+            <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
+              <div style="font-weight:800;color:${isChoNhan ? '#b45309' : '#15803d'};">
+                ${isChoNhan ? '🎁 Quà ưu đãi • Chờ nhận' : '✅ Quà ưu đãi • Đã nhận'}
+              </div>
+              <div><b>${escHtml(q.TenDungCu)}</b> × ${q.SoLuongPhat} (Phiếu #PQ${safeId}${!isChoNhan && ngay ? ' • ' + ngay : ''})</div>
+            </div>
+            ${isChoNhan
+              ? `<button type="button" onclick="moModalQrQuaTang('${safeId}')" style="padding:7px 11px;border:none;border-radius:9px;background:#d97706;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">📱 Mã QR nhận quà</button>`
+              : `<button type="button" onclick="moModalQrQuaTang('${safeId}')" style="padding:6px 10px;border:1px solid #86efac;border-radius:9px;background:#fff;color:#15803d;font-size:12px;font-weight:700;cursor:pointer;">Xem phiếu quà</button>`
+            }`;
+        }
         card.appendChild(box);
       });
     } catch (_) {}
@@ -5693,6 +5797,28 @@ function openStudentQrModal() {
     }
   }, 400);
 })();
+</script>
+<script src="su-kien.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.KNSuKien) return;
+    window.KNSuKien.initHocVienEvents({
+      onClickRegister: function (ev) {
+        if (typeof openCourseCatalog === 'function') openCourseCatalog();
+        if (typeof switchHvView === 'function') switchHvView('other');
+        // Tự chọn pill lọc Trẻ em nếu sự kiện chỉ áp dụng cho lớp Trẻ em
+        if (ev && ev.LoaiLopApDung) {
+          const targetKey = window.KNSuKien.normalizeLoaiLop(ev.LoaiLopApDung);
+          const pills = Array.from(document.querySelectorAll('#pillCategories button, #pillCategories .pill-btn'));
+          const matchPill = pills.find(p => window.KNSuKien.normalizeLoaiLop(p.textContent) === targetKey);
+          if (matchPill) matchPill.click();
+        }
+        const secOther = document.getElementById('secOtherCourses');
+        if (secOther) secOther.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    window.KNSuKien.loadHocVienMyGifts();
+  });
 </script>
 </body>
 </html>

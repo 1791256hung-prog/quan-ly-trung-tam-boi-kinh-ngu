@@ -1480,8 +1480,11 @@
     }
     .hlv-modal-cta:hover { filter: brightness(1.06); }
   </style>
+  <link rel="stylesheet" href="su-kien.css" />
 </head>
 <body>
+  <!-- 0. THANH THÔNG BÁO SỰ KIỆN MẢNH TRÊN CÙNG (KIỂU 2 — TỰ ẨN KHI KHÔNG CÓ SỰ KIỆN) -->
+  <div id="knEventTopbarMount" class="sk-topbar-mount is-collapsed"></div>
 
   <!-- 1. TOP BAR -->
   <div class="topbar">
@@ -2782,6 +2785,14 @@
 
 <script src="kinhngu-chat.js"></script>
 <script src="kinhngu-nav.js"></script>
+<script src="su-kien.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.KNSuKien && typeof window.KNSuKien.initIndexPage === 'function') {
+      window.KNSuKien.initIndexPage({ mountSelector: '#knEventTopbarMount' });
+    }
+  });
+</script>
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {
