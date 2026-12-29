@@ -1,12 +1,264 @@
--- 1. Điền đủ 3 điểm thành phần cho các phiếu cũ đang bị NULL (khớp với SoSao)
+USE [QUANLY_BOILOI_KINHNGU];
+GO
+
+-- ============================================================================
+-- PHẦN 1: BỔ SUNG CÁC CỘT MỚI CHO CÁC BẢNG HIỆN CÓ (AN TOÀN KHI CHẠY LẠI)
+-- ============================================================================
+
+-- 1.1. Bảng DUNG_CU_KHO: thêm cột GiaNhap
+IF COL_LENGTH('dbo.DUNG_CU_KHO', 'GiaNhap') IS NULL
+BEGIN
+    ALTER TABLE dbo.DUNG_CU_KHO
+    ADD GiaNhap DECIMAL(18, 0) NOT NULL
+        CONSTRAINT DF_DUNG_CU_KHO_GiaNhap DEFAULT (0);
+END
+GO
+
+-- 1.2. Bảng CHI_TIET_XUAT_KHO: thêm cột GiaVon
+IF COL_LENGTH('dbo.CHI_TIET_XUAT_KHO', 'GiaVon') IS NULL
+BEGIN
+    ALTER TABLE dbo.CHI_TIET_XUAT_KHO
+    ADD GiaVon DECIMAL(18, 0) NOT NULL
+        CONSTRAINT DF_CT_XUAT_GiaVon DEFAULT (0);
+END
+GO
+
+-- 1.3. Bảng PHIEU_XUAT_KHO: thêm cột TrangThai (HoanThanh / Huy)
+IF COL_LENGTH('dbo.PHIEU_XUAT_KHO', 'TrangThai') IS NULL
+BEGIN
+    ALTER TABLE dbo.PHIEU_XUAT_KHO
+    ADD TrangThai NVARCHAR(20) NULL
+        CONSTRAINT DF_PHIEU_XUAT_KHO_TrangThai DEFAULT N'HoanThanh';
+END
+GO
+
+-- 1.4. Bảng DANH_GIA_HLV: thêm các cột mở rộng & hiển thị trang chủ
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'MaHV') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD MaHV VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'MaLop') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD MaLop VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'SaoTanTam') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD SaoTanTam TINYINT NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'SaoDeHieu') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD SaoDeHieu TINYINT NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'SaoAnToan') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD SaoAnToan TINYINT NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'NgayCapNhat') IS NULL
+    ALTER TABLE dbo.DANH_GIA_HLV ADD NgayCapNhat DATETIME NULL;
+IF COL_LENGTH('dbo.DANH_GIA_HLV', 'HienThiTrangChu') IS NULL
+BEGIN
+    ALTER TABLE dbo.DANH_GIA_HLV
+    ADD HienThiTrangChu BIT NOT NULL
+        CONSTRAINT DF_DANH_GIA_HLV_HienThiTrangChu DEFAULT (1);
+END
+GO
+
+-- 1.5. Bảng GIAO_VIEN: thêm cột Email
+IF COL_LENGTH('dbo.GIAO_VIEN', 'Email') IS NULL
+BEGIN
+    ALTER TABLE dbo.GIAO_VIEN
+    ADD Email VARCHAR(100) NULL;
+END
+GO
+
+-- 1.6. Bảng QUAN_LY: thêm cột Email
+IF COL_LENGTH('dbo.QUAN_LY', 'Email') IS NULL
+BEGIN
+    ALTER TABLE dbo.QUAN_LY
+    ADD Email VARCHAR(100) NULL;
+END
+GO
+
+-- 1.7. Bảng PHIEU_HOC_BU: mở rộng ràng buộc CHECK cột TrangThaiBu (tự dò và gỡ CHECK cũ bằng SQL động)
+DECLARE @sqlDropCheck NVARCHAR(MAX) = N'';
+
+SELECT @sqlDropCheck = @sqlDropCheck
+    + N'ALTER TABLE dbo.PHIEU_HOC_BU DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';' + CHAR(13) + CHAR(10)
+FROM sys.check_constraints cc
+LEFT JOIN sys.columns c
+    ON cc.parent_object_id = c.object_id
+   AND cc.parent_column_id = c.column_id
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.PHIEU_HOC_BU')
+  AND (c.name = N'TrangThaiBu' OR cc.definition LIKE N'%TrangThaiBu%');
+
+IF LEN(@sqlDropCheck) > 0
+    EXEC sp_executesql @sqlDropCheck;
+
+ALTER TABLE dbo.PHIEU_HOC_BU
+ADD CONSTRAINT CK_PHIEU_HOC_BU_TrangThaiBu
+    CHECK (TrangThaiBu IN (N'ChoDuyet', N'DaXepLich', N'DaDiemDanh', N'TuChoi', N'Huy'));
+GO
+
+-- ============================================================================
+-- PHẦN 2: TẠO CÁC BẢNG NGHIỆP VỤ BỔ SUNG (LICH_SU_CHUYEN_LOP, PHAN_HOI_TRUNG_TAM)
+-- ============================================================================
+
+-- 2.1. Bảng LICH_SU_CHUYEN_LOP (lưu lịch sử chuyển lẻ / gộp lớp của học viên)
+IF OBJECT_ID('dbo.LICH_SU_CHUYEN_LOP', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LICH_SU_CHUYEN_LOP (
+        MaChuyen    INT IDENTITY(1,1) NOT NULL,
+        MaPhieuDK   VARCHAR(20)       NOT NULL,
+        MaLopCu     VARCHAR(20)       NOT NULL,
+        MaLopMoi    VARCHAR(20)       NOT NULL,
+        LoaiThaoTac NVARCHAR(30)      NOT NULL
+            CONSTRAINT DF_LichSuChuyenLop_LoaiThaoTac DEFAULT N'ChuyenLe',
+        LyDo        NVARCHAR(300)     NULL,
+        MaQL        VARCHAR(20)       NULL,
+        NgayChuyen  DATETIME          NOT NULL
+            CONSTRAINT DF_LichSuChuyenLop_NgayChuyen DEFAULT (GETDATE()),
+        CONSTRAINT PK_LichSuChuyenLop PRIMARY KEY CLUSTERED (MaChuyen ASC),
+        CONSTRAINT FK_LichSuChuyenLop_PhieuDK FOREIGN KEY (MaPhieuDK) REFERENCES dbo.PHIEU_DANG_KY (MaPhieuDK),
+        CONSTRAINT FK_LichSuChuyenLop_LopCu   FOREIGN KEY (MaLopCu)   REFERENCES dbo.LOP_HOC (MaLop),
+        CONSTRAINT FK_LichSuChuyenLop_LopMoi  FOREIGN KEY (MaLopMoi)  REFERENCES dbo.LOP_HOC (MaLop),
+        CONSTRAINT FK_LichSuChuyenLop_QuanLy  FOREIGN KEY (MaQL)      REFERENCES dbo.QUAN_LY (MaQL)
+    );
+END
+GO
+
+-- 2.2. Bảng PHAN_HOI_TRUNG_TAM (học viên / phụ huynh gửi góp ý, phản hồi cho quản lý)
+IF OBJECT_ID('dbo.PHAN_HOI_TRUNG_TAM', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PHAN_HOI_TRUNG_TAM (
+        MaPhanHoi     INT IDENTITY(1,1) NOT NULL,
+        MaHV          VARCHAR(20)       NOT NULL,
+        MaPhieuDK     VARCHAR(20)       NULL,
+        MaLop         VARCHAR(20)       NULL,
+        MaGV          VARCHAR(20)       NULL,
+        LoaiPhanHoi   NVARCHAR(60)      NOT NULL,
+        TieuDe        NVARCHAR(150)     NOT NULL,
+        NoiDung       NVARCHAR(1000)    NOT NULL,
+        TrangThai     NVARCHAR(30)      NOT NULL
+            CONSTRAINT DF_PHAN_HOI_TRUNG_TAM_TrangThai DEFAULT N'MoiGui',
+        PhanHoiQuanLy NVARCHAR(1000)    NULL,
+        MaQL          VARCHAR(20)       NULL,
+        NgayGui       DATETIME          NOT NULL
+            CONSTRAINT DF_PHAN_HOI_TRUNG_TAM_NgayGui DEFAULT (GETDATE()),
+        NgayXuLy      DATETIME          NULL,
+        CONSTRAINT PK_PhanHoiTrungTam PRIMARY KEY CLUSTERED (MaPhanHoi ASC),
+        CONSTRAINT FK_PH_HocVien  FOREIGN KEY (MaHV)      REFERENCES dbo.HOC_VIEN (MaHV),
+        CONSTRAINT FK_PH_PhieuDK  FOREIGN KEY (MaPhieuDK) REFERENCES dbo.PHIEU_DANG_KY (MaPhieuDK),
+        CONSTRAINT FK_PH_LopHoc   FOREIGN KEY (MaLop)     REFERENCES dbo.LOP_HOC (MaLop),
+        CONSTRAINT FK_PH_GiaoVien FOREIGN KEY (MaGV)      REFERENCES dbo.GIAO_VIEN (MaGV),
+        CONSTRAINT FK_PH_QuanLy   FOREIGN KEY (MaQL)      REFERENCES dbo.QUAN_LY (MaQL)
+    );
+END
+GO
+
+-- ============================================================================
+-- PHẦN 3: TRIGGERS TỰ ĐỘNG ĐỒNG BỘ TỒN KHO (NHẬP KHO / XUẤT KHO / PHÁT QUÀ)
+-- ============================================================================
+
+-- 3.1. Trigger tự động CỘNG tồn kho khi nhập
+CREATE OR ALTER TRIGGER dbo.TRG_NHAP_KHO_CONG_TON
+ON dbo.CHI_TIET_NHAP_KHO
+AFTER INSERT
+AS
+BEGIN
+    UPDATE dc
+    SET dc.SoLuongTon = ISNULL(dc.SoLuongTon, 0) + i.TongSL
+    FROM dbo.DUNG_CU_KHO dc
+    JOIN (SELECT MaDungCu, SUM(SoLuong) AS TongSL FROM inserted GROUP BY MaDungCu) i
+      ON dc.MaDungCu = i.MaDungCu;
+END;
+GO
+
+-- 3.2. Trigger tự động KIỂM TRA & TRỪ tồn kho khi xuất (chặn xuất âm)
+CREATE OR ALTER TRIGGER dbo.TRG_XUAT_KHO_TRU_TON
+ON dbo.CHI_TIET_XUAT_KHO
+AFTER INSERT
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.DUNG_CU_KHO dc
+        JOIN (SELECT MaDungCu, SUM(SoLuong) AS TongSL FROM inserted GROUP BY MaDungCu) i
+          ON dc.MaDungCu = i.MaDungCu
+        WHERE ISNULL(dc.SoLuongTon, 0) < i.TongSL
+    )
+    BEGIN
+        RAISERROR(N'Không đủ số lượng tồn kho để xuất!', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
+    UPDATE dc
+    SET dc.SoLuongTon = dc.SoLuongTon - i.TongSL
+    FROM dbo.DUNG_CU_KHO dc
+    JOIN (SELECT MaDungCu, SUM(SoLuong) AS TongSL FROM inserted GROUP BY MaDungCu) i
+      ON dc.MaDungCu = i.MaDungCu;
+END;
+GO
+
+-- 3.3. Trigger tự động CẬP NHẬT tồn kho khi phát / hủy / xóa quà tặng ưu đãi
+CREATE OR ALTER TRIGGER dbo.TRG_PHAT_QUA_TANG_TONKHO
+ON dbo.PHAT_QUA_TANG
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @TongBienDong TABLE (
+        MaDungCu    VARCHAR(20) PRIMARY KEY,
+        TongThayDoi INT NOT NULL
+    );
+
+    -- + Hoàn kho khi xóa hoặc rời trạng thái 'DaPhat' (vd: DaPhat -> Huy)
+    -- - Trừ kho khi thêm mới hoặc chuyển sang trạng thái 'DaPhat'
+    INSERT INTO @TongBienDong (MaDungCu, TongThayDoi)
+    SELECT MaDungCu, SUM(ThayDoi)
+    FROM (
+        SELECT MaDungCu, SoLuongPhat AS ThayDoi
+        FROM deleted
+        WHERE TrangThai = N'DaPhat'
+
+        UNION ALL
+
+        SELECT MaDungCu, -SoLuongPhat AS ThayDoi
+        FROM inserted
+        WHERE TrangThai = N'DaPhat'
+    ) AS BienDong
+    GROUP BY MaDungCu
+    HAVING SUM(ThayDoi) <> 0;
+
+    IF NOT EXISTS (SELECT 1 FROM @TongBienDong)
+        RETURN;
+
+    -- Kiểm tra nếu có dụng cụ nào bị âm tồn kho -> Hủy giao dịch
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.DUNG_CU_KHO dc
+        JOIN @TongBienDong t ON dc.MaDungCu = t.MaDungCu
+        WHERE dc.SoLuongTon + t.TongThayDoi < 0
+    )
+    BEGIN
+        RAISERROR(N'Không đủ số lượng tồn kho trong DUNG_CU_KHO để phát quà!', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
+    -- Cập nhật tồn kho tự động
+    UPDATE dc
+    SET dc.SoLuongTon = dc.SoLuongTon + t.TongThayDoi
+    FROM dbo.DUNG_CU_KHO dc
+    JOIN @TongBienDong t ON dc.MaDungCu = t.MaDungCu;
+END;
+GO
+
+-- ============================================================================
+-- PHẦN 4: CHUẨN HÓA & BỔ SUNG DỮ LIỆU MẪU
+-- ============================================================================
+
+-- 4.1. Điền đủ 3 điểm thành phần cho các phiếu đánh giá cũ đang bị NULL (khớp với SoSao)
 UPDATE dbo.DANH_GIA_HLV
 SET
     SaoTanTam = ISNULL(SaoTanTam, SoSao),
     SaoDeHieu = ISNULL(SaoDeHieu, SoSao),
     SaoAnToan = ISNULL(SaoAnToan, SoSao)
 WHERE SaoTanTam IS NULL OR SaoDeHieu IS NULL OR SaoAnToan IS NULL;
+GO
 
--- 2. Gán lại MaHV, MaPhieuDK, MaLop thật theo đúng HLV (không trùng phiếu đã đánh giá)
+-- 4.2. Gán lại MaHV, MaPhieuDK, MaLop thật theo đúng HLV (không trùng phiếu đã đánh giá)
 ;WITH NullDG AS (
     SELECT
         MaDanhGia,
@@ -37,38 +289,15 @@ SET
 FROM dbo.DANH_GIA_HLV dg
 JOIN NullDG n       ON dg.MaDanhGia = n.MaDanhGia
 JOIN AvailablePDK a ON n.MaGV = a.MaGV AND n.rn = a.rn;
-
--- 3. Kiểm tra lại dữ liệu sau khi cập nhật
-SELECT MaDanhGia, MaGV, MaHV, MaPhieuDK, MaLop, SoSao, SaoTanTam, SaoDeHieu, SaoAnToan
-FROM dbo.DANH_GIA_HLV
-ORDER BY MaDanhGia DESC;
-USE [QUANLY_BOILOI_KINHNGU];
 GO
 
--- Thêm cột TrangThai cho bảng PHIEU_XUAT_KHO (HoanThanh / Huy)
-IF COL_LENGTH('dbo.PHIEU_XUAT_KHO', 'TrangThai') IS NULL
-BEGIN
-    ALTER TABLE dbo.PHIEU_XUAT_KHO
-    ADD TrangThai NVARCHAR(20) NULL CONSTRAINT DF_PHIEU_XUAT_KHO_TrangThai DEFAULT N'HoanThanh';
-END
-GO
-
+-- 4.3. Gán trạng thái mặc định cho các phiếu xuất kho cũ
 UPDATE dbo.PHIEU_XUAT_KHO
 SET TrangThai = N'HoanThanh'
 WHERE TrangThai IS NULL;
 GO
-USE [QUANLY_BOILOI_KINHNGU];
-GO
 
--- Thêm cột HienThiTrangChu cho bảng DANH_GIA_HLV (1 = Hiện trên trang chủ, 0 = Ẩn)
-IF COL_LENGTH('dbo.DANH_GIA_HLV', 'HienThiTrangChu') IS NULL
-BEGIN
-    ALTER TABLE dbo.DANH_GIA_HLV
-    ADD HienThiTrangChu BIT NOT NULL
-        CONSTRAINT DF_DANH_GIA_HLV_HienThiTrangChu DEFAULT 1;
-END
-GO
--- Thêm dụng cụ Chân vịt tập bơi vào khu Hỗ trợ học bơi
+-- 4.4. Thêm dụng cụ Chân vịt tập bơi vào khu Hỗ trợ học bơi
 IF NOT EXISTS (SELECT 1 FROM dbo.DUNG_CU_KHO WHERE MaDungCu = 'DC_HT03')
 BEGIN
     INSERT INTO dbo.DUNG_CU_KHO

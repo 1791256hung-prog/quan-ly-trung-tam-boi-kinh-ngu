@@ -1009,6 +1009,214 @@
 @media (max-width: 960px) {
   .hv-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ===== TAB HỒ SƠ & MẬT KHẨU QUẢN LÝ (ĐỒNG BỘ GIAO DIỆN GIÁO VIÊN) ===== */
+.ql-hoso-section {
+  padding-bottom: 115px;
+}
+.ql-hoso-wrap {
+  max-width: 760px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px 26px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+.ql-hoso-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+.ql-hoso-sub {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 18px;
+}
+.ql-hoso-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.ql-hoso-row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ql-field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 5px;
+}
+.ql-field input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ql-field input:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+.ql-field input:disabled,
+.ql-field input[readonly] {
+  background: #f1f5f9;
+  color: #475569;
+  cursor: not-allowed;
+}
+.ql-pwd-acc {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+.ql-pwd-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.ql-pwd-toggle:hover {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.ql-pwd-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.ql-pwd-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #dcfce7;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ql-pwd-panel {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.28s ease, opacity 0.22s ease, margin-top 0.22s ease;
+  margin-top: 0;
+}
+.ql-pwd-panel.open {
+  max-height: 460px;
+  opacity: 1;
+  margin-top: 12px;
+}
+.ql-pwd-box {
+  padding: 18px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.ql-pwd-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.ql-pwd-input-wrap input {
+  padding-right: 40px;
+}
+.ql-eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ql-eye-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.ql-pwd-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.ql-btn {
+  border: none;
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 13.2px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ql-btn-primary { background: #0284c7; color: #ffffff; }
+.ql-btn-primary:hover { background: #0369a1; }
+.ql-btn-green { background: #16a34a; color: #ffffff; }
+.ql-btn-green:hover { background: #15803d; }
+.ql-btn-outline { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+.ql-btn-outline:hover { background: #f1f5f9; }
+.ql-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Toast thông báo gọn (đặt trên nút nổi Quét QR để không đè nhau) */
+#qlToastBox {
+  position: fixed;
+  right: 24px;
+  bottom: 86px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 390px;
+}
+.ql-toast-item {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
+  border-left: 4px solid #22c55e;
+  animation: qlToastFadeUp 0.2s ease;
+}
+.ql-toast-item.error {
+  border-left-color: #ef4444;
+  background: #7f1d1d;
+}
+@keyframes qlToastFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 720px) {
+  .ql-hoso-row2 { grid-template-columns: 1fr; }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -1048,6 +1256,7 @@
 
         <li class="kn-menu-group">Hệ thống</li>
         <li data-tab="taikhoan" onclick="switchTab('taikhoan', this)">🔐 Quản lý Tài khoản</li>
+        <li data-tab="hoso" onclick="switchTab('hoso', this)">👤 Hồ sơ &amp; Mật khẩu</li>
       </ul>
     </aside>
 
@@ -1057,7 +1266,7 @@
         <h1 id="pageTitle">Tổng quan hệ thống</h1>
         <div class="topbar-right">
         <span id="connStatus" class="conn-badge">Đang kiểm tra SQL Server...</span>
-        <div class="user-badge" id="userInfo">👤 Quản lý</div>
+        <div class="user-badge" id="userInfo" onclick="switchTab('hoso')" style="cursor:pointer;" title="Xem Hồ sơ &amp; Đổi mật khẩu">👤 Quản lý</div>
 
         <!-- Nút Đăng xuất tròn ở góc trên -->
         <style>
@@ -3431,6 +3640,105 @@
         </div>
       </section>
 
+      <!-- TAB: HỒ SƠ & MẬT KHẨU QUẢN LÝ -->
+      <section id="hoso" class="section ql-hoso-section">
+        <div class="ql-hoso-wrap">
+          <!-- KHỐI 1: THÔNG TIN CÁ NHÂN QUẢN LÝ -->
+          <div class="ql-hoso-title">👤 Thông tin cá nhân Quản lý</div>
+          <div class="ql-hoso-sub">Cập nhật họ tên hiển thị, số điện thoại và email liên hệ của tài khoản quản lý trung tâm.</div>
+
+          <div class="ql-hoso-form">
+            <div class="ql-hoso-row2">
+              <div class="ql-field">
+                <label for="qlHsMaVaUser">Mã quản lý / Tên đăng nhập</label>
+                <input id="qlHsMaVaUser" type="text" readonly placeholder="Đang tải..." />
+              </div>
+              <div class="ql-field">
+                <label for="qlHsVaiTro">Vai trò hệ thống</label>
+                <input id="qlHsVaiTro" type="text" readonly value="Quản lý trung tâm" />
+              </div>
+            </div>
+
+            <div class="ql-field">
+              <label for="qlHsHoTen">Họ và tên *</label>
+              <input id="qlHsHoTen" type="text" placeholder="Nhập họ và tên quản lý" maxlength="100" />
+            </div>
+
+            <div class="ql-hoso-row2">
+              <div class="ql-field">
+                <label for="qlHsSDT">Số điện thoại</label>
+                <input id="qlHsSDT" type="text" placeholder="VD: 0905123456" maxlength="15" />
+              </div>
+              <div class="ql-field">
+                <label for="qlHsEmail">Email liên hệ</label>
+                <input id="qlHsEmail" type="email" placeholder="VD: quanly@kinhnguhue.vn" maxlength="100" />
+              </div>
+            </div>
+
+            <div style="margin-top:4px;">
+              <button type="button" id="btnLuuHoSoQL" class="ql-btn ql-btn-primary" onclick="luuHoSoQuanLy()">💾 Lưu thông tin cá nhân</button>
+            </div>
+          </div>
+
+          <!-- KHỐI 2: KHUNG GẬP (ACCORDION) ĐỔI MẬT KHẨU TÀI KHOẢN -->
+          <div class="ql-pwd-acc">
+            <button type="button" id="btnQlTogglePwd" class="ql-pwd-toggle" onclick="toggleQlPwdBox()" aria-expanded="false">
+              <span class="ql-pwd-toggle-left">
+                <span class="ql-pwd-ic">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span>
+                  <strong style="display:block;font-size:14px;color:#0f172a;">🔒 Đổi mật khẩu tài khoản</strong>
+                  <span style="display:block;font-size:12px;color:#64748b;font-weight:500;">Bấm vào đây để mở khung cập nhật mật khẩu mới</span>
+                </span>
+              </span>
+              <svg id="qlPwdArrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.22s ease;"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div id="qlChangePwdBox" class="ql-pwd-panel">
+              <div class="ql-pwd-box">
+                <div style="display:flex;flex-direction:column;gap:12px;max-width:460px;">
+                  <div class="ql-field">
+                    <label for="qlMkCu">Mật khẩu hiện tại *</label>
+                    <div class="ql-pwd-input-wrap">
+                      <input id="qlMkCu" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu đang dùng" />
+                      <button type="button" class="ql-eye-btn" onclick="toggleQlPwdEye('qlMkCu', this)" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu hiện tại">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="ql-field">
+                    <label for="qlMkMoi">Mật khẩu mới *</label>
+                    <div class="ql-pwd-input-wrap">
+                      <input id="qlMkMoi" type="password" autocomplete="new-password" placeholder="Ít nhất 4 ký tự" />
+                      <button type="button" class="ql-eye-btn" onclick="toggleQlPwdEye('qlMkMoi', this)" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu mới">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="ql-field">
+                    <label for="qlMkXacNhan">Xác nhận mật khẩu mới *</label>
+                    <div class="ql-pwd-input-wrap">
+                      <input id="qlMkXacNhan" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" />
+                      <button type="button" class="ql-eye-btn" onclick="toggleQlPwdEye('qlMkXacNhan', this)" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn xác nhận mật khẩu mới">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="ql-pwd-actions">
+                    <button type="button" id="btnLuuMatKhauQL" class="ql-btn ql-btn-green" onclick="doiMatKhauQuanLy()">🔑 Lưu mật khẩu mới</button>
+                    <button type="button" class="ql-btn ql-btn-outline" onclick="toggleQlPwdBox(false)">Hủy</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
 
 
     </main>
@@ -4187,7 +4495,8 @@
         taikhoan: 'Quản lý tài khoản người dùng',
         giaovien: 'Quản lý Huấn luyện viên',
         danhgia: 'Đánh giá & Phản hồi Huấn luyện viên',
-        luong: 'Tính lương Huấn luyện viên'
+        luong: 'Tính lương Huấn luyện viên',
+        hoso: 'Hồ sơ & Mật khẩu'
 
 
 
@@ -4202,6 +4511,7 @@
       if (tabId === 'giaovien') loadQuanLyGiaoVien();
       if (tabId === 'danhgia') loadQuanLyDanhGia();
       if (tabId === 'luong') loadBangLuongHLV();
+      if (tabId === 'hoso') loadHoSoQuanLy();
 
 
       if (tabId === 'totnghiep' || tabId === 'taikhoan') {
@@ -10839,6 +11149,237 @@ async function luuDangKyTrucTiep() {
     loadLichSuNhapKho();
   }
 })();
+</script>
+
+<!-- TOAST THÔNG BÁO CHO HỒ SƠ & MẬT KHẨU QUẢN LÝ -->
+<div id="qlToastBox"></div>
+
+<script>
+// ==================== HỒ SƠ & MẬT KHẨU QUẢN LÝ ====================
+let qlHoSoCache = null;
+
+function showQlToast(msg, isError = false) {
+  const box = document.getElementById('qlToastBox');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'ql-toast-item' + (isError ? ' error' : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s ease';
+  }, 3400);
+  setTimeout(() => el.remove(), 3700);
+}
+
+function getQlEyeSvg(isVisible) {
+  if (isVisible) {
+    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a20.8 20.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a20.8 20.8 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+  }
+  return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
+function toggleQlPwdEye(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const willShow = input.type === 'password';
+  input.type = willShow ? 'text' : 'password';
+  if (btn) btn.innerHTML = getQlEyeSvg(willShow);
+}
+
+function toggleQlPwdBox(forceState) {
+  const panel = document.getElementById('qlChangePwdBox');
+  const arrow = document.getElementById('qlPwdArrow');
+  const toggleBtn = document.getElementById('btnQlTogglePwd');
+  if (!panel) return;
+  const isOpen = typeof forceState === 'boolean' ? forceState : !panel.classList.contains('open');
+  panel.classList.toggle('open', isOpen);
+  if (arrow) arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+  if (!isOpen) {
+    ['qlMkCu', 'qlMkMoi', 'qlMkXacNhan'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.value = '';
+        inp.type = 'password';
+        const eyeBtn = inp.parentElement ? inp.parentElement.querySelector('.ql-eye-btn') : null;
+        if (eyeBtn) eyeBtn.innerHTML = getQlEyeSvg(false);
+      }
+    });
+  }
+}
+
+function dongBoTenQuanLyUI(hoTenMoi) {
+  const ten = String(hoTenMoi || '').trim();
+  if (!ten) return;
+  const userBadge = document.getElementById('userInfo');
+  if (userBadge) userBadge.innerText = '👤 ' + ten;
+  const greeting = document.getElementById('ovGreeting');
+  if (greeting) greeting.innerText = `Xin chào, ${ten} 👋`;
+  const nkNguoiLap = document.getElementById('nkNguoiLap');
+  if (nkNguoiLap) nkNguoiLap.textContent = ten;
+
+  try {
+    const stored = JSON.parse(localStorage.getItem('currentUser') || 'null') || {};
+    stored.name = ten;
+    if (qlHoSoCache && qlHoSoCache.maTK && !stored.maTK) stored.maTK = qlHoSoCache.maTK;
+    if (qlHoSoCache && qlHoSoCache.tenDangNhap && !stored.username) stored.username = qlHoSoCache.tenDangNhap;
+    localStorage.setItem('currentUser', JSON.stringify(stored));
+    if (typeof currentUser !== 'undefined' && currentUser) {
+      currentUser.name = ten;
+    }
+  } catch (_) {}
+}
+
+async function loadHoSoQuanLy() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('currentUser') || 'null') || (typeof currentUser !== 'undefined' ? currentUser : null);
+    const maTK = stored?.maTK || stored?.MaTK || '';
+    const username = stored?.username || stored?.TenDangNhap || '';
+
+    const qs = new URLSearchParams();
+    if (maTK) qs.set('maTK', maTK);
+    if (username) qs.set('username', username);
+    if (!maTK && !username) qs.set('username', 'admin');
+
+    const res = await fetch(`${API_BASE}/quanly/ho-so?${qs.toString()}`);
+    const data = await res.json();
+    if (!res.ok) {
+      showQlToast('Lỗi tải hồ sơ: ' + (data.error || 'Không thể tải dữ liệu'), true);
+      return;
+    }
+
+    qlHoSoCache = data;
+    const maVaUser = data.tenDangNhap ? `${data.maQL} (${data.tenDangNhap})` : (data.maQL || '—');
+    const vaiTroLabel = (String(data.vaiTro || '').toLowerCase() === 'quanly' || !data.vaiTro)
+      ? 'Quản lý trung tâm'
+      : data.vaiTro;
+
+    document.getElementById('qlHsMaVaUser').value = maVaUser;
+    document.getElementById('qlHsVaiTro').value = vaiTroLabel;
+    document.getElementById('qlHsHoTen').value = data.hoTen || '';
+    document.getElementById('qlHsSDT').value = data.soDienThoai || '';
+    document.getElementById('qlHsEmail').value = data.email || '';
+  } catch (err) {
+    console.error('Lỗi loadHoSoQuanLy:', err);
+    showQlToast('Không thể kết nối máy chủ để tải hồ sơ quản lý.', true);
+  }
+}
+
+async function luuHoSoQuanLy() {
+  const hoTen = (document.getElementById('qlHsHoTen')?.value || '').trim();
+  const soDienThoai = (document.getElementById('qlHsSDT')?.value || '').trim();
+  const email = (document.getElementById('qlHsEmail')?.value || '').trim();
+
+  if (!hoTen) {
+    showQlToast('Họ và tên không được để trống!', true);
+    document.getElementById('qlHsHoTen')?.focus();
+    return;
+  }
+  if (soDienThoai && !/^0\d{8,10}$/.test(soDienThoai)) {
+    showQlToast('Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 9–11 chữ số).', true);
+    document.getElementById('qlHsSDT')?.focus();
+    return;
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showQlToast('Email không đúng định dạng (VD: quanly@kinhnguhue.vn).', true);
+    document.getElementById('qlHsEmail')?.focus();
+    return;
+  }
+
+  const stored = JSON.parse(localStorage.getItem('currentUser') || 'null') || {};
+  const maQL = qlHoSoCache?.maQL || '';
+  const maTK = qlHoSoCache?.maTK || stored?.maTK || '';
+  if (!maQL && !maTK) {
+    showQlToast('Không xác định được mã tài khoản quản lý. Vui lòng tải lại trang.', true);
+    return;
+  }
+
+  const btn = document.getElementById('btnLuuHoSoQL');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/quanly/ho-so`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ maQL, maTK, hoTen, soDienThoai, email })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showQlToast('Lỗi: ' + (data.error || 'Cập nhật thất bại'), true);
+      return;
+    }
+
+    if (qlHoSoCache) {
+      qlHoSoCache.hoTen = hoTen;
+      qlHoSoCache.soDienThoai = soDienThoai;
+      qlHoSoCache.email = email;
+    }
+    dongBoTenQuanLyUI(hoTen);
+    showQlToast(data.message || 'Cập nhật thông tin cá nhân thành công!');
+  } catch (err) {
+    console.error('Lỗi luuHoSoQuanLy:', err);
+    showQlToast('Không thể kết nối máy chủ khi lưu thông tin.', true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function doiMatKhauQuanLy() {
+  const matKhauCu = document.getElementById('qlMkCu')?.value || '';
+  const matKhauMoi = document.getElementById('qlMkMoi')?.value || '';
+  const mkXacNhan = document.getElementById('qlMkXacNhan')?.value || '';
+
+  if (!matKhauCu || !matKhauMoi || !mkXacNhan) {
+    showQlToast('Vui lòng nhập đầy đủ mật khẩu hiện tại, mật khẩu mới và xác nhận.', true);
+    return;
+  }
+  if (matKhauMoi.length < 4) {
+    showQlToast('Mật khẩu mới phải có ít nhất 4 ký tự.', true);
+    document.getElementById('qlMkMoi')?.focus();
+    return;
+  }
+  if (matKhauMoi === matKhauCu) {
+    showQlToast('Mật khẩu mới phải khác mật khẩu hiện tại.', true);
+    document.getElementById('qlMkMoi')?.focus();
+    return;
+  }
+  if (matKhauMoi !== mkXacNhan) {
+    showQlToast('Xác nhận mật khẩu mới không khớp!', true);
+    document.getElementById('qlMkXacNhan')?.focus();
+    return;
+  }
+
+  const stored = JSON.parse(localStorage.getItem('currentUser') || 'null') || {};
+  const maTK = qlHoSoCache?.maTK || stored?.maTK || '';
+  if (!maTK) {
+    showQlToast('Không xác định được mã tài khoản quản lý.', true);
+    return;
+  }
+
+  const btn = document.getElementById('btnLuuMatKhauQL');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/quanly/doi-mat-khau`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ maTK, matKhauCu, matKhauMoi })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showQlToast('Lỗi: ' + (data.error || 'Đổi mật khẩu thất bại'), true);
+      return;
+    }
+
+    toggleQlPwdBox(false);
+    showQlToast(data.message || 'Đổi mật khẩu tài khoản thành công!');
+  } catch (err) {
+    console.error('Lỗi doiMatKhauQuanLy:', err);
+    showQlToast('Không thể kết nối máy chủ khi đổi mật khẩu.', true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 </script>
 </body>
 </html>

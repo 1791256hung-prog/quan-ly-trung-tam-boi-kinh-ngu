@@ -4165,6 +4165,188 @@ app.post('/api/quanly/dangky-tructiep', async (req, res) => {
 
 
 // =========================================================================
+// =========================================================================
+// PHÂN HỆ QUẢN LÝ: HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU
+// =========================================================================
+
+let _quanLyEmailColChecked = false;
+async function ensureQuanLyEmailColumn(pool) {
+  if (_quanLyEmailColChecked) return true;
+  try {
+    await pool.request().query(`
+      IF COL_LENGTH('dbo.QUAN_LY', 'Email') IS NULL
+      BEGIN
+        ALTER TABLE dbo.QUAN_LY ADD Email VARCHAR(100) NULL;
+      END
+    `);
+    _quanLyEmailColChecked = true;
+    return true;
+  } catch (err) {
+    console.warn('Không thể tự động kiểm tra/thêm cột Email cho dbo.QUAN_LY:', err.message);
+    try {
+      const checkRes = await pool.request().query(`SELECT COL_LENGTH('dbo.QUAN_LY', 'Email') AS HasCol`);
+      return Boolean(checkRes.recordset[0] && checkRes.recordset[0].HasCol);
+    } catch {
+      return false;
+    }
+  }
+}
+
+// 1. Lấy hồ sơ quản lý (theo maTK hoặc username)
+app.get('/api/quanly/ho-so', async (req, res) => {
+  try {
+    const maTK = String(req.query.maTK || '').trim();
+    const username = String(req.query.username || req.query.tenDangNhap || '').trim();
+    const maQL = String(req.query.maQL || '').trim();
+
+    if (!maTK && !username && !maQL) {
+      return res.status(400).json({ error: 'Thiếu thông tin định danh tài khoản quản lý (maTK hoặc username).' });
+    }
+
+    const pool = await poolPromise;
+    const hasEmailCol = await ensureQuanLyEmailColumn(pool);
+
+    const qlRes = await pool.request()
+      .input('maTK', sql.VarChar(20), maTK)
+      .input('username', sql.VarChar(50), username)
+      .input('maQL', sql.VarChar(20), maQL)
+      .query(`
+        SELECT TOP 1
+          ql.MaQL,
+          ql.MaTK,
+          tk.TenDangNhap,
+          ql.HoTen,
+          ql.SoDienThoai,
+          ${hasEmailCol ? 'ql.Email' : 'CAST(NULL AS VARCHAR(100)) AS Email'},
+          tk.VaiTro
+        FROM dbo.QUAN_LY ql
+        JOIN dbo.TAI_KHOAN tk ON ql.MaTK = tk.MaTK
+        WHERE (@maQL <> '' AND ql.MaQL = @maQL)
+           OR (@maTK <> '' AND ql.MaTK = @maTK)
+           OR (@username <> '' AND tk.TenDangNhap = @username)
+      `);
+
+    if (qlRes.recordset.length === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ quản lý tương ứng.' });
+    }
+
+    const row = qlRes.recordset[0];
+    res.json({
+      maQL: row.MaQL || '',
+      maTK: row.MaTK || '',
+      tenDangNhap: row.TenDangNhap || '',
+      hoTen: row.HoTen || '',
+      soDienThoai: row.SoDienThoai || '',
+      email: row.Email || '',
+      vaiTro: row.VaiTro || 'QuanLy'
+    });
+  } catch (err) {
+    console.error('Lỗi lấy hồ sơ quản lý:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2. Cập nhật thông tin cá nhân quản lý
+app.put('/api/quanly/ho-so', async (req, res) => {
+  try {
+    const maQL = String(req.body.maQL || '').trim();
+    const maTK = String(req.body.maTK || '').trim();
+    const hoTen = String(req.body.hoTen || '').trim();
+    const soDienThoai = String(req.body.soDienThoai || '').trim();
+    const email = String(req.body.email || '').trim();
+
+    if (!maQL && !maTK) {
+      return res.status(400).json({ error: 'Thiếu mã quản lý hoặc mã tài khoản cần cập nhật.' });
+    }
+    if (!hoTen) {
+      return res.status(400).json({ error: 'Họ và tên không được để trống.' });
+    }
+    if (soDienThoai && !/^0\d{8,10}$/.test(soDienThoai)) {
+      return res.status(400).json({ error: 'Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 9–11 chữ số).' });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Địa chỉ email không đúng định dạng.' });
+    }
+
+    const pool = await poolPromise;
+    const hasEmailCol = await ensureQuanLyEmailColumn(pool);
+
+    const request = pool.request()
+      .input('maQL', sql.VarChar(20), maQL)
+      .input('maTK', sql.VarChar(20), maTK)
+      .input('hoTen', sql.NVarChar(100), hoTen)
+      .input('sdt', sql.VarChar(15), soDienThoai || null);
+
+    let updateSql = `
+      UPDATE dbo.QUAN_LY
+      SET HoTen = @hoTen,
+          SoDienThoai = @sdt
+    `;
+    if (hasEmailCol) {
+      request.input('email', sql.VarChar(100), email || null);
+      updateSql += `, Email = @email`;
+    }
+    updateSql += `
+      WHERE (@maQL <> '' AND MaQL = @maQL)
+         OR (@maQL = '' AND @maTK <> '' AND MaTK = @maTK)
+    `;
+
+    const updRes = await request.query(updateSql);
+    if (!updRes.rowsAffected || updRes.rowsAffected[0] === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ quản lý để cập nhật.' });
+    }
+
+    res.json({
+      message: 'Cập nhật thông tin cá nhân thành công!',
+      hoSo: { maQL, maTK, hoTen, soDienThoai, email }
+    });
+  } catch (err) {
+    console.error('Lỗi cập nhật hồ sơ quản lý:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 3. Đổi mật khẩu tài khoản quản lý
+app.put('/api/quanly/doi-mat-khau', async (req, res) => {
+  try {
+    const maTK = String(req.body.maTK || '').trim();
+    const matKhauCu = req.body.matKhauCu !== undefined && req.body.matKhauCu !== null ? String(req.body.matKhauCu) : '';
+    const matKhauMoi = req.body.matKhauMoi !== undefined && req.body.matKhauMoi !== null ? String(req.body.matKhauMoi) : '';
+
+    if (!maTK || !matKhauCu || !matKhauMoi) {
+      return res.status(400).json({ error: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.' });
+    }
+    if (matKhauMoi.length < 4) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 4 ký tự.' });
+    }
+    if (matKhauMoi === matKhauCu) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+    }
+
+    const pool = await poolPromise;
+    const check = await pool.request()
+      .input('maTK', sql.VarChar(20), maTK)
+      .query(`SELECT MatKhau FROM dbo.TAI_KHOAN WHERE MaTK = @maTK`);
+
+    if (check.recordset.length === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản quản lý.' });
+    }
+    if (String(check.recordset[0].MatKhau) !== matKhauCu) {
+      return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng!' });
+    }
+
+    await pool.request()
+      .input('maTK', sql.VarChar(20), maTK)
+      .input('matKhauMoi', sql.VarChar(255), matKhauMoi)
+      .query(`UPDATE dbo.TAI_KHOAN SET MatKhau = @matKhauMoi WHERE MaTK = @maTK`);
+
+    res.json({ message: 'Đổi mật khẩu tài khoản thành công!' });
+  } catch (err) {
+    console.error('Lỗi đổi mật khẩu Quản lý:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // PHÂN HỆ GIÁO VIÊN / HUẤN LUYỆN VIÊN
 // =========================================================================
 
