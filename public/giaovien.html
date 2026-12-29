@@ -886,6 +886,10 @@
             <input id="hsSDT" type="text" />
           </div>
           <div class="field">
+            <label>Email liên hệ</label>
+            <input id="hsEmail" type="email" placeholder="VD: ten.hlv@kinhnguhue.vn" />
+          </div>
+          <div class="field">
             <label>Chuyên môn giảng dạy</label>
             <textarea id="hsChuyenMon" rows="3" placeholder="VD: Bơi ếch, bơi sải trẻ em, kèm 1:1..."></textarea>
           </div>
@@ -1169,6 +1173,7 @@
       document.getElementById('hsMaGV').value = `${gvHienTai.MaGV} (${gvHienTai.TenDangNhap})`;
       document.getElementById('hsHoTen').value = gvHienTai.HoTen || '';
       document.getElementById('hsSDT').value = gvHienTai.SoDienThoai || '';
+  if (document.getElementById('hsEmail')) document.getElementById('hsEmail').value = gvHienTai.Email || '';
       document.getElementById('hsChuyenMon').value = gvHienTai.ChuyenMon || '';
     }
 
@@ -1893,19 +1898,21 @@
     async function luuHoSoGV() {
       const hoTen = document.getElementById('hsHoTen').value.trim();
       const soDienThoai = document.getElementById('hsSDT').value.trim();
+  const email = document.getElementById('hsEmail')?.value.trim() || '';
       const chuyenMon = document.getElementById('hsChuyenMon').value.trim();
       if (!hoTen) return showToast('Họ tên không được để trống!', true);
 
       const res = await fetch(`${API_BASE}/giaovien/ho-so`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maGV: gvHienTai.MaGV, hoTen, soDienThoai, chuyenMon })
+        body: JSON.stringify({ maGV: gvHienTai.MaGV, hoTen, soDienThoai, email, chuyenMon })
       });
       const data = await res.json();
       if (!res.ok) return showToast('Lỗi: ' + data.error, true);
 
       gvHienTai.HoTen = hoTen;
       gvHienTai.SoDienThoai = soDienThoai;
+    gvHienTai.Email = email;
       gvHienTai.ChuyenMon = chuyenMon;
       dienThongTinGV();
       showToast(data.message);

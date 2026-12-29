@@ -4184,7 +4184,7 @@ app.get('/api/giaovien/ho-so', async (req, res) => {
         .input('tenDangNhap', sql.VarChar(50), tenDangNhap)
         .query(`
           SELECT TOP 1
-            gv.MaGV, gv.MaTK, gv.HoTen, gv.SoDienThoai, gv.ChuyenMon,
+            gv.MaGV, gv.MaTK, gv.HoTen, gv.SoDienThoai, gv.Email, gv.ChuyenMon,
             tk.TenDangNhap, tk.VaiTro, tk.TrangThai
           FROM dbo.GIAO_VIEN gv
           JOIN dbo.TAI_KHOAN tk ON gv.MaTK = tk.MaTK
@@ -4215,7 +4215,7 @@ app.get('/api/giaovien/ho-so', async (req, res) => {
 // 2. Cập nhật thông tin cá nhân & chuyên môn giáo viên
 app.put('/api/giaovien/ho-so', async (req, res) => {
   try {
-    const { maGV, hoTen, soDienThoai, chuyenMon } = req.body;
+    const { maGV, hoTen, soDienThoai, email = '', chuyenMon } = req.body;
     if (!maGV || !hoTen) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ tên giáo viên.' });
     }
@@ -4224,10 +4224,11 @@ app.put('/api/giaovien/ho-so', async (req, res) => {
       .input('maGV', sql.VarChar(20), maGV)
       .input('hoTen', sql.NVarChar(100), hoTen.trim())
       .input('sdt', sql.VarChar(20), (soDienThoai || '').trim())
+      .input('email', sql.VarChar(100), String(email || '').trim() || null)
       .input('chuyenMon', sql.NVarChar(255), (chuyenMon || '').trim())
       .query(`
         UPDATE dbo.GIAO_VIEN
-        SET HoTen = @hoTen, SoDienThoai = @sdt, ChuyenMon = @chuyenMon
+        SET HoTen = @hoTen, SoDienThoai = @sdt, Email = @email, ChuyenMon = @chuyenMon
         WHERE MaGV = @maGV
       `);
     res.json({ message: 'Cập nhật thông tin cá nhân thành công!' });
@@ -5046,6 +5047,7 @@ app.get('/api/quanly/giaovien', async (req, res) => {
         gv.MaTK,
         gv.HoTen,
         gv.SoDienThoai,
+        gv.Email,
         gv.ChuyenMon,
         tk.TenDangNhap,
         tk.TrangThai AS TrangThaiTK,
@@ -5072,7 +5074,7 @@ app.get('/api/quanly/giaovien', async (req, res) => {
 
 // 2. Thêm HLV mới (Transaction: tự sinh MaTK + MaGV, lưu đồng bộ TAI_KHOAN & GIAO_VIEN)
 app.post('/api/quanly/giaovien', async (req, res) => {
-  const { hoTen, soDienThoai, chuyenMon = '', tenDangNhap, matKhau } = req.body;
+  const { hoTen, soDienThoai, email = '', chuyenMon = '', tenDangNhap, matKhau } = req.body;
   const cleanTen = String(hoTen || '').trim();
   const cleanSdt = String(soDienThoai || '').trim();
   const cleanUser = String(tenDangNhap || '').trim();
@@ -5114,10 +5116,11 @@ app.post('/api/quanly/giaovien', async (req, res) => {
       .input('MaTK', sql.VarChar(20), maTK)
       .input('HoTen', sql.NVarChar(100), cleanTen)
       .input('SoDienThoai', sql.VarChar(20), cleanSdt)
+      .input('Email', sql.VarChar(100), String(email || '').trim() || null)
       .input('ChuyenMon', sql.NVarChar(255), String(chuyenMon || '').trim())
       .query(`
-        INSERT INTO dbo.GIAO_VIEN (MaGV, MaTK, HoTen, SoDienThoai, ChuyenMon)
-        VALUES (@MaGV, @MaTK, @HoTen, @SoDienThoai, @ChuyenMon)
+        INSERT INTO dbo.GIAO_VIEN (MaGV, MaTK, HoTen, SoDienThoai, Email, ChuyenMon)
+        VALUES (@MaGV, @MaTK, @HoTen, @SoDienThoai, @Email, @ChuyenMon)
       `);
 
     await tx.commit();
@@ -5139,7 +5142,7 @@ app.post('/api/quanly/giaovien', async (req, res) => {
 app.put('/api/quanly/giaovien/:maGV', async (req, res) => {
   try {
     const { maGV } = req.params;
-    const { hoTen, soDienThoai, chuyenMon = '' } = req.body;
+    const { hoTen, soDienThoai, email = '', chuyenMon = '' } = req.body;
     if (!hoTen || !hoTen.trim()) {
       return res.status(400).json({ error: 'Họ tên HLV không được để trống.' });
     }
@@ -5149,10 +5152,11 @@ app.put('/api/quanly/giaovien/:maGV', async (req, res) => {
       .input('MaGV', sql.VarChar(20), maGV)
       .input('HoTen', sql.NVarChar(100), hoTen.trim())
       .input('SoDienThoai', sql.VarChar(20), String(soDienThoai || '').trim())
+      .input('Email', sql.VarChar(100), String(email || '').trim() || null)
       .input('ChuyenMon', sql.NVarChar(255), String(chuyenMon || '').trim())
       .query(`
         UPDATE dbo.GIAO_VIEN
-        SET HoTen = @HoTen, SoDienThoai = @SoDienThoai, ChuyenMon = @ChuyenMon
+        SET HoTen = @HoTen, SoDienThoai = @SoDienThoai, Email = @Email, ChuyenMon = @ChuyenMon
         WHERE MaGV = @MaGV
       `);
 
