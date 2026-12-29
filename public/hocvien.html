@@ -1349,6 +1349,7 @@ body { background: #f8fafc; }
 }
  </style>
   <link rel="stylesheet" href="su-kien.css" />
+  <link rel="stylesheet" href="ho-chieu.css" />
 </head>
 <body>
     <header class="navbar">
@@ -1407,8 +1408,9 @@ body { background: #f8fafc; }
   </button>
   <button type="button" class="hv-nav-btn" data-view="schedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
   <button type="button" class="hv-nav-btn" data-view="gifts" onclick="switchHvView('gifts')">
-    🎁 Quà tặng của tôi <span class="hv-nav-badge" id="navCntGifts">0</span>
+    Quà tặng của tôi <span class="hv-nav-badge" id="navCntGifts">0</span>
   </button>
+  <button type="button" class="hv-nav-btn" data-view="passport" onclick="switchHvView('passport')">Hộ chiếu Kình Ngư</button>
   <button type="button" class="hv-nav-btn" data-view="shop" onclick="openHvGianHang()">🛍️ Gian hàng dụng cụ</button>
   <button type="button" class="hv-nav-btn" data-view="profile" onclick="switchHvView('profile')">👤 Thông tin cá nhân</button>
 </div>
@@ -1495,6 +1497,7 @@ body { background: #f8fafc; }
     </div>
   </div>
 </div>
+        </div>
 
 
         <!-- KHÓA HỌC CỦA TÔI -->
@@ -1602,6 +1605,24 @@ body { background: #f8fafc; }
             </button>
           </div>
           <div id="hvMyGiftsContent" style="font-size:13.5px;color:#64748b;">Đang tải danh sách quà tặng...</div>
+        </section>
+
+        <!-- HỘ CHIẾU KÌNH NGƯ (5 MỐC KỸ NĂNG + HUY HIỆU + CHỨNG NHẬN QR) -->
+        <section id="secPassport" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:18px;display:flex;align-items:center;gap:8px;">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+                Hộ chiếu Kình Ngư &amp; Chứng nhận tốt nghiệp
+              </h3>
+              <div style="font-size:13px;color:#64748b;margin-top:3px;">Theo dõi đường bơi 5 mốc kỹ năng, kệ huy hiệu thành tích và tải/in Chứng nhận tốt nghiệp có mã QR xác thực.</div>
+            </div>
+            <button type="button" onclick="window.KNHoChieu && window.KNHoChieu.loadHocVienPassport()" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Làm mới
+            </button>
+          </div>
+          <div id="hvPassportContent" style="font-size:13.5px;color:#64748b;">Đang tải Hộ chiếu Kình Ngư...</div>
         </section>
 
         <!-- MỞ BỌC PHẦN KHÓA HỌC CHƯA ĐĂNG KÝ -->
@@ -2799,7 +2820,11 @@ body { background: #f8fafc; }
       const secProfile = document.getElementById('secProfile');
       const secSchedule = document.getElementById('secSchedule');
       const secGifts = document.getElementById('secMyGifts');
+      const secPassport = document.getElementById('secPassport');
       const secShop = document.getElementById('hvShopSection');
+
+      document.getElementById('detailView')?.classList.add('hidden');
+      document.getElementById('catalogView')?.classList.remove('hidden');
 
       if (secShop) secShop.style.display = 'none';
       document.querySelectorAll('.hv-shop-hidden').forEach(el => el.classList.remove('hv-shop-hidden'));
@@ -2808,7 +2833,14 @@ body { background: #f8fafc; }
       if (secOther) secOther.style.display = (view === 'all' || view === 'other') ? 'block' : 'none';
       if (secProfile) secProfile.style.display = (view === 'profile') ? 'block' : 'none';
       if (secSchedule) secSchedule.style.display = isSchedule ? 'block' : 'none';
-      if (secGifts) secGifts.style.display = (view === 'gifts') ? 'block' : 'none';
+      if (secGifts) {
+        secGifts.classList.remove('hidden');
+        secGifts.style.display = (view === 'gifts') ? 'block' : 'none';
+      }
+      if (secPassport) {
+        secPassport.classList.remove('hidden');
+        secPassport.style.display = (view === 'passport') ? 'block' : 'none';
+      }
       const welcomeBox = document.querySelector('.hv-welcome-box');
       if (welcomeBox) welcomeBox.style.display = (view === 'all') ? 'block' : 'none';
 
@@ -2818,6 +2850,7 @@ body { background: #f8fafc; }
         other: 'Khóa học khác',
         schedule: 'Thời khóa biểu',
         gifts: 'Quà tặng của tôi',
+        passport: 'Hộ chiếu Kình Ngư',
         profile: 'Thông tin cá nhân'
       };
       const bc = document.getElementById('breadcrumb');
@@ -2834,6 +2867,9 @@ body { background: #f8fafc; }
       if (isSchedule) renderMySchedule();
       if (view === 'gifts' && window.KNSuKien && typeof window.KNSuKien.loadHocVienMyGifts === 'function') {
         window.KNSuKien.loadHocVienMyGifts();
+      }
+      if (view === 'passport' && window.KNHoChieu && typeof window.KNHoChieu.loadHocVienPassport === 'function') {
+        window.KNHoChieu.loadHocVienPassport();
       }
     }
 
@@ -4562,6 +4598,8 @@ body { background: #f8fafc; }
     book: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
     grid: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
     calendar: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    gift: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg>',
+    passport: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 16h8"/></svg>',
     bag: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
     user: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
     search: '<svg class="kn-svg-ico" viewBox="0 0 24 24" style="color:#64748b"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
@@ -4575,10 +4613,10 @@ body { background: #f8fafc; }
   }
 
   function applyFixes() {
-    // 1. Tự động sửa lỗi thiếu thẻ đóng </div> của .hv-welcome-box
+    // 1. Tự động sửa lỗi thiếu thẻ đóng </div> của .hv-welcome-box (bảo vệ mọi section con)
     const welcomeBox = document.querySelector('.hv-welcome-box');
     if (welcomeBox && welcomeBox.parentElement) {
-      ['secMyCourses', 'secProfile', 'secSchedule', 'secOtherCourses'].forEach((id) => {
+      ['secMyCourses', 'secProfile', 'secSchedule', 'secMyGifts', 'secPassport', 'secOtherCourses'].forEach((id) => {
         const sec = document.getElementById(id);
         if (sec && welcomeBox.contains(sec)) {
           welcomeBox.parentElement.appendChild(sec);
@@ -4597,12 +4635,14 @@ body { background: #f8fafc; }
       el.innerHTML = `${topIcons[idx] || ''}<span>${text}</span>`;
     });
 
-    // 3. Thay emoji trong Sidebar Menu (giữ nguyên badge số đếm)
+    // 3. Thay emoji trong Sidebar Menu (giữ nguyên badge số đếm & hỗ trợ đủ Quà tặng + Hộ chiếu)
     const navMap = {
       all: ICONS.home,
       mine: ICONS.book,
       other: ICONS.grid,
       schedule: ICONS.calendar,
+      gifts: ICONS.gift,
+      passport: ICONS.passport,
       shop: ICONS.bag,
       profile: ICONS.user
     };
@@ -4610,11 +4650,13 @@ body { background: #f8fafc; }
       const view = btn.dataset.view;
       const badge = btn.querySelector('.hv-nav-badge');
       const badgeHtml = badge ? badge.outerHTML : '';
-      const rawText = Array.from(btn.childNodes)
+      const directText = Array.from(btn.childNodes)
         .filter((n) => n.nodeType === 3)
         .map((n) => n.textContent)
-        .join(' ');
-      const cleanText = stripEmoji(rawText);
+        .join(' ')
+        .trim();
+      const spanText = (btn.querySelector('span:not(.hv-nav-badge)')?.textContent || '').trim();
+      const cleanText = stripEmoji(directText || spanText);
       btn.innerHTML = `${navMap[view] || ''}<span>${cleanText}</span>${badgeHtml}`;
     });
 
@@ -5799,6 +5841,7 @@ function openStudentQrModal() {
 })();
 </script>
 <script src="su-kien.js"></script>
+<script src="ho-chieu.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.KNSuKien) return;

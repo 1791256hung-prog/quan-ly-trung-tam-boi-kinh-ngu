@@ -450,6 +450,7 @@
       margin-top: 4px;
     }
   </style>
+  <link rel="stylesheet" href="ho-chieu.css" />
 </head>
 <body>
 
@@ -1420,7 +1421,15 @@
             <td>NS: ${hv.NamSinh || '—'}<div>${hv.SoDienThoai ? `<a class="phone-link" href="tel:${hv.SoDienThoai}">📞 ${hv.SoDienThoai}</a>` : '<span style="font-size:12px;color:#94a3b8;">Chưa có SĐT</span>'}</div></td>
             <td>${badgeSucKhoe(hv.TinhTrangSucKhoe)}</td>
             <td>${renderTienDo(hv.SoBuoiDaHoc, hv.SoBuoiChuan)}</td>
-            <td>${badgeTrangThai(hv.TrangThaiKhoaHoc)}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${badgeTrangThai(hv.TrangThaiKhoaHoc)}
+                <button type="button" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:5px;background:#f0f9ff;color:#0369a1;border:1px solid #7dd3fc;padding:4px 9px;font-size:12px;font-weight:700;" onclick="window.KNHoChieu && window.KNHoChieu.openGiaoVienDrawer('${escGvHtml(hv.MaPhieuDK)}')">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+                  Hộ chiếu KN
+                </button>
+              </div>
+            </td>
           </tr>
         `).join('')
         : '<tr><td colspan="5" class="empty-state">Lớp này hiện chưa có học viên chính thức.</td></tr>';
@@ -1499,11 +1508,13 @@
             const daDuBuoiChoDG = (hv.TrangThaiKhoaHoc === 'ChoDanhGia' || (hv.TrangThaiKhoaHoc === 'DangHoc' && daHoc >= chuan));
             const tenEscAttr = String(hv.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
+            const nutHoChieu = `<button type="button" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:5px;background:#f0f9ff;color:#0369a1;border:1px solid #7dd3fc;" onclick="window.KNHoChieu && window.KNHoChieu.openGiaoVienDrawer('${escGvHtml(hv.MaPhieuDK)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><line x1="8" y1="16" x2="16" y2="16"/></svg>Hộ chiếu KN</button>`;
+
             let nutThaoTac = '';
             if (hv.DaDiemDanhCaNay) {
-              nutThaoTac = '<span class="badge b-green">✓ Đã điểm danh hôm nay</span>';
+              nutThaoTac = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="badge b-green">✓ Đã điểm danh hôm nay</span>${nutHoChieu}</div>`;
             } else if (daDuBuoiChoDG) {
-              nutThaoTac = `<button class="btn btn-orange btn-sm" onclick="nhaySangDanhGiaHV('${tenEscAttr}')">📝 Đánh giá ngay</button>`;
+              nutThaoTac = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><button class="btn btn-orange btn-sm" onclick="nhaySangDanhGiaHV('${tenEscAttr}')">📝 Đánh giá ngay</button>${nutHoChieu}</div>`;
             } else {
               nutThaoTac = `
                 <div style="display:flex;flex-direction:column;gap:6px;">
@@ -1511,6 +1522,7 @@
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button class="btn btn-green btn-sm" onclick="xacNhanDiemDanh('${escGvHtml(hv.MaPhieuDK)}', null, 'ChinhThuc', null, 'dd-note-${escGvHtml(hv.MaPhieuDK)}')">✅ Điểm danh có mặt</button>
                     <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openSmartMakeupModal({ maPhieuDK:'${escGvHtml(hv.MaPhieuDK)}', hoTen:'${tenEscAttr}', maHV:'${escGvHtml(hv.MaHV)}' })">🔄 Xin học bù</button>
+                    ${nutHoChieu}
                   </div>
                 </div>
               `;
@@ -2110,5 +2122,6 @@ function exportLopHocVienExcel() {
   URL.revokeObjectURL(url);
 }
 </script>
+<script src="ho-chieu.js"></script>
 </body>
 </html>
