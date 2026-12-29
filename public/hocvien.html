@@ -1568,6 +1568,18 @@ body { background: #f8fafc; }
             </button>
           </div>
           <div id="hvScheduleContent"></div>
+          <div id="hvMakeupScheduleWrap" style="margin-top:22px;padding-top:18px;border-top:1.5px dashed #e2e8f0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div>
+                <h4 style="margin:0;color:#0f172a;font-size:16.5px;">🔄 Lịch học bù của tôi</h4>
+                <div style="font-size:12.5px;color:#64748b;margin-top:2px;">Theo dõi ngày bù, ca bơi, lớp ghép và trạng thái duyệt từ trung tâm.</div>
+              </div>
+              <button type="button" onclick="loadHvMakeupSchedule()" style="padding:6px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12.5px;font-weight:600;cursor:pointer;">
+                🔄 Làm mới
+              </button>
+            </div>
+            <div id="hvMakeupScheduleBody" style="font-size:13.5px;color:#64748b;">Đang tải lịch học bù...</div>
+          </div>
         </section>
 
 
@@ -5267,6 +5279,153 @@ function openStudentQrModal() {
   const obs = new MutationObserver(scheduleGiftSync);
   obs.observe(document.body, { childList: true, subtree: true });
   scheduleGiftSync();
+})();
+</script>
+
+<script>
+(function () {
+  function escHB(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function fmtDateWithDay(iso) {
+    if (!iso) return 'Chưa xác định';
+    const parts = String(iso).slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return iso;
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    const thu = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][d.getDay()] || '';
+    const dd = String(parts[2]).padStart(2, '0');
+    const mm = String(parts[1]).padStart(2, '0');
+    return `${thu}, ${dd}/${mm}/${parts[0]}`;
+  }
+
+  function getHvIdentity() {
+    try {
+      if (typeof hvDashboardData !== 'undefined' && hvDashboardData?.hocVien) {
+        return {
+          maHV: hvDashboardData.hocVien.MaHV || '',
+          username: hvDashboardData.hocVien.TenDangNhap || ''
+        };
+      }
+    } catch (_) {}
+
+    const tryKeys = ['currentUser', 'user', 'hocvienUser', 'kinhngu_user'];
+    for (const k of tryKeys) {
+      for (const store of [localStorage, sessionStorage]) {
+        try {
+          const raw = store.getItem(k);
+          if (!raw || raw[0] !== '{') continue;
+          const u = JSON.parse(raw);
+          if (u && (u.maHV || u.MaHV || u.username || u.TenDangNhap)) {
+            return { maHV: u.maHV || u.MaHV || '', username: u.username || u.TenDangNhap || '' };
+          }
+        } catch (_) {}
+      }
+    }
+    return { maHV: '', username: '' };
+  }
+
+  function renderStatusPill(code) {
+    if (code === 'DA_XEP') {
+      return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#15803d;border:1px solid #86efac;">✅ Đã duyệt • Sắp học bù</span>';
+    }
+    if (code === 'CHO') {
+      return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;">⏳ Chờ Quản lý duyệt</span>';
+    }
+    if (code === 'HOAN_THANH') {
+      return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">🏊 Đã điểm danh bù</span>';
+    }
+    return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;">❌ Đã hủy / Từ chối</span>';
+  }
+
+  function updateScheduleNavBadge(countActive) {
+    ['topNavSchedule'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      let b = btn.querySelector('.hv-bu-badge');
+      if (countActive > 0) {
+        if (!b) {
+          b = document.createElement('span');
+          b.className = 'hv-bu-badge';
+          b.style.cssText = 'margin-left:6px;padding:1px 7px;border-radius:999px;background:#f59e0b;color:#fff;font-size:11px;font-weight:800;';
+          btn.appendChild(b);
+        }
+        b.textContent = countActive + ' bù';
+      } else if (b) {
+        b.remove();
+      }
+    });
+  }
+
+  window.loadHvMakeupSchedule = async function () {
+    const body = document.getElementById('hvMakeupScheduleBody');
+    const iden = getHvIdentity();
+    if (!iden.maHV && !iden.username) return;
+
+    try {
+      const qs = new URLSearchParams(iden).toString();
+      const res = await fetch(`${window.location.origin}/api/hocvien/lich-hoc-bu?${qs}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi tải lịch học bù');
+
+      const list = Array.isArray(data.danhSach) ? data.danhSach : [];
+      const activeCount = list.filter(x => x.TrangThaiCode === 'DA_XEP' || x.TrangThaiCode === 'CHO').length;
+      updateScheduleNavBadge(activeCount);
+
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = '<div style="padding:16px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;text-align:center;">Bạn hiện chưa có phiếu học bù nào. Khi cần xin nghỉ và học bù, hãy báo trước với Huấn luyện viên phụ trách.</div>';
+        return;
+      }
+
+      body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;">' + list.map(item => {
+        const isActive = item.TrangThaiCode === 'DA_XEP';
+        const borderCol = isActive ? '#86efac' : (item.TrangThaiCode === 'CHO' ? '#fcd34d' : '#e2e8f0');
+        const bgCol = isActive ? '#f0fdf4' : (item.TrangThaiCode === 'CHO' ? '#fffbeb' : '#ffffff');
+        const caText = [item.TenCaBu || item.MaCaBu || 'Chưa xếp ca', item.KhungGio ? `(${item.KhungGio})` : ''].filter(Boolean).join(' ');
+
+        return `
+          <div style="background:${bgCol};border:1.5px solid ${borderCol};border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div style="font-weight:800;color:#0f172a;font-size:14.5px;">📅 ${escHB(fmtDateWithDay(item.NgayHocBu))}</div>
+              ${renderStatusPill(item.TrangThaiCode)}
+            </div>
+            <div style="font-size:13px;color:#334155;line-height:1.55;">
+              <div>⏰ <b>Ca bơi:</b> ${escHB(caText)}</div>
+              <div>🏊 <b>Lớp ghép bù:</b> ${escHB(item.MaLopBu || 'Chờ phân lớp')} • ${escHB(item.TenKhoaHoc)}</div>
+              <div>👨‍🏫 <b>Huấn luyện viên:</b> ${escHB(item.TenHLVBu)}</div>
+              ${item.NgayNghi ? `<div style="color:#64748b;font-size:12.5px;">📌 Bù cho buổi nghỉ ngày ${escHB(fmtDateWithDay(item.NgayNghi))}${item.LyDo ? ' • ' + escHB(item.LyDo) : ''}</div>` : ''}
+            </div>
+            ${isActive ? '<div style="font-size:12px;color:#166534;background:#dcfce7;padding:7px 10px;border-radius:8px;">💡 Vui lòng đến bể sớm 10 phút và quét mã QR điểm danh khi vào buổi học bù.</div>' : ''}
+          </div>`;
+      }).join('') + '</div>';
+    } catch (err) {
+      if (body) {
+        body.innerHTML = `<div style="padding:14px;border-radius:10px;background:#fef2f2;color:#b91c1c;">Không thể tải lịch học bù (${escHB(err.message)}).</div>`;
+      }
+    }
+  };
+
+  if (typeof window.openMySchedule === 'function') {
+    const _origOpen = window.openMySchedule;
+    window.openMySchedule = function (...args) {
+      const r = _origOpen.apply(this, args);
+      loadHvMakeupSchedule();
+      return r;
+    };
+  }
+
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const iden = getHvIdentity();
+    if (iden.maHV || iden.username || tries >= 15) {
+      clearInterval(timer);
+      if (iden.maHV || iden.username) loadHvMakeupSchedule();
+    }
+  }, 400);
 })();
 </script>
 </body>

@@ -2079,9 +2079,9 @@ async function getHocBuMeta(pool) {
             if (def.toLowerCase().includes(trangThaiCol.toLowerCase())) {
                 const matches = [...def.matchAll(/N?'([^']+)'/g)].map(m => m[1]);
                 if (matches.length) {
-                    const pick = (re, fb) => matches.find(v => re.test(v)) || fb;
-                    statusMap.CHO = pick(/cho/i, matches[0]);
-                    statusMap.DA_XEP = pick(/xep|duyet|dieu/i, matches[0]);
+                    const pick = (re, fb, excl) => matches.find(v => re.test(v) && (!excl || !excl.test(v))) || fb;
+                    statusMap.CHO = pick(/cho/i, matches[0], /tu.*choi/i);
+                    statusMap.DA_XEP = pick(/xep|duyet|dieu/i, matches[0], /cho/i);
                     statusMap.HOAN_THANH = pick(/hoan|da.*hoc|da.*bu|diem.*danh|xong/i, statusMap.DA_XEP);
 
                     statusMap.HUY = pick(/huy|tu.*choi/i, matches[matches.length - 1]);
@@ -2102,8 +2102,8 @@ async function getHocBuMeta(pool) {
 
 function normalizeHocBuStatus(rawVal) {
     const s = String(rawVal || '').toLowerCase();
-    if (!s || s.includes('cho')) return 'CHO';
     if (s.includes('huy') || s.includes('tuchoi') || s.includes('tu_choi')) return 'HUY';
+    if (!s || s.includes('cho')) return 'CHO';
     if (s.includes('hoan') || s.includes('dahoc') || s.includes('dabu') || s.includes('xong')) return 'HOAN_THANH';
     if (/hoan|da.*hoc|da.*bu|diem.*danh|xong/i.test(s)) return 'HOAN_THANH';
 
@@ -7906,6 +7906,103 @@ app.put('/api/hocbu/:maPhieuHB/tu-choi', async (req, res) => {
 });
 
 // ==================== MÃ QR NHẬN QUÀ ƯU ĐÃI (GIFT|PQ...) ====================
+// Lay danh sach lich hoc bu cua hoc vien (cho Cong Hoc vien)
+app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    let maHV = String(req.query.maHV || '').trim();
+    const username = String(req.query.username || '').trim();
+
+    if (!maHV && username) {
+      const hvRes = await pool.request()
+        .input('username', sql.VarChar(100), username)
+        .query(`
+          SELECT TOP 1 hv.MaHV
+          FROM dbo.HOC_VIEN hv
+          JOIN dbo.TAI_KHOAN tk ON hv.MaTK = tk.MaTK
+          WHERE tk.TenDangNhap = @username
+        `);
+      maHV = hvRes.recordset?.[0]?.MaHV || '';
+    }
+
+    if (!maHV) {
+      return res.json({ maHV: '', danhSach: [] });
+    }
+
+    const meta = await getHocBuMeta(pool);
+    const lopBuJoin = meta.lopBuCol
+      ? `LEFT JOIN dbo.LOP_HOC lb ON hb.[${meta.lopBuCol}] = lb.MaLop`
+      : 'LEFT JOIN dbo.LOP_HOC lb ON 1=0';
+    const caBuJoin = meta.caBuCol
+      ? `LEFT JOIN dbo.CA_HOC ca ON hb.[${meta.caBuCol}] = ca.MaCa`
+      : 'LEFT JOIN dbo.CA_HOC ca ON 1=0';
+
+    const rs = await pool.request()
+      .input('maHV', sql.VarChar(20), maHV)
+      .query(`
+        SELECT hb.*, p.MaPhieuDK, p.MaLop AS MaLopGoc, kh.TenKhoaHoc,
+               gvg.HoTen AS TenHLVGoc,
+               gvb.HoTen AS TenHLVBu,
+               ca.TenCa AS TenCaBu, ca.GioBatDau, ca.GioKetThuc
+        FROM dbo.PHIEU_HOC_BU hb
+        JOIN dbo.PHIEU_DANG_KY p ON hb.[${meta.pdkCol}] = p.MaPhieuDK
+        LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+        LEFT JOIN dbo.KHOA_HOC kh ON ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) = kh.MaKhoaHoc
+        LEFT JOIN dbo.GIAO_VIEN gvg ON lg.MaGV = gvg.MaGV
+        ${lopBuJoin}
+        LEFT JOIN dbo.GIAO_VIEN gvb ON lb.MaGV = gvb.MaGV
+        ${caBuJoin}
+        WHERE p.MaHV = @maHV
+        ORDER BY hb.[${meta.pkCol}] DESC
+      `);
+
+    const fmtDate = (d) => {
+      if (!d) return '';
+      if (d instanceof Date) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      return String(d).slice(0, 10);
+    };
+    const fmtTime = (t) => {
+      if (!t) return '';
+      if (t instanceof Date) {
+        return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
+      }
+      return String(t).slice(0, 5);
+    };
+
+    const danhSach = (rs.recordset || []).map(r => {
+      const rawSt = meta.trangThaiCol ? r[meta.trangThaiCol] : (r.TrangThaiBu || r.TrangThai || '');
+      const bd = fmtTime(r.GioBatDau);
+      const kt = fmtTime(r.GioKetThuc);
+      return {
+        MaPhieuHB: r[meta.pkCol],
+        MaPhieuDK: r[meta.pdkCol],
+        TenKhoaHoc: r.TenKhoaHoc || 'Khóa bơi',
+        MaLopGoc: r.MaLopGoc || '',
+        MaLopBu: meta.lopBuCol ? (r[meta.lopBuCol] || '') : (r.MaLopBu || ''),
+        TenHLVBu: r.TenHLVBu || r.TenHLVGoc || 'HLV trung tâm',
+        NgayNghi: meta.ngayNghiCol ? fmtDate(r[meta.ngayNghiCol]) : '',
+        NgayHocBu: meta.ngayBuCol ? fmtDate(r[meta.ngayBuCol]) : fmtDate(r.NgayHocBu),
+        MaCaBu: meta.caBuCol ? (r[meta.caBuCol] || '') : (r.CaHocBu || ''),
+        TenCaBu: r.TenCaBu || (meta.caBuCol ? r[meta.caBuCol] : ''),
+        KhungGio: (bd && kt) ? `${bd}–${kt}` : '',
+        LyDo: meta.lyDoCol ? (r[meta.lyDoCol] || '') : '',
+        TrangThaiRaw: rawSt || '',
+        TrangThaiCode: normalizeHocBuStatus(rawSt)
+      };
+    });
+
+    const rank = { DA_XEP: 1, CHO: 2, HOAN_THANH: 3, HUY: 4 };
+    danhSach.sort((a, b) => (rank[a.TrangThaiCode] || 9) - (rank[b.TrangThaiCode] || 9));
+
+    res.json({ maHV, danhSach });
+  } catch (err) {
+    console.error('Loi GET /api/hocvien/lich-hoc-bu:', err);
+    res.status(500).json({ error: 'Không tải được lịch học bù của học viên.' });
+  }
+});
+
 app.get('/api/hocvien/qua-tang', async (req, res) => {
   try {
     const pool = await poolPromise;
