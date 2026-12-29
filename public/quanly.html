@@ -1219,6 +1219,7 @@
 }
 </style>
 <link rel="stylesheet" href="su-kien.css" />
+<link rel="stylesheet" href="lan-boi.css" />
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -1246,6 +1247,7 @@
         <li class="kn-menu-group">Đào tạo</li>
         <li data-tab="khoahoc" onclick="switchTab('khoahoc', this)">🏊 Quản lý Khóa học</li>
         <li data-tab="thoikhoabieu" onclick="switchTab('thoikhoabieu', this)">📅 Thời khóa biểu lớp</li>
+        <li data-tab="lanboi" onclick="switchTab('lanboi', this)" style="display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="18" r="1.5" fill="currentColor"/></svg><span>Sơ đồ Làn Bơi</span></li>
         <li data-tab="giaovien" onclick="switchTab('giaovien', this)">👨‍🏫 Quản lý Huấn luyện viên</li>
         <li data-tab="danhgia" onclick="switchTab('danhgia', this)">⭐ Đánh giá HLV</li>
 
@@ -3842,6 +3844,38 @@
         </div>
       </section>
 
+      <!-- TAB: SƠ ĐỒ LÀN BƠI TRỰC QUAN (LIVE POOL LANE MAP — 6 LÀN) -->
+      <section id="lanboi" class="section">
+        <div class="lb-root">
+          <div class="lb-header-bar">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:19px;display:flex;align-items:center;gap:8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="8" cy="6" r="1.5" fill="#0284c7"/><circle cx="15" cy="12" r="1.5" fill="#0284c7"/><circle cx="10" cy="18" r="1.5" fill="#0284c7"/></svg>
+                Sơ đồ Làn Bơi trực quan — Bể bơi KS Park View (6 làn)
+              </h3>
+              <p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">Bấm vào từng làn để xem danh sách học viên, học viên học bù theo ngày và đổi làn nhanh chống trùng ca.</p>
+            </div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div class="lb-legend">
+                <span class="lb-legend-item"><span class="lb-dot-status is-thoang"></span> Còn thoáng</span>
+                <span class="lb-legend-item"><span class="lb-dot-status is-ganday"></span> Sắp đầy</span>
+                <span class="lb-legend-item"><span class="lb-dot-status is-day"></span> Đã đầy</span>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#334155;">
+                Ngày xem học bù:
+                <input id="qlLanBoiDate" type="date" onchange="window.KNLanBoi && window.KNLanBoi.loadQuanLyLanBoiTab({ keepShift: true })" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:inherit;background:#fff;" />
+              </label>
+              <button type="button" onclick="window.KNLanBoi && window.KNLanBoi.loadQuanLyLanBoiTab({ keepShift: true })" style="display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Làm mới
+              </button>
+            </div>
+          </div>
+
+          <div id="qlLanBoiMount"></div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -4767,6 +4801,7 @@
         tongquan: 'Tổng quan hệ thống',
         khoahoc: 'Quản lý Khóa học & Bảng giá',
         thoikhoabieu: 'Thời khóa biểu các lớp học',
+        lanboi: 'Sơ đồ Làn Bơi trực quan (6 làn)',
         doanhthu: 'Quản lý Doanh thu & Học phí',
         duyetphieu: 'Duyệt phiếu đăng ký & Xếp lớp',
         kho: 'Quản lý Kho dụng cụ & Quà tặng',
@@ -4793,6 +4828,7 @@
       if (tabId === 'danhgia') loadQuanLyDanhGia();
       if (tabId === 'luong') loadBangLuongHLV();
       if (tabId === 'sukien' && window.KNSuKien) window.KNSuKien.loadQuanLySuKienTab();
+      if (tabId === 'lanboi' && window.KNLanBoi) window.KNLanBoi.loadQuanLyLanBoiTab();
       if (tabId === 'hoso') loadHoSoQuanLy();
 
 
@@ -11729,5 +11765,6 @@ async function doiMatKhauQuanLy() {
 }
 </script>
 <script src="su-kien.js"></script>
+<script src="lan-boi.js"></script>
 </body>
 </html>

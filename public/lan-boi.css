@@ -1,0 +1,829 @@
+/* ==========================================================================
+   KÌNH NGƯ HUẾ — SƠ ĐỒ LÀN BƠI TRỰC QUAN (LIVE POOL LANE MAP — ĐỢT 6B)
+   Top-down 6-lane Park View Pool Canvas + Shift Pills + Slide-over Drawer
+   Pure CSS + SVG, zero external dependencies, honors prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --lb-font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lb-teal: #0d9488;
+  --lb-green: #10b981;
+  --lb-amber: #f59e0b;
+  --lb-red: #ef4444;
+  --lb-navy: #041b3a;
+}
+
+.lb-ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+}
+
+@keyframes lbCausticDrift {
+  0%, 100% { background-position: 0% 0%, 100% 100%; opacity: 0.28; }
+  50% { background-position: 100% 50%, 0% 40%; opacity: 0.45; }
+}
+
+@keyframes lbDrawerSlide {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes lbToastIn {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==================== 1. SHARED WRAPPER & CONTROLS ==================== */
+.lb-root {
+  font-family: var(--lb-font);
+  color: #0f172a;
+}
+
+.lb-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.lb-legend {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.lb-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lb-dot-status {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.lb-dot-status.is-thoang { background: var(--lb-green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+.lb-dot-status.is-ganday { background: var(--lb-amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.20); }
+.lb-dot-status.is-day    { background: var(--lb-red);   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18); }
+.lb-dot-status.is-trong  { background: #38bdf8; border: 1.5px dashed #0284c7; }
+
+/* ==================== 2. COMPACT KPI ROW (MANAGER) ==================== */
+.lb-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.lb-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.lb-kpi-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.lb-kpi-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.lb-kpi-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ==================== 3. SHIFT SELECTOR PILLS (CA01..CA09) ==================== */
+.lb-shift-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+}
+
+.lb-shift-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  min-width: 104px;
+}
+
+.lb-shift-pill:hover {
+  border-color: #38bdf8;
+  background: #f0f9ff;
+  transform: translateY(-1px);
+}
+
+.lb-shift-pill.active {
+  background: linear-gradient(135deg, #04254d 0%, #0284c7 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28);
+}
+
+.lb-shift-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.lb-shift-time {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-shift-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.lb-shift-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0ea5e9;
+}
+
+.lb-shift-pill.active .lb-shift-dot {
+  background: #fbbf24;
+}
+
+.lb-shift-empty-tag {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+/* ==================== 4. TOP-DOWN 6-LANE POOL CANVAS ==================== */
+.lb-pool-deck {
+  border-radius: 20px;
+  padding: 10px;
+  background: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 100%);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 12px 30px rgba(4, 27, 58, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.lb-pool-basin {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #035388 0%, #0277a8 35%, #0891b2 68%, #035388 100%);
+  border: 2px solid rgba(186, 230, 253, 0.55);
+  box-shadow: inset 0 8px 24px rgba(3, 27, 54, 0.45), inset 0 -8px 20px rgba(3, 27, 54, 0.35);
+  isolation: isolate;
+}
+
+/* Water caustic shimmer layer */
+.lb-pool-basin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 240px 80px at 22% 30%, rgba(186, 230, 253, 0.26), transparent 70%),
+    radial-gradient(ellipse 280px 90px at 78% 72%, rgba(103, 232, 249, 0.24), transparent 70%);
+  background-size: 160% 160%;
+  animation: lbCausticDrift 12s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Pool top info strip (shift label + water depth hint) */
+.lb-pool-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(4, 24, 52, 0.42);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.24);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lb-lanes-stack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Authentic floating lane divider rope between lanes */
+.lb-rope {
+  height: 7px;
+  width: 100%;
+  position: relative;
+  background:
+    linear-gradient(90deg,
+      #ef4444 0%, #ef4444 7%,
+      transparent 7%, transparent 93%,
+      #ef4444 93%, #ef4444 100%),
+    repeating-linear-gradient(90deg,
+      #ffffff 0px, #ffffff 10px,
+      #0284c7 10px, #0284c7 20px,
+      #fbbf24 20px, #fbbf24 24px);
+  box-shadow: 0 2px 5px rgba(2, 18, 40, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  opacity: 0.92;
+}
+
+/* Single lane row */
+.lb-lane-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 66px;
+}
+
+.lb-pool-compact .lb-lane-row {
+  min-height: 54px;
+}
+
+/* Starting block on left */
+.lb-block {
+  background: linear-gradient(145deg, #f8fafc 0%, #dbeafe 100%);
+  border-right: 2px solid #93c5fd;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  color: #0f2942;
+  user-select: none;
+  box-shadow: inset -2px 0 6px rgba(15, 23, 42, 0.08);
+}
+
+.lb-block-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.lb-block-num {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #035388;
+}
+
+.lb-pool-compact .lb-block-num {
+  font-size: 17px;
+}
+
+/* Water lane track */
+.lb-water-track {
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+/* Subtle bottom-of-pool T-line guide */
+.lb-water-track::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: rgba(4, 27, 58, 0.22);
+  border-radius: 99px;
+  pointer-events: none;
+}
+
+/* Empty lane */
+.lb-lane-empty {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(186, 230, 253, 0.42);
+  background: rgba(4, 27, 58, 0.16);
+  color: rgba(224, 242, 254, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.lb-pool-compact .lb-lane-empty {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+.lb-lane-empty.is-clickable {
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.lb-lane-empty.is-clickable:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #fde047;
+  color: #ffffff;
+}
+
+/* Occupied lane frosted card */
+.lb-lane-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-left: 5px solid var(--lb-green);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 6px 16px rgba(4, 24, 52, 0.26);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lb-lane-card.is-clickable {
+  cursor: pointer;
+}
+
+.lb-lane-card.is-clickable:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(4, 24, 52, 0.34);
+}
+
+.lb-lane-card.st-thoang { border-left-color: var(--lb-green); }
+.lb-lane-card.st-ganday { border-left-color: var(--lb-amber); }
+.lb-lane-card.st-day    { border-left-color: var(--lb-red); }
+
+.lb-pool-compact .lb-lane-card {
+  padding: 6px 11px;
+}
+
+.lb-card-left {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lb-card-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lb-code-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #0f2942;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.lb-course-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-type-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lb-type-te  { background: #e0f2fe; color: #0369a1; }
+.lb-type-nl  { background: #ede9fe; color: #6d28d9; }
+.lb-type-kem { background: #fef3c7; color: #b45309; }
+
+.lb-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.lb-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lb-makeup-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lb-card-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lb-occ-box {
+  min-width: 86px;
+  text-align: right;
+}
+
+.lb-occ-text {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-occ-bar {
+  margin-top: 3px;
+  height: 6px;
+  width: 86px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.lb-occ-fill {
+  height: 100%;
+  border-radius: 99px;
+}
+
+.lb-occ-fill.st-thoang { background: var(--lb-green); }
+.lb-occ-fill.st-ganday { background: var(--lb-amber); }
+.lb-occ-fill.st-day    { background: var(--lb-red); }
+
+.lb-open-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.lb-open-cta:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.lb-open-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lb-full-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ==================== 5. UNASSIGNED CLASSES TRAY (MANAGER) ==================== */
+.lb-unassigned-tray {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+}
+
+.lb-unassigned-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lb-unassigned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #f59e0b;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ==================== 6. SLIDE-OVER DRAWER (MANAGER) ==================== */
+.lb-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(4, 18, 40, 0.52);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: flex-end;
+  font-family: var(--lb-font);
+}
+
+.lb-drawer {
+  width: 460px;
+  max-width: 96vw;
+  height: 100vh;
+  background: #ffffff;
+  box-shadow: -16px 0 42px rgba(4, 18, 40, 0.28);
+  display: flex;
+  flex-direction: column;
+  animation: lbDrawerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lb-drawer-head {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #041b3a 0%, #026e98 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lb-drawer-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lb-drawer-close:hover { background: rgba(255, 255, 255, 0.28); }
+
+.lb-drawer-body {
+  padding: 18px 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lb-drawer-sec {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 13px 14px;
+}
+
+.lb-drawer-sec-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 6 Circular Lane Switcher Buttons */
+.lb-lane-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lb-lane-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.lb-lane-btn:hover:not(:disabled) {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  transform: translateY(-1px);
+}
+
+.lb-lane-btn.is-current {
+  border-color: #0284c7;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.28);
+}
+
+.lb-lane-btn.is-occupied {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.lb-lane-btn-num {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.lb-lane-btn-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.86;
+}
+
+.lb-unassign-btn {
+  margin-top: 9px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lb-unassign-btn:hover { background: #fee2e2; }
+
+.lb-student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lb-student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12.5px;
+}
+
+/* Public index section container */
+.lb-public-box {
+  margin-top: 26px;
+  background: #ffffff;
+  border: 1px solid #dce9f5;
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 30px rgba(4, 26, 47, 0.06);
+}
+
+.lb-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10090;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: var(--lb-font);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: lbToastIn 0.22s ease;
+}
+
+.lb-toast.is-err { background: #b91c1c; }
+.lb-toast.is-ok  { background: #0f766e; }
+
+/* ==================== 7. RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  .lb-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lb-lane-card { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .lb-card-right { width: 100%; justify-content: space-between; }
+}
+
+@media (max-width: 600px) {
+  .lb-public-box { padding: 14px 12px; }
+  .lb-pool-deck { padding: 7px; }
+  .lb-lane-row { grid-template-columns: 48px minmax(0, 1fr); }
+  .lb-block-num { font-size: 16px; }
+  .lb-kpi-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* ==================== 8. ACCESSIBILITY ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .lb-pool-basin::before,
+  .lb-drawer,
+  .lb-toast,
+  .lb-lane-card,
+  .lb-shift-pill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
