@@ -89,6 +89,31 @@ ADD CONSTRAINT CK_PHIEU_HOC_BU_TrangThaiBu
     CHECK (TrangThaiBu IN (N'ChoDuyet', N'DaXepLich', N'DaDiemDanh', N'TuChoi', N'Huy'));
 GO
 
+-- 1.8. Bảng DIEM_DANH: thêm cột GhiChuKyNang (phục vụ ghi chú kỹ năng từng buổi ở Đợt 3)
+IF COL_LENGTH('dbo.DIEM_DANH', 'GhiChuKyNang') IS NULL
+BEGIN
+    ALTER TABLE dbo.DIEM_DANH
+    ADD GhiChuKyNang NVARCHAR(500) NULL;
+END
+GO
+
+-- 1.9. Bảng PHIEU_DANG_KY: thêm DEFAULT N'DangHoc' cho cột TrangThaiKhoaHoc (nếu chưa có)
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.default_constraints dc
+    JOIN sys.columns c
+      ON dc.parent_object_id = c.object_id
+     AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.PHIEU_DANG_KY')
+      AND c.name = N'TrangThaiKhoaHoc'
+)
+BEGIN
+    ALTER TABLE dbo.PHIEU_DANG_KY
+    ADD CONSTRAINT DF_PHIEU_DANG_KY_TrangThaiKhoaHoc
+        DEFAULT N'DangHoc' FOR TrangThaiKhoaHoc;
+END
+GO
+
 -- ============================================================================
 -- PHẦN 2: TẠO CÁC BẢNG NGHIỆP VỤ BỔ SUNG (LICH_SU_CHUYEN_LOP, PHAN_HOI_TRUNG_TAM)
 -- ============================================================================
@@ -305,4 +330,90 @@ BEGIN
     VALUES
         ('DC_HT03', N'Chân vịt tập bơi', 15, N'Đôi', N'HoTroHocBoi', 0, 180000);
 END
+GO
+
+-- ============================================================================
+-- PHẦN 5: VÁ DỮ LIỆU THEO BÁO CÁO KIỂM THỬ NGÀY 29/12/2026 (IDEMPOTENT)
+-- Lưu ý: Không tạo bản ghi điểm danh giả cho PDK42, PDK45, PDK59.
+-- ============================================================================
+
+-- 5.1. Chuẩn hóa các phiếu DaDuyet có TrangThaiKhoaHoc IS NULL sang N'DangHoc'
+UPDATE dbo.PHIEU_DANG_KY
+SET TrangThaiKhoaHoc = N'DangHoc'
+WHERE TrangThaiDuyet = N'DaDuyet'
+  AND TrangThaiKhoaHoc IS NULL;
+GO
+
+-- 5.2. Chuẩn hóa LoaiBuoi trong dbo.DIEM_DANH cho dữ liệu cũ
+-- 5.2a. 6 lượt Học bổ sung 16+ của GV02 (HV48/HV49/HV50) & buổi 16/15 của PDK46 (MaDiemDanh = 16) -> N'BoSung'
+UPDATE dbo.DIEM_DANH
+SET LoaiBuoi = N'BoSung'
+WHERE MaDiemDanh IN (16, 2005, 2006, 2007, 2011, 2012, 2013)
+  AND ISNULL(LoaiBuoi, N'ChinhKhoa') = N'ChinhKhoa';
+GO
+
+-- 5.2b. Các lượt điểm danh khớp PHIEU_HOC_BU (như PHB03, PHB04) -> N'HocBu'
+UPDATE d
+SET d.LoaiBuoi = N'HocBu'
+FROM dbo.DIEM_DANH d
+JOIN dbo.PHIEU_HOC_BU hb
+  ON d.MaPhieuDK = hb.MaPhieuDK
+ AND CAST(d.NgayDiemDanh AS DATE) = CAST(hb.NgayHocBu AS DATE)
+WHERE hb.TrangThaiBu NOT IN (N'Huy', N'TuChoi')
+  AND ISNULL(d.LoaiBuoi, N'ChinhKhoa') = N'ChinhKhoa';
+GO
+
+-- 5.3. Đồng bộ SiSoHienTai và TrangThaiLop trong dbo.LOP_HOC theo thực tế chưa tốt nghiệp
+-- (Sửa LOP01: 7 -> 6, LOP08: 3 -> 2 & DaDay -> DangMo; giữ nguyên các lớp đã khớp)
+UPDATE l
+SET
+    l.SiSoHienTai = (
+        SELECT COUNT(*)
+        FROM dbo.PHIEU_DANG_KY p
+        WHERE p.MaLop = l.MaLop
+          AND p.TrangThaiDuyet = N'DaDuyet'
+          AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+    ),
+    l.TrangThaiLop = CASE
+        WHEN l.TrangThaiLop = N'KetThuc' THEN N'KetThuc'
+        WHEN (
+            SELECT COUNT(*)
+            FROM dbo.PHIEU_DANG_KY p
+            WHERE p.MaLop = l.MaLop
+              AND p.TrangThaiDuyet = N'DaDuyet'
+              AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+        ) >= kh.SiSoToiDa THEN N'DaDay'
+        ELSE N'DangMo'
+    END
+FROM dbo.LOP_HOC l
+JOIN dbo.KHOA_HOC kh ON l.MaKhoaHoc = kh.MaKhoaHoc;
+GO
+
+-- 5.4. Sửa PDK71, PDK72 (KH_CB_12 Kèm 1:2, tối đa 2 HV, học phí niêm yết 3.000.000đ)
+UPDATE dbo.PHIEU_DANG_KY
+SET
+    SoLuongNhom   = 2,
+    HocPhiThucThu = 3000000
+WHERE MaPhieuDK IN ('PDK71', 'PDK72')
+  AND MaKhoaHoc = 'KH_CB_12'
+  AND (SoLuongNhom <> 2 OR HocPhiThucThu <> 3000000);
+GO
+
+-- 5.5. Sửa MaDanhGia = 1 đang gắn nhầm vào PDK77 (ChoThanhToan, 0 buổi) sang PDK42 (HV42 đã tốt nghiệp tại LOP08, GV01)
+UPDATE dbo.DANH_GIA_HLV
+SET
+    MaPhieuDK = 'PDK42',
+    MaLop     = 'LOP08',
+    MaGV      = 'GV01'
+WHERE MaDanhGia = 1
+  AND MaHV = 'HV42'
+  AND MaPhieuDK = 'PDK77'
+  AND NOT EXISTS (SELECT 1 FROM dbo.DANH_GIA_HLV WHERE MaPhieuDK = 'PDK42');
+GO
+
+-- 5.6. Hủy phiếu học bù PHB05 đang ChoDuyet do đề xuất sai lịch Thứ 4 cho LOP04 (3-5-7) từ lỗi radar cũ
+UPDATE dbo.PHIEU_HOC_BU
+SET TrangThaiBu = N'Huy'
+WHERE MaPhieuBu = 'PHB05'
+  AND TrangThaiBu = N'ChoDuyet';
 GO

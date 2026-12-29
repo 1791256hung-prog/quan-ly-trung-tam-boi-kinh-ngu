@@ -2,6 +2,7 @@ const express = require('express');
 const sql = require('mssql');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 app.use(cors());
@@ -32,17 +33,24 @@ let poolPromise = sql.connect(dbConfig)
         throw err;
     });
 
-// 1. API lấy danh sách Khóa học kèm Số lớp đang mở
+// 1. API lấy danh sách Khóa học kèm Số lớp đang mở (không trả DonGiaHLV nội bộ)
 app.get('/api/khoahoc', async (req, res) => {
     try {
         const pool = await poolPromise;
         const result = await pool.request().query(`
-            SELECT 
-                kh.*,
+            SELECT
+                kh.MaKhoaHoc,
+                kh.TenKhoaHoc,
+                kh.CapDo,
+                kh.LoaiLop,
+                kh.HocPhiNiemyet,
+                kh.SoBuoiChuan,
+                kh.SiSoToiDa,
+                kh.MoTaNoiDung,
                 (
-                    SELECT COUNT(*) 
-                    FROM dbo.LOP_HOC lh 
-                    WHERE lh.MaKhoaHoc = kh.MaKhoaHoc 
+                    SELECT COUNT(*)
+                    FROM dbo.LOP_HOC lh
+                    WHERE lh.MaKhoaHoc = kh.MaKhoaHoc
                       AND lh.TrangThaiLop = N'DangMo'
                 ) AS SoLopDangMo
             FROM dbo.KHOA_HOC kh
@@ -51,6 +59,83 @@ app.get('/api/khoahoc', async (req, res) => {
         res.json(result.recordset);
     } catch (err) {
         console.error('Lỗi lấy danh sách khóa học:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 1a. API lấy danh mục Ca học chuẩn HH:mm
+app.get('/api/cahoc', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().query(`
+            SELECT
+                MaCa,
+                TenCa,
+                CONVERT(VARCHAR(5), GioBatDau, 108) AS GioBatDau,
+                CONVERT(VARCHAR(5), GioKetThuc, 108) AS GioKetThuc
+            FROM dbo.CA_HOC
+            ORDER BY GioBatDau, MaCa
+        `);
+        res.json(result.recordset);
+    } catch (err) {
+        console.error('Lỗi lấy danh mục ca học:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 1b-public. API công khai Gian hàng dụng cụ (không trả GiaNhap, phatQua hay dữ liệu nội bộ)
+app.get('/api/public/gianhang', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const dcRes = await pool.request().query(`
+            SELECT
+                MaDungCu,
+                TenDungCu,
+                ISNULL(LoaiDungCu, N'TangUuDai') AS LoaiDungCu,
+                ISNULL(GiaBan, 0) AS GiaBan,
+                DonViTinh,
+                ISNULL(SoLuongTon, 0) AS SoLuongTon
+            FROM dbo.DUNG_CU_KHO
+            ORDER BY
+                CASE ISNULL(LoaiDungCu, N'TangUuDai')
+                    WHEN N'KinhDoanh' THEN 1
+                    WHEN N'HoTroHocBoi' THEN 2
+                    WHEN N'TangUuDai' THEN 3
+                    ELSE 4
+                END,
+                MaDungCu
+        `);
+
+        const imgDir = path.join(__dirname, 'public', 'images');
+        const resolveImage = (maDungCu) => {
+            const cleanId = String(maDungCu || '').trim();
+            for (const ext of ['.jpg', '.png', '.webp', '.jpeg']) {
+                const candidate = path.join(imgDir, `${cleanId}${ext}`);
+                if (fs.existsSync(candidate)) {
+                    return `images/${cleanId}${ext}`;
+                }
+            }
+            return null;
+        };
+
+        const dungCu = (dcRes.recordset || []).map(item => {
+            const tonKho = Number(item.SoLuongTon || 0);
+            return {
+                MaDungCu: item.MaDungCu,
+                TenDungCu: item.TenDungCu,
+                LoaiDungCu: item.LoaiDungCu,
+                GiaBan: Number(item.GiaBan || 0),
+                DonViTinh: item.DonViTinh,
+                SoLuongTon: tonKho,
+                TonKho: tonKho,
+                TinhTrang: tonKho > 0 ? 'ConHang' : 'TamHet',
+                HinhAnh: resolveImage(item.MaDungCu)
+            };
+        });
+
+        res.json({ dungCu });
+    } catch (err) {
+        console.error('Lỗi lấy gian hàng công khai:', err);
         res.status(500).json({ error: err.message });
     }
 });
@@ -1082,12 +1167,16 @@ app.post('/api/hocvien/dangky', async (req, res) => {
         maKhoaHoc,
         kieuBoi,
         maLopDeXuat = '',
+        ngayMongMuon = '',
+        soLuongNhom = 1,
         ghiChu = ''
     } = req.body;
 
     if (!hoTen || !soDienThoai || !maKhoaHoc || !kieuBoi) {
         return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ tên, số điện thoại, khóa học và kiểu bơi.' });
     }
+
+    const slNhom = Math.max(1, parseInt(soLuongNhom, 10) || 1);
 
     const pool = await poolPromise;
     const transaction = new sql.Transaction(pool);
@@ -1097,15 +1186,23 @@ app.post('/api/hocvien/dangky', async (req, res) => {
         await transaction.begin();
         started = true;
 
-        // 1. Lấy học phí niêm yết của khóa học
+        // 1. Lấy thông tin khóa học (học phí niêm yết, loại lớp, sĩ số tối đa)
         const khRes = await new sql.Request(transaction)
             .input('MaKhoaHoc', sql.VarChar(20), maKhoaHoc)
-            .query(`SELECT MaKhoaHoc, TenKhoaHoc, HocPhiNiemyet FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @MaKhoaHoc`);
+            .query(`
+                SELECT MaKhoaHoc, TenKhoaHoc, LoaiLop, HocPhiNiemyet, SiSoToiDa
+                FROM dbo.KHOA_HOC
+                WHERE MaKhoaHoc = @MaKhoaHoc
+            `);
 
         if (!khRes.recordset.length) {
             throw new Error('Khóa học không tồn tại.');
         }
         const khoaHoc = khRes.recordset[0];
+        const siSoToiDa = Number(khoaHoc.SiSoToiDa || 0);
+        if (siSoToiDa > 0 && slNhom > siSoToiDa) {
+            throw new Error(`Khóa học "${khoaHoc.TenKhoaHoc}" có sĩ số tối đa ${siSoToiDa} học viên, không thể đăng ký nhóm ${slNhom} học viên.`);
+        }
 
         // 2. Xác định MaCaMongMuon (và NhomNgayMongMuon) từ lớp học viên chọn
         let maCaMongMuon = null;
@@ -1125,6 +1222,11 @@ app.post('/api/hocvien/dangky', async (req, res) => {
                 if (lopInfo.recordset[0].MaCa) maCaMongMuon = lopInfo.recordset[0].MaCa;
                 if (lopInfo.recordset[0].NhomNgayHoc) nhomNgayMongMuon = lopInfo.recordset[0].NhomNgayHoc;
             }
+        }
+
+        const ngayMongMuonReq = String(ngayMongMuon || '').trim();
+        if (['2-4-6', '3-5-7', 'LinhHoat'].includes(ngayMongMuonReq)) {
+            nhomNgayMongMuon = ngayMongMuonReq;
         }
 
         // Nếu chưa chọn lớp hoặc lớp chưa gán ca -> lấy ca đầu tiên trong CA_HOC
@@ -1168,7 +1270,7 @@ app.post('/api/hocvien/dangky', async (req, res) => {
                 `);
         }
 
-        // 4. Sinh mã phiếu đăng ký mới PDKxx và lưu ở trạng thái ChoDuyet
+        // 4. Sinh mã phiếu đăng ký mới PDKxx và áp dụng ưu đãi nhóm CHỈ cho khóa LoaiLop = N'Trẻ em'
         const maxPdkRes = await new sql.Request(transaction).query(`
             SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(MaPhieuDK, 4, 10) AS INT)), 0) AS MaxNum
             FROM dbo.PHIEU_DANG_KY
@@ -1177,25 +1279,25 @@ app.post('/api/hocvien/dangky', async (req, res) => {
         const nextPdkNum = (maxPdkRes.recordset[0].MaxNum || 0) + 1;
         const maPhieuDK = 'PDK' + String(nextPdkNum).padStart(2, '0');
 
+        const laKhoaTreEm = ['Trẻ em', 'TreEm'].includes(String(khoaHoc.LoaiLop || '').trim());
+        const duocTangQuaNhom = laKhoaTreEm && slNhom >= 2;
+        const giamGiaNhom = (laKhoaTreEm && slNhom >= 3) ? 100000 : 0;
+        const hocPhiTam = Math.max(0, Number(khoaHoc.HocPhiNiemyet || 0) - giamGiaNhom);
+
         const ghiChuTongHop = [
             `Kiểu bơi: ${kieuBoi}`,
             maLopDeXuat ? `Lớp chọn: ${maLopDeXuat}` : '',
+            duocTangQuaNhom ? `Ưu đãi nhóm ${slNhom} HV Trẻ em (tặng quà${giamGiaNhom > 0 ? ', giảm 100.000đ/HV' : ''})` : '',
             ghiChu ? ghiChu.trim() : ''
         ].filter(Boolean).join(' | ').slice(0, 255);
-
-        const hocPhiTam = (
-            await new sql.Request(transaction)
-                .input('maKhoaHoc', sql.VarChar(20), maKhoaHoc)
-                .query('SELECT HocPhiNiemyet FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @maKhoaHoc')
-        ).recordset[0]?.HocPhiNiemyet || 0;
 
         await new sql.Request(transaction)
             .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
             .input('maHV', sql.VarChar(20), maHV)
             .input('maKhoaHoc', sql.VarChar(20), maKhoaHoc)
             .input('maCaMongMuon', sql.VarChar(20), maCaMongMuon)
-            .input('ngayMongMuon', sql.VarChar(20), typeof ngayMongMuon !== 'undefined' && ngayMongMuon ? ngayMongMuon : '2-4-6')
-            .input('soLuongNhom', sql.Int, typeof soLuongNhom !== 'undefined' ? (Number(soLuongNhom) || 1) : 1)
+            .input('ngayMongMuon', sql.VarChar(20), nhomNgayMongMuon || '2-4-6')
+            .input('soLuongNhom', sql.Int, slNhom)
             .input('hocPhiThucThu', sql.Decimal(18, 0), hocPhiTam)
             .input('ghiChuTongHop', sql.NVarChar(255), ghiChuTongHop)
             .query(`
@@ -1218,7 +1320,12 @@ app.post('/api/hocvien/dangky', async (req, res) => {
             message: `Đăng ký thành công! Mã phiếu của bạn là ${maPhieuDK} (${kieuBoi} - ${maCaMongMuon}). Trung tâm sẽ liên hệ xác nhận sớm nhất.`,
             maPhieuDK,
             maHV,
-            maCaMongMuon
+            maCaMongMuon,
+            ngayMongMuon: nhomNgayMongMuon,
+            soLuongNhom: slNhom,
+            hocPhiThucThu: hocPhiTam,
+            uuDaiQuaTang: duocTangQuaNhom,
+            giamGiaNhom
         });
     } catch (err) {
         if (started) {
@@ -1229,9 +1336,18 @@ app.post('/api/hocvien/dangky', async (req, res) => {
     }
 });
 // 11. API Đăng nhập xác thực trực tiếp với bảng TAI_KHOAN trong SQL Server
+function normalizeLoginLane(rawRole) {
+    const s = String(rawRole || '').trim().toLowerCase();
+    if (!s) return '';
+    if (['quanly', 'admin', 'ql'].includes(s)) return 'quanly';
+    if (['giaovien', 'hlv', 'huanluyenvien', 'gv'].includes(s)) return 'hlv';
+    if (['hocvien', 'hv', 'phuhuynh'].includes(s)) return 'hocvien';
+    return s;
+}
+
 app.post('/api/login', async (req, res) => {
     try {
-        const { username, password } = req.body;
+        const { username, password, role: requestedRole } = req.body;
         if (!username || !password) {
             return res.status(400).json({ error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' });
         }
@@ -1258,19 +1374,42 @@ app.post('/api/login', async (req, res) => {
             return res.status(403).json({ error: 'Tài khoản của bạn hiện đang bị khóa.' });
         }
 
-        // Lấy họ tên hiển thị tương ứng theo vai trò (nếu có liên kết MaTK)
+        // Đối chiếu vai trò yêu cầu (req.body.role) với vai trò thực tế ngay tại backend
+        const reqLane = normalizeLoginLane(requestedRole);
+        const actualLane = normalizeLoginLane(tk.VaiTro);
+        if (reqLane && reqLane !== actualLane) {
+            const roleLabels = { quanly: 'Quản lý', hlv: 'Huấn luyện viên', hocvien: 'Học viên' };
+            return res.status(403).json({
+                error: `Tài khoản "${tk.TenDangNhap}" thuộc vai trò ${roleLabels[actualLane] || tk.VaiTro}. Vui lòng chọn đúng làn đăng nhập!`
+            });
+        }
+
+        // Lấy họ tên hiển thị tương ứng theo vai trò (và maGV nếu là HLV/GiaoVien)
         let displayName = tk.TenDangNhap;
+        let maGV = null;
         try {
-            const tableByRole = tk.VaiTro === 'QuanLy'
-                ? 'dbo.QUAN_LY'
-                : (tk.VaiTro === 'GiaoVien' ? 'dbo.GIAO_VIEN' : 'dbo.HOC_VIEN');
-
-            const nameRes = await pool.request()
-                .input('maTK', sql.VarChar(20), tk.MaTK)
-                .query(`SELECT TOP 1 HoTen FROM ${tableByRole} WHERE MaTK = @maTK`);
-
-            if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
-                displayName = nameRes.recordset[0].HoTen;
+            if (tk.VaiTro === 'QuanLy') {
+                const nameRes = await pool.request()
+                    .input('maTK', sql.VarChar(20), tk.MaTK)
+                    .query(`SELECT TOP 1 HoTen FROM dbo.QUAN_LY WHERE MaTK = @maTK`);
+                if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
+                    displayName = nameRes.recordset[0].HoTen;
+                }
+            } else if (['GiaoVien', 'HLV'].includes(tk.VaiTro)) {
+                const gvRes = await pool.request()
+                    .input('maTK', sql.VarChar(20), tk.MaTK)
+                    .query(`SELECT TOP 1 MaGV, HoTen FROM dbo.GIAO_VIEN WHERE MaTK = @maTK`);
+                if (gvRes.recordset.length > 0) {
+                    if (gvRes.recordset[0].HoTen) displayName = gvRes.recordset[0].HoTen;
+                    if (gvRes.recordset[0].MaGV) maGV = gvRes.recordset[0].MaGV;
+                }
+            } else {
+                const nameRes = await pool.request()
+                    .input('maTK', sql.VarChar(20), tk.MaTK)
+                    .query(`SELECT TOP 1 HoTen FROM dbo.HOC_VIEN WHERE MaTK = @maTK`);
+                if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
+                    displayName = nameRes.recordset[0].HoTen;
+                }
             }
         } catch {
             // Giữ nguyên TenDangNhap nếu bảng không có liên kết MaTK
@@ -1282,7 +1421,8 @@ app.post('/api/login', async (req, res) => {
                 maTK: tk.MaTK,
                 username: tk.TenDangNhap,
                 role: tk.VaiTro,
-                name: displayName
+                name: displayName,
+                ...(maGV ? { maGV } : {})
             }
         });
     } catch (err) {
@@ -1316,8 +1456,8 @@ app.post('/api/register', async (req, res) => {
         if (cleanUser.length < 3 || /\s/.test(cleanUser)) {
             return res.status(400).json({ error: 'Tên đăng nhập tối thiểu 3 ký tự và không chứa khoảng trắng.' });
         }
-        if (cleanPass.length < 3) {
-            return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 3 ký tự.' });
+        if (cleanPass.length < 6) {
+            return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự.' });
         }
         if (!/^0\d{8,10}$/.test(cleanSdt)) {
             return res.status(400).json({ error: 'Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 9–11 chữ số).' });
@@ -1433,6 +1573,7 @@ app.get('/api/phieudangky', async (req, res) => {
                 SUM(CASE WHEN TrangThaiDuyet = N'ChoThanhToan' THEN 1 ELSE 0 END) AS SoChoThanhToan,
                 SUM(CASE WHEN TrangThaiDuyet = N'DaDuyet'      THEN 1 ELSE 0 END) AS SoDaDuyet,
                 SUM(CASE WHEN TrangThaiDuyet = N'TuChoi'       THEN 1 ELSE 0 END) AS SoTuChoi,
+                ISNULL(SUM(CASE WHEN TrangThaiDuyet IN (N'ChoDuyet', N'ChoThanhToan') THEN ISNULL(HocPhiThucThu, 0) ELSE 0 END), 0) AS TongTienChoXuLy,
                 COUNT(*) AS TongPhieu
             FROM dbo.PHIEU_DANG_KY;
 
@@ -1475,14 +1616,17 @@ app.get('/api/phieudangky', async (req, res) => {
                 p.MaPhieuDK DESC;
         `);
 
+        const thongKe = result.recordsets[0][0] || {
+            SoChoDuyet: 0,
+            SoChoThanhToan: 0,
+            SoDaDuyet: 0,
+            SoTuChoi: 0,
+            TongTienChoXuLy: 0,
+            TongPhieu: 0
+        };
         res.json({
-            thongKe: result.recordsets[0][0] || {
-                SoChoDuyet: 0,
-                SoChoThanhToan: 0,
-                SoDaDuyet: 0,
-                SoTuChoi: 0,
-                TongPhieu: 0
-            },
+            thongKe,
+            TongTienChoXuLy: Number(thongKe.TongTienChoXuLy || 0),
             danhSach: result.recordsets[1] || []
         });
     } catch (err) {
@@ -3251,14 +3395,32 @@ app.get('/api/hocvien-totnghiep/tonghop', async (req, res) => {
             const tkRes = await pool.request().query(`
                 SELECT
                     tk.MaTK, tk.TenDangNhap, tk.VaiTro, tk.TrangThai,
-                    COALESCE(hv.HoTen, gv.HoTen, ql.HoTen, tk.TenDangNhap) AS HoTenLienKet,
-                    COALESCE(hv.MaHV, gv.MaGV, ql.MaQL, '') AS MaDoiTuong
+                    COALESCE(hvAgg.HoTenHV, gvAgg.HoTenGV, qlAgg.HoTenQL, tk.TenDangNhap) AS HoTenLienKet,
+                    COALESCE(hvAgg.MaHVList, gvAgg.MaGVList, qlAgg.MaQLList, N'') AS MaDoiTuong
                 FROM dbo.TAI_KHOAN tk
-                LEFT JOIN dbo.HOC_VIEN hv ON tk.MaTK = hv.MaTK
-                LEFT JOIN dbo.GIAO_VIEN gv ON tk.MaTK = gv.MaTK
-                LEFT JOIN dbo.QUAN_LY ql ON tk.MaTK = ql.MaTK
+                OUTER APPLY (
+                    SELECT
+                        STRING_AGG(hv.HoTen, N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
+                        STRING_AGG(hv.MaHV, N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
+                    FROM dbo.HOC_VIEN hv
+                    WHERE hv.MaTK = tk.MaTK
+                ) hvAgg
+                OUTER APPLY (
+                    SELECT
+                        STRING_AGG(gv.HoTen, N', ') WITHIN GROUP (ORDER BY gv.MaGV) AS HoTenGV,
+                        STRING_AGG(gv.MaGV, N', ')  WITHIN GROUP (ORDER BY gv.MaGV) AS MaGVList
+                    FROM dbo.GIAO_VIEN gv
+                    WHERE gv.MaTK = tk.MaTK
+                ) gvAgg
+                OUTER APPLY (
+                    SELECT
+                        STRING_AGG(ql.HoTen, N', ') WITHIN GROUP (ORDER BY ql.MaQL) AS HoTenQL,
+                        STRING_AGG(ql.MaQL, N', ')  WITHIN GROUP (ORDER BY ql.MaQL) AS MaQLList
+                    FROM dbo.QUAN_LY ql
+                    WHERE ql.MaTK = tk.MaTK
+                ) qlAgg
                 ORDER BY
-                    CASE tk.VaiTro WHEN N'QuanLy' THEN 1 WHEN N'HLV' THEN 2 ELSE 3 END,
+                    CASE tk.VaiTro WHEN N'QuanLy' THEN 1 WHEN N'HLV' THEN 2 WHEN N'GiaoVien' THEN 2 ELSE 3 END,
                     tk.MaTK
             `);
             taiKhoan = tkRes.recordset;
@@ -3266,10 +3428,16 @@ app.get('/api/hocvien-totnghiep/tonghop', async (req, res) => {
             const tkFallback = await pool.request().query(`
                 SELECT
                     tk.MaTK, tk.TenDangNhap, tk.VaiTro, tk.TrangThai,
-                    ISNULL(hv.HoTen, tk.TenDangNhap) AS HoTenLienKet,
-                    ISNULL(hv.MaHV, '') AS MaDoiTuong
+                    ISNULL(hvAgg.HoTenHV, tk.TenDangNhap) AS HoTenLienKet,
+                    ISNULL(hvAgg.MaHVList, N'') AS MaDoiTuong
                 FROM dbo.TAI_KHOAN tk
-                LEFT JOIN dbo.HOC_VIEN hv ON tk.MaTK = hv.MaTK
+                OUTER APPLY (
+                    SELECT
+                        STRING_AGG(hv.HoTen, N', ') WITHIN GROUP (ORDER BY hv.MaHV) AS HoTenHV,
+                        STRING_AGG(hv.MaHV, N', ')  WITHIN GROUP (ORDER BY hv.MaHV) AS MaHVList
+                    FROM dbo.HOC_VIEN hv
+                    WHERE hv.MaTK = tk.MaTK
+                ) hvAgg
                 ORDER BY tk.MaTK
             `);
             taiKhoan = tkFallback.recordset;
@@ -3545,11 +3713,23 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
             hocVien = hvRes.recordset[0] || null;
         }
 
-        // 3. Lấy danh mục khóa học & lớp học để ghép thông tin
-        const khRes = await pool.request().query('SELECT * FROM dbo.KHOA_HOC ORDER BY MaKhoaHoc');
+        // 3. Lấy danh mục khóa học & lớp học để ghép thông tin (không trả DonGiaHLV nội bộ)
+        const khRes = await pool.request().query(`
+            SELECT MaKhoaHoc, TenKhoaHoc, CapDo, LoaiLop, HocPhiNiemyet, SoBuoiChuan, SiSoToiDa, MoTaNoiDung
+            FROM dbo.KHOA_HOC
+            ORDER BY MaKhoaHoc
+        `);
         const tatCaKhoaHoc = khRes.recordset;
         const khMap = {};
         tatCaKhoaHoc.forEach(kh => { khMap[kh.MaKhoaHoc] = kh; });
+
+        const stripInternalFields = (obj) => {
+            if (!obj || typeof obj !== 'object') return obj;
+            const copy = { ...obj };
+            delete copy.DonGiaHLV;
+            delete copy.DonGiaHLVChot;
+            return copy;
+        };
 
         const lopMap = {};
         try {
@@ -3563,7 +3743,12 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
             const pdkRes = await pool.request()
                 .input('maHV', sql.VarChar(20), maHV)
                 .query(`
-                    SELECT *
+                    SELECT
+                        MaPhieuDK, MaHV, MaKhoaHoc, MaLop, MaQL,
+                        MaCaMongMuon, NgayMongMuon, SoLuongNhom, HocPhiThucThu,
+                        NgayDangKy, TrangThaiDuyet, GhiChuQuanLy, SoBuoiDaHoc,
+                        ISNULL(TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc,
+                        DanhGiaHLV, NhanXetHLV, NgayTotNghiep, NgayDuyet, KenhDangKy
                     FROM dbo.PHIEU_DANG_KY
                     WHERE MaHV = @maHV
                     ORDER BY MaPhieuDK DESC
@@ -3573,13 +3758,13 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
                 const maLop = p.MaLop || p.MaLopChinhThuc || p.MaLopDeXuat || '';
                 const lop = lopMap[maLop] || {};
                 const maKH = p.MaKhoaHoc || lop.MaKhoaHoc || '';
-                return {
+                return stripInternalFields({
                     ...(khMap[maKH] || {}),
                     ...lop,
                     ...p,
                     MaKhoaHoc: maKH,
                     MaLop: maLop
-                };
+                });
             });
 
             // Kiểm tra thêm bảng xếp lớp/chi tiết lớp (trường hợp HV được xếp thẳng vào lớp)
@@ -3646,11 +3831,145 @@ app.get('/api/hocvien/dashboard', async (req, res) => {
         res.json({
             maHV: maHV || null,
             hocVien,
-            khoaHocCuaToi,
+            khoaHocCuaToi: khoaHocCuaToi.map(stripInternalFields),
             khoaHocChuaDangKy,
             tatCaKhoaHoc
         });
     } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ==================== API HỒ SƠ & ĐỔI MẬT KHẨU HỌC VIÊN ====================
+app.put('/api/hocvien/ho-so', async (req, res) => {
+    try {
+        const maHVInput = String(req.body.maHV || req.body.MaHV || '').trim();
+        const maTKInput = String(req.body.maTK || req.body.MaTK || '').trim();
+        const usernameInput = String(req.body.username || req.body.tenDangNhap || '').trim();
+        const hoTen = String(req.body.hoTen ?? req.body.HoTen ?? '').trim();
+        const soDienThoai = String(req.body.soDienThoai ?? req.body.SoDienThoai ?? req.body.sdt ?? '').trim();
+        const namSinhRaw = req.body.namSinh ?? req.body.NamSinh;
+        const tinhTrangSucKhoe = String(req.body.tinhTrangSucKhoe ?? req.body.TinhTrangSucKhoe ?? req.body.sucKhoe ?? 'Bình thường').trim();
+
+        if (!maHVInput && !maTKInput && !usernameInput) {
+            return res.status(400).json({ error: 'Thiếu thông tin định danh học viên (maHV, maTK hoặc username).' });
+        }
+        if (!hoTen || hoTen.length < 2) {
+            return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ và tên học viên.' });
+        }
+        if (!/^0\d{8,10}$/.test(soDienThoai)) {
+            return res.status(400).json({ error: 'Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 9–11 chữ số).' });
+        }
+        const parsedNamSinh = Number(namSinhRaw);
+        const maxYear = new Date().getFullYear();
+        if (!Number.isInteger(parsedNamSinh) || parsedNamSinh < 1940 || parsedNamSinh > maxYear) {
+            return res.status(400).json({ error: `Năm sinh không hợp lệ (từ 1940 đến ${maxYear}).` });
+        }
+
+        const pool = await poolPromise;
+        let targetMaHV = maHVInput;
+        if (!targetMaHV) {
+            const findRes = await pool.request()
+                .input('maTK', sql.VarChar(20), maTKInput)
+                .input('username', sql.VarChar(50), usernameInput)
+                .query(`
+                    SELECT TOP 1 hv.MaHV
+                    FROM dbo.HOC_VIEN hv
+                    LEFT JOIN dbo.TAI_KHOAN tk ON hv.MaTK = tk.MaTK
+                    WHERE (@maTK <> '' AND hv.MaTK = @maTK)
+                       OR (@username <> '' AND (tk.TenDangNhap = @username OR hv.TenDangNhap = @username))
+                    ORDER BY hv.MaHV
+                `);
+            targetMaHV = findRes.recordset[0]?.MaHV || '';
+        }
+
+        if (!targetMaHV) {
+            return res.status(404).json({ error: 'Không tìm thấy hồ sơ học viên để cập nhật.' });
+        }
+
+        const updRes = await pool.request()
+            .input('maHV', sql.VarChar(20), targetMaHV)
+            .input('hoTen', sql.NVarChar(100), hoTen)
+            .input('soDienThoai', sql.VarChar(15), soDienThoai)
+            .input('namSinh', sql.Int, parsedNamSinh)
+            .input('tinhTrangSucKhoe', sql.NVarChar(255), tinhTrangSucKhoe || 'Bình thường')
+            .query(`
+                UPDATE dbo.HOC_VIEN
+                SET HoTen = @hoTen,
+                    SoDienThoai = @soDienThoai,
+                    NamSinh = @namSinh,
+                    TinhTrangSucKhoe = @tinhTrangSucKhoe
+                WHERE MaHV = @maHV
+            `);
+
+        if (!updRes.rowsAffected || updRes.rowsAffected[0] === 0) {
+            return res.status(404).json({ error: `Không tìm thấy hồ sơ học viên "${targetMaHV}".` });
+        }
+
+        res.json({
+            message: 'Cập nhật hồ sơ học viên thành công!',
+            hocVien: {
+                MaHV: targetMaHV,
+                HoTen: hoTen,
+                SoDienThoai: soDienThoai,
+                NamSinh: parsedNamSinh,
+                TinhTrangSucKhoe: tinhTrangSucKhoe || 'Bình thường'
+            }
+        });
+    } catch (err) {
+        console.error('Lỗi cập nhật hồ sơ học viên:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/hocvien/doi-mat-khau', async (req, res) => {
+    try {
+        const maTK = String(req.body.maTK || req.body.MaTK || '').trim();
+        const username = String(req.body.username || req.body.tenDangNhap || '').trim();
+        const matKhauCu = req.body.matKhauCu ?? req.body.oldPassword ?? '';
+        const matKhauMoi = req.body.matKhauMoi ?? req.body.newPassword ?? '';
+
+        const oldPass = String(matKhauCu);
+        const newPass = String(matKhauMoi);
+
+        if ((!maTK && !username) || !oldPass || !newPass) {
+            return res.status(400).json({ error: 'Vui lòng nhập đầy đủ thông tin tài khoản, mật khẩu hiện tại và mật khẩu mới.' });
+        }
+        if (newPass.length < 6) {
+            return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+        }
+        if (newPass === oldPass) {
+            return res.status(400).json({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+        }
+
+        const pool = await poolPromise;
+        const tkRes = await pool.request()
+            .input('maTK', sql.VarChar(20), maTK)
+            .input('username', sql.VarChar(50), username)
+            .query(`
+                SELECT TOP 1 MaTK, TenDangNhap, MatKhau, VaiTro
+                FROM dbo.TAI_KHOAN
+                WHERE (@maTK <> '' AND MaTK = @maTK)
+                   OR (@maTK = '' AND @username <> '' AND TenDangNhap = @username)
+            `);
+
+        if (tkRes.recordset.length === 0) {
+            return res.status(404).json({ error: 'Không tìm thấy tài khoản học viên.' });
+        }
+
+        const tk = tkRes.recordset[0];
+        if (String(tk.MatKhau) !== oldPass) {
+            return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng!' });
+        }
+
+        await pool.request()
+            .input('maTK', sql.VarChar(20), tk.MaTK)
+            .input('matKhauMoi', sql.VarChar(255), newPass)
+            .query(`UPDATE dbo.TAI_KHOAN SET MatKhau = @matKhauMoi WHERE MaTK = @maTK`);
+
+        res.json({ message: 'Đổi mật khẩu tài khoản học viên thành công!' });
+    } catch (err) {
+        console.error('Lỗi đổi mật khẩu học viên:', err);
         res.status(500).json({ error: err.message });
     }
 });
@@ -4065,7 +4384,10 @@ app.post('/api/quanly/dangky-tructiep', async (req, res) => {
 
     // B2 & B3: Thêm hồ sơ từng học viên + lập phiếu đăng ký đã duyệt ngay
     const ketQua = [];
-    const soLuongNhom = danhSachDangKy.length;
+    const demTheoKhoa = {};
+    for (const dk of danhSachDangKy) {
+      demTheoKhoa[dk.maKH] = (demTheoKhoa[dk.maKH] || 0) + 1;
+    }
 
     for (const dk of danhSachDangKy) {
       let maHV = dk.maHV;
@@ -4087,6 +4409,27 @@ app.post('/api/quanly/dangky-tructiep', async (req, res) => {
 
       const maLopClean = (dk.maLop && dk.maLop.trim()) ? dk.maLop.trim() : null;
 
+      // Lấy SiSoToiDa, LoaiLop, HocPhiNiemyet từ KHOA_HOC để chặn vượt sĩ số & chặn giảm nhầm 100.000đ/HV cho khóa không phải Trẻ em
+      const khInfoRes = await new sql.Request(tx)
+        .input('MaKH', sql.VarChar(20), dk.maKH)
+        .query(`SELECT TenKhoaHoc, LoaiLop, SiSoToiDa, HocPhiNiemyet FROM dbo.KHOA_HOC WHERE MaKhoaHoc = @MaKH`);
+      const khInfo = khInfoRes.recordset[0];
+      if (!khInfo) {
+        throw new Error(`Không tìm thấy khóa học ${dk.maKH}.`);
+      }
+
+      const siSoToiDaKH = Number(khInfo.SiSoToiDa || 0);
+      const soLuongCungKhoa = demTheoKhoa[dk.maKH] || 1;
+      if (siSoToiDaKH > 0 && soLuongCungKhoa > siSoToiDaKH) {
+        throw new Error(`Khóa học "${khInfo.TenKhoaHoc}" có sĩ số tối đa ${siSoToiDaKH} học viên, không thể đăng ký nhóm ${soLuongCungKhoa} học viên.`);
+      }
+      const soLuongNhom = soLuongCungKhoa;
+
+      const hocPhiNiemYet = Number(khInfo.HocPhiNiemyet || 0);
+      const laKhoaTreEm = ['Trẻ em', 'TreEm'].includes(String(khInfo.LoaiLop || '').trim());
+      const giamGiaNhom = (laKhoaTreEm && soLuongNhom >= 3) ? 100000 : 0;
+      const hocPhiThucThuFinal = Math.max(0, hocPhiNiemYet - giamGiaNhom);
+
       // Lấy NhomNgayHoc từ LOP_HOC để điền vào NgayMongMuon (tránh lỗi NOT NULL)
       const lopInfo = await new sql.Request(tx)
         .input('MaLop', sql.VarChar(20), maLopClean)
@@ -4103,18 +4446,25 @@ app.post('/api/quanly/dangky-tructiep', async (req, res) => {
         .input('MaCaMongMuon', sql.VarChar(20), dk.maCa || maCaMacDinh || 'CA01')
         .input('NgayMongMuon', sql.VarChar(50), ngayMongMuon)
         .input('SoLuongNhom', sql.Int, soLuongNhom)
-        .input('HocPhiThucThu', sql.Decimal(18, 0), Number(dk.hocPhiThucThu))
+        .input('HocPhiThucThu', sql.Decimal(18, 0), hocPhiThucThuFinal)
         .input('GhiChuQuanLy', sql.NVarChar(255), `[Tại quầy] ${ghiChuChung || ''}`.trim())
         .query(`
           INSERT INTO PHIEU_DANG_KY
             (MaPhieuDK, MaHV, MaKhoaHoc, MaLop, MaQL, MaCaMongMuon, NgayMongMuon,
-             SoLuongNhom, HocPhiThucThu, NgayDangKy, TrangThaiDuyet, GhiChuQuanLy, SoBuoiDaHoc)
+             SoLuongNhom, HocPhiThucThu, NgayDangKy, TrangThaiDuyet, TrangThaiKhoaHoc, GhiChuQuanLy, SoBuoiDaHoc)
           VALUES
             (@MaPhieuDK, @MaHV, @MaKhoaHoc, @MaLop, @MaQL, @MaCaMongMuon, @NgayMongMuon,
-             @SoLuongNhom, @HocPhiThucThu, GETDATE(), N'DaDuyet', @GhiChuQuanLy, 0)
+             @SoLuongNhom, @HocPhiThucThu, GETDATE(), N'DaDuyet', N'DangHoc', @GhiChuQuanLy, 0)
         `);
 
-      ketQua.push({ maHV, hoTen: dk.hoTen, maPDK: maPhieuDK, maLop: maLopClean });
+      ketQua.push({
+        maHV,
+        hoTen: dk.hoTen,
+        maPDK: maPhieuDK,
+        maLop: maLopClean,
+        soLuongNhom,
+        hocPhiThucThu: hocPhiThucThuFinal
+      });
     }
 
     // B4: Cập nhật lại SiSoHienTai và TrangThaiLop chuẩn theo dữ liệu thực tế
@@ -4316,8 +4666,8 @@ app.put('/api/quanly/doi-mat-khau', async (req, res) => {
     if (!maTK || !matKhauCu || !matKhauMoi) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.' });
     }
-    if (matKhauMoi.length < 4) {
-      return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 4 ký tự.' });
+    if (matKhauMoi.length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
     }
     if (matKhauMoi === matKhauCu) {
       return res.status(400).json({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
@@ -4397,17 +4747,29 @@ app.get('/api/giaovien/ho-so', async (req, res) => {
 // 2. Cập nhật thông tin cá nhân & chuyên môn giáo viên
 app.put('/api/giaovien/ho-so', async (req, res) => {
   try {
-    const { maGV, hoTen, soDienThoai, email = '', chuyenMon } = req.body;
-    if (!maGV || !hoTen) {
+    const { maGV, hoTen, soDienThoai = '', email = '', chuyenMon = '' } = req.body;
+    const cleanHoTen = String(hoTen || '').trim();
+    const cleanSdt = String(soDienThoai || '').trim();
+    const cleanEmail = String(email || '').trim();
+    const cleanChuyenMon = String(chuyenMon || '').trim();
+
+    if (!maGV || !cleanHoTen) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ tên giáo viên.' });
     }
+    if (cleanSdt && !/^0\d{8,10}$/.test(cleanSdt)) {
+      return res.status(400).json({ error: 'Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 9–11 chữ số).' });
+    }
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Địa chỉ email không đúng định dạng.' });
+    }
+
     const pool = await poolPromise;
     await pool.request()
       .input('maGV', sql.VarChar(20), maGV)
-      .input('hoTen', sql.NVarChar(100), hoTen.trim())
-      .input('sdt', sql.VarChar(20), (soDienThoai || '').trim())
-      .input('email', sql.VarChar(100), String(email || '').trim() || null)
-      .input('chuyenMon', sql.NVarChar(255), (chuyenMon || '').trim())
+      .input('hoTen', sql.NVarChar(100), cleanHoTen)
+      .input('sdt', sql.VarChar(20), cleanSdt)
+      .input('email', sql.VarChar(100), cleanEmail || null)
+      .input('chuyenMon', sql.NVarChar(255), cleanChuyenMon)
       .query(`
         UPDATE dbo.GIAO_VIEN
         SET HoTen = @hoTen, SoDienThoai = @sdt, Email = @email, ChuyenMon = @chuyenMon
@@ -4427,8 +4789,11 @@ app.put('/api/giaovien/doi-mat-khau', async (req, res) => {
     if (!maTK || !matKhauCu || !matKhauMoi) {
       return res.status(400).json({ error: 'Vui lòng nhập đủ mật khẩu cũ và mật khẩu mới.' });
     }
-    if (matKhauMoi.length < 4) {
-      return res.status(400).json({ error: 'Mật khẩu mới cần có ít nhất 4 ký tự.' });
+    if (String(matKhauMoi).length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu mới cần có ít nhất 6 ký tự.' });
+    }
+    if (String(matKhauMoi) === String(matKhauCu)) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
     }
 
     const pool = await poolPromise;
@@ -4454,6 +4819,70 @@ app.put('/api/giaovien/doi-mat-khau', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// Helper kiểm tra cột GhiChuKyNang & ghi nhận bản ghi DIEM_DANH kèm LoaiBuoi
+let _diemDanhHasGhiChuCol = false;
+async function hasDiemDanhGhiChuColumn(connOrTx) {
+  if (_diemDanhHasGhiChuCol) return true;
+  try {
+    const chk = await new sql.Request(connOrTx).query(`
+      SELECT COL_LENGTH('dbo.DIEM_DANH', 'GhiChuKyNang') AS HasCol
+    `);
+    if (chk.recordset[0] && chk.recordset[0].HasCol) {
+      _diemDanhHasGhiChuCol = true;
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+async function insertDiemDanhRecord(transaction, {
+  maPhieuDK,
+  maGV,
+  ngayDiemDanh,
+  maCaThucTe,
+  loaiBuoi = 'ChinhKhoa',
+  ghiChuKyNang = null
+}) {
+  const hasGhiChu = await hasDiemDanhGhiChuColumn(transaction);
+  const reqIns = new sql.Request(transaction)
+    .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
+    .input('maGV', sql.VarChar(30), maGV)
+    .input('ngay', sql.VarChar(10), ngayDiemDanh)
+    .input('maCa', sql.VarChar(30), maCaThucTe)
+    .input('loaiBuoi', sql.NVarChar(20), loaiBuoi);
+
+  const cleanNote = ghiChuKyNang !== undefined && ghiChuKyNang !== null
+    ? String(ghiChuKyNang).trim().slice(0, 500) || null
+    : null;
+
+  if (hasGhiChu) {
+    reqIns.input('ghiChuKyNang', sql.NVarChar(500), cleanNote);
+    await reqIns.query(`
+      IF COLUMNPROPERTY(OBJECT_ID('dbo.DIEM_DANH'), 'MaDiemDanh', 'IsIdentity') = 1
+        INSERT INTO dbo.DIEM_DANH (MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe, LoaiBuoi, GhiChuKyNang)
+        VALUES (@maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa, @loaiBuoi, @ghiChuKyNang);
+      ELSE
+      BEGIN
+        DECLARE @nextId INT = (SELECT ISNULL(MAX(MaDiemDanh), 0) + 1 FROM dbo.DIEM_DANH);
+        INSERT INTO dbo.DIEM_DANH (MaDiemDanh, MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe, LoaiBuoi, GhiChuKyNang)
+        VALUES (@nextId, @maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa, @loaiBuoi, @ghiChuKyNang);
+      END
+    `);
+  } else {
+    await reqIns.query(`
+      IF COLUMNPROPERTY(OBJECT_ID('dbo.DIEM_DANH'), 'MaDiemDanh', 'IsIdentity') = 1
+        INSERT INTO dbo.DIEM_DANH (MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe, LoaiBuoi)
+        VALUES (@maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa, @loaiBuoi);
+      ELSE
+      BEGIN
+        DECLARE @nextId INT = (SELECT ISNULL(MAX(MaDiemDanh), 0) + 1 FROM dbo.DIEM_DANH);
+        INSERT INTO dbo.DIEM_DANH (MaDiemDanh, MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe, LoaiBuoi)
+        VALUES (@nextId, @maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa, @loaiBuoi);
+      END
+    `);
+  }
+}
 
 // 4. Lấy lịch dạy T2-T7, danh sách lớp phụ trách & thống kê nhanh
 app.get('/api/giaovien/:maGV/lich-day', async (req, res) => {
@@ -4498,11 +4927,11 @@ app.get('/api/giaovien/:maGV/lich-day', async (req, res) => {
         .input('maGV', sql.VarChar(20), maGV)
         .query(`
           SELECT
-            SUM(CASE WHEN p.TrangThaiKhoaHoc = N'DangHoc' THEN 1 ELSE 0 END) AS DangHoc,
-            SUM(CASE WHEN p.TrangThaiKhoaHoc = N'ChoDanhGia'
-                      OR (p.TrangThaiKhoaHoc = N'DangHoc' AND ISNULL(p.SoBuoiDaHoc,0) >= ISNULL(kh.SoBuoiChuan,15))
+            SUM(CASE WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'DangHoc' THEN 1 ELSE 0 END) AS DangHoc,
+            SUM(CASE WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'ChoDanhGia'
+                      OR (ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'DangHoc' AND ISNULL(p.SoBuoiDaHoc,0) >= ISNULL(kh.SoBuoiChuan,15))
                      THEN 1 ELSE 0 END) AS ChoDanhGia,
-            SUM(CASE WHEN p.TrangThaiKhoaHoc = N'HocBoSung' THEN 1 ELSE 0 END) AS HocBoSung
+            SUM(CASE WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'HocBoSung' THEN 1 ELSE 0 END) AS HocBoSung
           FROM dbo.PHIEU_DANG_KY p
           JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
           JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
@@ -4574,9 +5003,9 @@ app.get('/api/giaovien/:maGV/diem-danh', async (req, res) => {
   ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
   ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
   CASE
-    WHEN p.TrangThaiKhoaHoc = N'HocBoSung' AND ISNULL(p.SoBuoiDaHoc, 0) < ISNULL(kh.SoBuoiChuan, 15)
+    WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'HocBoSung' AND ISNULL(p.SoBuoiDaHoc, 0) < ISNULL(kh.SoBuoiChuan, 15)
     THEN N'DangHoc'
-    ELSE p.TrangThaiKhoaHoc
+    ELSE ISNULL(p.TrangThaiKhoaHoc, N'DangHoc')
   END AS TrangThaiKhoaHoc,
   CASE WHEN EXISTS (
     SELECT 1 FROM dbo.DIEM_DANH dd
@@ -4590,7 +5019,7 @@ JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
 WHERE p.MaLop = @maLop
   AND l.MaGV = @maGV
   AND p.TrangThaiDuyet = N'DaDuyet'
-  AND p.TrangThaiKhoaHoc IN (N'DangHoc', N'ChoDanhGia', N'HocBoSung')
+  AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') IN (N'DangHoc', N'ChoDanhGia', N'HocBoSung')
 ORDER BY hv.HoTen
 
             `)
@@ -4632,7 +5061,8 @@ ORDER BY hv.HoTen
             dd.MaDiemDanh, dd.MaPhieuDK,
             CONVERT(VARCHAR(10), dd.NgayDiemDanh, 23) AS NgayDiemDanh,
             dd.MaCaThucTe,
-            hv.HoTen, p.MaLop, p.SoBuoiDaHoc, p.TrangThaiKhoaHoc
+            ISNULL(dd.LoaiBuoi, N'ChinhKhoa') AS LoaiBuoi,
+            hv.HoTen, p.MaLop, p.SoBuoiDaHoc, ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc
           FROM dbo.DIEM_DANH dd
           JOIN dbo.PHIEU_DANG_KY p ON dd.MaPhieuDK = p.MaPhieuDK
           JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
@@ -4654,24 +5084,36 @@ ORDER BY hv.HoTen
 
 // 7. Thực hiện điểm danh (Dùng chung cho Buổi thường, Học bù & Học bổ sung 16+)
 app.post('/api/giaovien/diem-danh', async (req, res) => {
-  const { maGV, maPhieuDK, ngayDiemDanh, maCaThucTe, maPhieuBu = null, loai = 'ChinhThuc' } = req.body;
+  const {
+    maGV,
+    maPhieuDK,
+    ngayDiemDanh,
+    maCaThucTe,
+    maPhieuBu = null,
+    loai = 'ChinhThuc',
+    ghiChuKyNang = null
+  } = req.body;
   if (!maGV || !maPhieuDK || !ngayDiemDanh || !maCaThucTe) {
     return res.status(400).json({ error: 'Thiếu thông tin điểm danh (GV, Phiếu ĐK, Ngày hoặc Ca học).' });
   }
 
   const pool = await poolPromise;
   const transaction = new sql.Transaction(pool);
-   try {
+  try {
     await transaction.begin();
 
-    // 7.1 Kiểm tra phiếu đăng ký
+    // 7.1 Kiểm tra phiếu đăng ký & quyền phụ trách của HLV (lớp gốc hoặc phiếu học bù ghép vào lớp của @maGV)
     const pdkRes = await new sql.Request(transaction)
       .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
       .query(`
-        SELECT p.MaPhieuDK, ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
-               ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan, p.TrangThaiKhoaHoc
+        SELECT p.MaPhieuDK, p.MaLop, p.TrangThaiDuyet,
+               ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
+               ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
+               ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc,
+               l.MaGV AS MaGVLop
         FROM dbo.PHIEU_DANG_KY p
         JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+        LEFT JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
         WHERE p.MaPhieuDK = @maPhieuDK
       `);
 
@@ -4680,6 +5122,39 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy phiếu đăng ký học viên.' });
     }
     const pdk = pdkRes.recordset[0];
+    if (pdk.TrangThaiDuyet !== 'DaDuyet') {
+      await transaction.rollback();
+      return res.status(400).json({ error: 'Hồ sơ chưa được duyệt thanh toán/xếp lớp, không thể điểm danh.' });
+    }
+
+    // Kiểm tra phiếu học bù khớp (theo maPhieuBu hoặc theo ngày)
+    const hbCheckRes = await new sql.Request(transaction)
+      .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
+      .input('ngay', sql.VarChar(10), ngayDiemDanh)
+      .input('maPhieuBu', sql.VarChar(20), maPhieuBu ? String(maPhieuBu).trim() : '')
+      .query(`
+        SELECT TOP 1 pb.MaPhieuBu, pb.MaLopBu, pb.TrangThaiBu, lBu.MaGV AS MaGVBu
+        FROM dbo.PHIEU_HOC_BU pb
+        LEFT JOIN dbo.LOP_HOC lBu ON pb.MaLopBu = lBu.MaLop
+        WHERE pb.MaPhieuDK = @maPhieuDK
+          AND pb.TrangThaiBu NOT IN (N'Huy', N'TuChoi')
+          AND (
+            (@maPhieuBu <> '' AND pb.MaPhieuBu = @maPhieuBu)
+            OR (@maPhieuBu = '' AND pb.NgayHocBu = CAST(@ngay AS DATE))
+          )
+      `);
+    const phieuBuKhop = hbCheckRes.recordset[0] || null;
+
+    const cleanMaGV = String(maGV).trim();
+    const laGVLopGoc = pdk.MaGVLop && String(pdk.MaGVLop).trim() === cleanMaGV;
+    const laGVHocBu = Boolean(phieuBuKhop && phieuBuKhop.MaGVBu && String(phieuBuKhop.MaGVBu).trim() === cleanMaGV);
+    if (!laGVLopGoc && !laGVHocBu) {
+      await transaction.rollback();
+      return res.status(403).json({
+        error: 'Học viên này không thuộc lớp do bạn phụ trách (và không có phiếu học bù ghép vào lớp của bạn).'
+      });
+    }
+
     if (pdk.TrangThaiKhoaHoc === 'DaTotNghiep') {
       await transaction.rollback();
       return res.status(400).json({ error: 'Học viên này đã tốt nghiệp, không thể điểm danh thêm.' });
@@ -4705,31 +5180,28 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
       });
     }
 
-    // 7.4 Ghi bản ghi vào DIEM_DANH (tự thích ứng cả khi MaDiemDanh là IDENTITY hoặc không)
-    await new sql.Request(transaction)
-      .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
-      .input('maGV', sql.VarChar(20), maGV)
-      .input('ngay', sql.VarChar(10), ngayDiemDanh)
-      .input('maCa', sql.VarChar(20), maCaThucTe)
-      .query(`
-        IF COLUMNPROPERTY(OBJECT_ID('dbo.DIEM_DANH'), 'MaDiemDanh', 'IsIdentity') = 1
-          INSERT INTO dbo.DIEM_DANH (MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-          VALUES (@maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-        ELSE
-        BEGIN
-          DECLARE @nextId INT = (SELECT ISNULL(MAX(MaDiemDanh), 0) + 1 FROM dbo.DIEM_DANH);
-          INSERT INTO dbo.DIEM_DANH (MaDiemDanh, MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-          VALUES (@nextId, @maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-        END
-      `);
-
-    // 7.5 Cộng dồn số buổi & tự chuyển sang ChoDanhGia khi chạm mốc 15 buổi
+    // 7.3 Tính số buổi mới & xác định đúng LoaiBuoi (BoSung / HocBu / ChinhKhoa)
     const soBuoiMoi = Number(pdk.SoBuoiDaHoc) + 1;
     const soBuoiChuan = Number(pdk.SoBuoiChuan || 15);
-    let trangThaiMoi = pdk.TrangThaiKhoaHoc;
+    const loaiBuoiGhi = (pdk.TrangThaiKhoaHoc === 'HocBoSung' || loai === 'HocBoSung' || soBuoiMoi > soBuoiChuan)
+      ? 'BoSung'
+      : ((maPhieuBu || phieuBuKhop) ? 'HocBu' : 'ChinhKhoa');
+
+    // 7.4 Ghi bản ghi vào DIEM_DANH kèm LoaiBuoi & GhiChuKyNang (nếu có cột)
+    await insertDiemDanhRecord(transaction, {
+      maPhieuDK,
+      maGV: cleanMaGV,
+      ngayDiemDanh,
+      maCaThucTe,
+      loaiBuoi: loaiBuoiGhi,
+      ghiChuKyNang
+    });
+
+    // 7.5 Cộng dồn số buổi & tự chuyển sang ChoDanhGia khi chạm mốc buổi chuẩn
+    let trangThaiMoi = pdk.TrangThaiKhoaHoc || 'DangHoc';
     let tuDongChuyen = false;
 
-    if (pdk.TrangThaiKhoaHoc === 'DangHoc' && soBuoiMoi >= soBuoiChuan) {
+    if (trangThaiMoi === 'DangHoc' && soBuoiMoi >= soBuoiChuan) {
       trangThaiMoi = 'ChoDanhGia';
       tuDongChuyen = true;
     }
@@ -4752,9 +5224,9 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
           UPDATE dbo.PHIEU_HOC_BU
           SET TrangThaiBu = N'DaDiemDanh'
           WHERE MaPhieuBu = @maPhieuBu
-            AND TrangThaiBu NOT IN (N'Huy', N'DaHuy')
+            AND TrangThaiBu NOT IN (N'Huy', N'TuChoi')
         `);
-    } else {
+    } else if (phieuBuKhop) {
       await new sql.Request(transaction)
         .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
         .input('ngay', sql.VarChar(10), ngayDiemDanh)
@@ -4763,7 +5235,7 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
           SET TrangThaiBu = N'DaDiemDanh'
           WHERE MaPhieuDK = @maPhieuDK
             AND NgayHocBu = CAST(@ngay AS DATE)
-            AND TrangThaiBu NOT IN (N'DaDiemDanh', N'Huy', N'DaHuy')
+            AND TrangThaiBu NOT IN (N'DaDiemDanh', N'Huy', N'TuChoi')
         `);
     }
 
@@ -4777,6 +5249,7 @@ app.post('/api/giaovien/diem-danh', async (req, res) => {
       soBuoiDaHoc: soBuoiMoi,
       soBuoiChuan,
       trangThaiMoi,
+      loaiBuoi: loaiBuoiGhi,
       tuDongChuyen
     });
   } catch (err) {
@@ -4799,7 +5272,8 @@ app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
           p.MaLop, kh.TenKhoaHoc,
           ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
           ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
-          p.TrangThaiKhoaHoc, p.DanhGiaHLV, p.NhanXetHLV,
+          ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc,
+          p.DanhGiaHLV, p.NhanXetHLV,
           CONVERT(VARCHAR(10), p.NgayTotNghiep, 23) AS NgayTotNghiep,
           p.GhiChuQuanLy,
           ql.HoTen AS TenQuanLy
@@ -4810,12 +5284,12 @@ app.get('/api/giaovien/:maGV/cho-danh-gia', async (req, res) => {
         LEFT JOIN dbo.QUAN_LY ql ON p.MaQL = ql.MaQL
         WHERE l.MaGV = @maGV
           AND p.TrangThaiDuyet = N'DaDuyet'
-          AND p.TrangThaiKhoaHoc IN (N'ChoDanhGia', N'DangHoc', N'DaTotNghiep')
+          AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') IN (N'ChoDanhGia', N'DangHoc', N'DaTotNghiep')
         ORDER BY
           CASE
-            WHEN p.TrangThaiKhoaHoc = N'ChoDanhGia'
-              OR (p.TrangThaiKhoaHoc = N'DangHoc' AND ISNULL(p.SoBuoiDaHoc, 0) >= ISNULL(kh.SoBuoiChuan, 15)) THEN 0
-            WHEN p.TrangThaiKhoaHoc = N'DangHoc' THEN 1
+            WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'ChoDanhGia'
+              OR (ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'DangHoc' AND ISNULL(p.SoBuoiDaHoc, 0) >= ISNULL(kh.SoBuoiChuan, 15)) THEN 0
+            WHEN ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'DangHoc' THEN 1
             ELSE 2
           END,
           p.NgayTotNghiep DESC,
@@ -4925,7 +5399,7 @@ app.get('/api/giaovien/:maGV/hoc-bo-sung', async (req, res) => {
 });
 // 11. Điểm danh hàng loạt cả lớp (chỉ điểm danh học viên đang học, chưa đủ buổi & chưa điểm danh hôm nay)
 app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
-  const { maGV, maLop, ngayDiemDanh, maCaThucTe } = req.body;
+  const { maGV, maLop, ngayDiemDanh, maCaThucTe, ghiChuKyNang = null, ghiChuMap = null } = req.body;
   if (!maGV || !maLop || !ngayDiemDanh || !maCaThucTe) {
     return res.status(400).json({ error: 'Thiếu thông tin lớp, ngày hoặc ca học để điểm danh cả lớp.' });
   }
@@ -4948,7 +5422,13 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
           hv.HoTen,
           ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
           ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
-          p.TrangThaiKhoaHoc
+          ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM dbo.PHIEU_HOC_BU pb
+            WHERE pb.MaPhieuDK = p.MaPhieuDK
+              AND pb.NgayHocBu = CAST(@ngay AS DATE)
+              AND pb.TrangThaiBu NOT IN (N'Huy', N'TuChoi')
+          ) THEN 1 ELSE 0 END AS CoPhieuHocBu
         FROM dbo.PHIEU_DANG_KY p
         JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
         JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
@@ -4956,7 +5436,7 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
         WHERE p.MaLop = @maLop
           AND l.MaGV = @maGV
           AND p.TrangThaiDuyet = N'DaDuyet'
-          AND p.TrangThaiKhoaHoc = N'DangHoc'
+          AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') = N'DangHoc'
           AND ISNULL(p.SoBuoiDaHoc, 0) < ISNULL(kh.SoBuoiChuan, 15)
           AND NOT EXISTS (
             SELECT 1 FROM dbo.DIEM_DANH dd
@@ -4977,26 +5457,25 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
     let soChuyenDanhGia = 0;
 
     for (const hv of danhSach) {
-      await new sql.Request(transaction)
-        .input('maPhieuDK', sql.VarChar(20), hv.MaPhieuDK)
-        .input('maGV', sql.VarChar(20), maGV)
-        .input('ngay', sql.VarChar(10), ngayDiemDanh)
-        .input('maCa', sql.VarChar(20), maCaThucTe)
-        .query(`
-          IF COLUMNPROPERTY(OBJECT_ID('dbo.DIEM_DANH'), 'MaDiemDanh', 'IsIdentity') = 1
-            INSERT INTO dbo.DIEM_DANH (MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-            VALUES (@maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-          ELSE
-          BEGIN
-            DECLARE @nextId INT = (SELECT ISNULL(MAX(MaDiemDanh), 0) + 1 FROM dbo.DIEM_DANH);
-            INSERT INTO dbo.DIEM_DANH (MaDiemDanh, MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-            VALUES (@nextId, @maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-          END
-        `);
-
       const soBuoiMoi = Number(hv.SoBuoiDaHoc) + 1;
       const soBuoiChuan = Number(hv.SoBuoiChuan || 15);
-      const trangThaiMoi = soBuoiMoi >= soBuoiChuan ? 'ChoDanhGia' : hv.TrangThaiKhoaHoc;
+      const loaiBuoiGhi = (hv.TrangThaiKhoaHoc === 'HocBoSung' || soBuoiMoi > soBuoiChuan)
+        ? 'BoSung'
+        : (hv.CoPhieuHocBu ? 'HocBu' : 'ChinhKhoa');
+      const noteForHV = (ghiChuMap && typeof ghiChuMap === 'object' && ghiChuMap[hv.MaPhieuDK] !== undefined)
+        ? ghiChuMap[hv.MaPhieuDK]
+        : ghiChuKyNang;
+
+      await insertDiemDanhRecord(transaction, {
+        maPhieuDK: hv.MaPhieuDK,
+        maGV,
+        ngayDiemDanh,
+        maCaThucTe,
+        loaiBuoi: loaiBuoiGhi,
+        ghiChuKyNang: noteForHV
+      });
+
+      const trangThaiMoi = soBuoiMoi >= soBuoiChuan ? 'ChoDanhGia' : (hv.TrangThaiKhoaHoc || 'DangHoc');
       if (soBuoiMoi >= soBuoiChuan) soChuyenDanhGia++;
 
       await new sql.Request(transaction)
@@ -5017,7 +5496,7 @@ app.post('/api/giaovien/diem-danh-ca-lop', async (req, res) => {
           SET TrangThaiBu = N'DaDiemDanh'
           WHERE MaPhieuDK = @maPhieuDK
             AND NgayHocBu = CAST(@ngay AS DATE)
-            AND TrangThaiBu NOT IN (N'DaDiemDanh', N'Huy', N'DaHuy')
+            AND TrangThaiBu NOT IN (N'DaDiemDanh', N'Huy', N'TuChoi')
         `);
     }
 
@@ -5146,7 +5625,7 @@ app.delete('/api/giaovien/diem-danh/:maDiemDanh', async (req, res) => {
   }
 });
 
-// 13. Lấy danh sách đánh giá & phản hồi từ học viên gửi cho HLV (đọc từ DANH_GIA_HLV)
+// 13. Lấy danh sách đánh giá & phản hồi từ học viên gửi cho HLV (ẨN DANH tên học viên theo cam kết cổng HV)
 app.get('/api/giaovien/:maGV/danh-gia-hoc-vien', async (req, res) => {
   try {
     const { maGV } = req.params;
@@ -5156,13 +5635,21 @@ app.get('/api/giaovien/:maGV/danh-gia-hoc-vien', async (req, res) => {
       .input('maGV', sql.VarChar(20), maGV)
       .query(`
         SELECT
-          dg.*,
-          hv.HoTen AS TenHocVien,
+          dg.MaDanhGia,
+          dg.MaGV,
+          dg.MaLop,
+          dg.SoSao,
+          dg.SaoTanTam,
+          dg.SaoDeHieu,
+          dg.SaoAnToan,
+          dg.NhanXet,
+          dg.NgayDanhGia,
+          dg.NgayCapNhat,
+          dg.HienThiTrangChu,
           p.MaLop AS MaLopPDK,
           kh.TenKhoaHoc
         FROM dbo.DANH_GIA_HLV dg
         LEFT JOIN dbo.PHIEU_DANG_KY p ON dg.MaPhieuDK = p.MaPhieuDK
-        LEFT JOIN dbo.HOC_VIEN hv ON COALESCE(dg.MaHV, p.MaHV) = hv.MaHV
         LEFT JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
         WHERE dg.MaGV = @maGV
         ORDER BY dg.MaDanhGia DESC
@@ -5172,17 +5659,17 @@ app.get('/api/giaovien/:maGV/danh-gia-hoc-vien', async (req, res) => {
       const soSao = Number(r.SoSao || 0);
       return {
         MaDanhGia: r.MaDanhGia,
-        MaHV: r.MaHV || '',
-        TenHocVien: r.TenHocVien || 'Học viên ẩn danh',
-        MaPhieuDK: r.MaPhieuDK || '',
+        MaHV: '',
+        TenHocVien: 'Học viên ẩn danh',
+        MaPhieuDK: '',
         MaLop: r.MaLop || r.MaLopPDK || '',
         TenKhoaHoc: r.TenKhoaHoc || '',
         SoSao: soSao,
         SaoTanTam: Number(r.SaoTanTam ?? soSao),
         SaoDeHieu: Number(r.SaoDeHieu ?? soSao),
         SaoAnToan: Number(r.SaoAnToan ?? soSao),
-        NhanXet: r.NhanXet || r.NoiDung || r.BinhLuan || r.GopY || '',
-        NgayDanhGia: r.NgayCapNhat || r.NgayDanhGia || r.NgayTao || null,
+        NhanXet: r.NhanXet || '',
+        NgayDanhGia: r.NgayCapNhat || r.NgayDanhGia || null,
         HienThiTrangChu: Boolean(r.HienThiTrangChu)
       };
     });
@@ -5770,12 +6257,12 @@ app.post('/api/danhgia-hlv', async (req, res) => {
         }
 
         const pool = await poolPromise;
-        // Xác thực phiếu thuộc học viên, đã duyệt và đã được xếp lớp có HLV
+        // Xác thực phiếu thuộc học viên, đã duyệt, đã xếp lớp và đã học ít nhất 1 buổi
         const check = await pool.request()
             .input('maPhieuDK', sql.VarChar(20), maPhieuDK)
             .input('maHV', sql.VarChar(20), maHV)
             .query(`
-                SELECT p.MaPhieuDK, p.MaLop, l.MaGV
+                SELECT p.MaPhieuDK, p.MaLop, l.MaGV, ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc
                 FROM dbo.PHIEU_DANG_KY p
                 JOIN dbo.LOP_HOC l ON p.MaLop = l.MaLop
                 WHERE p.MaPhieuDK = @maPhieuDK
@@ -5785,6 +6272,10 @@ app.post('/api/danhgia-hlv', async (req, res) => {
 
         if (!check.recordset.length) {
             return res.status(400).json({ error: 'Chỉ có thể đánh giá HLV cho lớp đã duyệt và đã xếp lịch học.' });
+        }
+
+        if (Number(check.recordset[0].SoBuoiDaHoc || 0) < 1) {
+            return res.status(400).json({ error: 'Bạn cần hoàn thành ít nhất 1 buổi học trước khi gửi đánh giá Huấn luyện viên.' });
         }
 
         const { MaLop, MaGV } = check.recordset[0];
@@ -6521,19 +7012,25 @@ app.get('/api/quanly/lop-chuyen-phu-hop', async (req, res) => {
         ORDER BY l.MaLop
       `);
 
-    // Gắn thông tin ca học cho từng lớp đích (nếu bảng LOP_CA_HOC có dữ liệu)
+    // Gắn thông tin ca học cho từng lớp đích (chuẩn HH:mm bằng CONVERT 108)
     const caMap = {};
     try {
       const rCa = await pool.request().query(`
-        SELECT lc.MaLop, c.*
+        SELECT
+          lc.MaLop,
+          c.MaCa,
+          c.TenCa,
+          CONVERT(VARCHAR(5), c.GioBatDau, 108) AS GioBatDau,
+          CONVERT(VARCHAR(5), c.GioKetThuc, 108) AS GioKetThuc
         FROM dbo.LOP_CA_HOC lc
         JOIN dbo.CA_HOC c ON lc.MaCa = c.MaCa
+        ORDER BY c.GioBatDau, c.MaCa
       `);
       (rCa.recordset || []).forEach(c => {
         const key = String(c.MaLop || '').trim();
         const gio = (c.GioBatDau && c.GioKetThuc)
-          ? `${String(c.GioBatDau).slice(0, 5)}-${String(c.GioKetThuc).slice(0, 5)}`
-          : (c.KhungGio || c.TenCa || c.MaCa || '');
+          ? `${c.GioBatDau}-${c.GioKetThuc}`
+          : (c.TenCa || c.MaCa || '');
         if (!caMap[key]) caMap[key] = [];
         if (gio && !caMap[key].includes(gio)) caMap[key].push(gio);
       });
@@ -7155,7 +7652,7 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
 
     const hocBuDateSet = new Set(
       hocBuRows
-        .filter(hb => (hb.TrangThai || '') !== 'Huy')
+        .filter(hb => !['Huy', 'TuChoi'].includes(String(hb.TrangThaiBu || hb.TrangThai || '')))
         .map(hb => fmtDate(hb.NgayHocBu || hb.NgayBu || hb.Ngay))
         .filter(Boolean)
     );
@@ -7164,8 +7661,11 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
     const lichSu = (ddRes.recordset || []).map((row, idx) => {
       const ngay = fmtDate(row.NgayDiemDanh);
       const caInfo = caMap[row.MaCaThucTe] || { ten: row.MaCaThucTe || 'Ca học', gio: '' };
+      const rawLoai = String(row.LoaiBuoi || '').trim();
       let loai = 'ChinhKhoa';
-      if (idx + 1 > soBuoiChuan) loai = 'HocBoSung';
+      if (rawLoai === 'BoSung' || rawLoai === 'HocBoSung') loai = 'HocBoSung';
+      else if (rawLoai === 'HocBu') loai = 'HocBu';
+      else if (idx + 1 > soBuoiChuan) loai = 'HocBoSung';
       else if (hocBuDateSet.has(ngay)) loai = 'HocBu';
 
       return {
@@ -7175,7 +7675,9 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
         tenCa: caInfo.ten,
         khungGio: caInfo.gio,
         tenGV: gvMap[row.MaGV] || row.MaGV || 'HLV trung tâm',
-        loai
+        loai,
+        loaiBuoi: rawLoai || loai,
+        ghiChuKyNang: row.GhiChuKyNang || ''
       };
     });
 
@@ -7191,7 +7693,7 @@ app.get('/api/hocvien/phieu/:maPhieuDK/tiendo', async (req, res) => {
       danhGiaHLV: pdk.DanhGiaHLV || '',
       nhanXetHLV: pdk.NhanXetHLV || '',
       soBuoiHocBu: lichSu.filter(x => x.loai === 'HocBu').length,
-      soBuoiBoSung: Math.max(0, soBuoiDaHoc - soBuoiChuan),
+      soBuoiBoSung: Math.max(lichSu.filter(x => x.loai === 'HocBoSung').length, Math.max(0, soBuoiDaHoc - soBuoiChuan)),
       lichSu
     });
   } catch (err) {
@@ -7377,15 +7879,15 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
 
       const hocBuHomNayRow = hocBuRows.find(hb => {
         const ngayBu = fmtDate(hb.NgayHocBu || hb.NgayBu || hb.Ngay);
-        const tt = String(hb.TrangThai || '');
-        return ngayBu === ngay && tt !== 'Huy' && tt !== 'DaDiemDanh';
+        const tt = String(hb.TrangThaiBu || hb.TrangThai || '');
+        return ngayBu === ngay && tt !== 'Huy' && tt !== 'TuChoi' && tt !== 'DaDiemDanh';
       }) || null;
 
       let phieuHocBuHomNay = null;
       if (hocBuHomNayRow) {
         const maLopBu = hocBuHomNayRow.MaLopBu || hocBuHomNayRow.MaLopGhep || hocBuHomNayRow.MaLop || p.MaLop;
         const lopBu = lopMap[maLopBu] || lop;
-        const maCaBu = hocBuHomNayRow.MaCaBu || hocBuHomNayRow.MaCa || '';
+        const maCaBu = hocBuHomNayRow.CaHocBu || hocBuHomNayRow.MaCaBu || hocBuHomNayRow.MaCa || '';
         phieuHocBuHomNay = {
           maPhieuBu: hocBuHomNayRow.MaPhieuBu || hocBuHomNayRow.MaHocBu || hocBuHomNayRow.ID,
           ngay: fmtDate(hocBuHomNayRow.NgayHocBu || hocBuHomNayRow.NgayBu || hocBuHomNayRow.Ngay),
@@ -7403,7 +7905,7 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
 
       const hocBuDateSet = new Set(
         hocBuRows
-          .filter(hb => String(hb.TrangThai || '') !== 'Huy')
+          .filter(hb => !['Huy', 'TuChoi'].includes(String(hb.TrangThaiBu || hb.TrangThai || '')))
           .map(hb => fmtDate(hb.NgayHocBu || hb.NgayBu || hb.Ngay))
           .filter(Boolean)
       );
@@ -7412,8 +7914,11 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
         const buoiThu = soBuoiTruocDo + idx + 1;
         const ngayDD = fmtDate(r.NgayDiemDanh);
         const caInfo = caMap[r.MaCaThucTe];
+        const rawLoai = String(r.LoaiBuoi || '').trim();
         let loaiBuoi = 'ChinhKhoa';
-        if (buoiThu > soBuoiChuan) loaiBuoi = 'HocBoSung';
+        if (rawLoai === 'BoSung' || rawLoai === 'HocBoSung') loaiBuoi = 'HocBoSung';
+        else if (rawLoai === 'HocBu') loaiBuoi = 'HocBu';
+        else if (buoiThu > soBuoiChuan) loaiBuoi = 'HocBoSung';
         else if (hocBuDateSet.has(ngayDD)) loaiBuoi = 'HocBu';
         return {
           buoiThu,
@@ -7422,7 +7927,9 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
           tenCa: caInfo?.tenCa || r.MaCaThucTe || '',
           khungGio: caInfo ? `${caInfo.gioBatDau}–${caInfo.gioKetThuc}` : '',
           tenGV: gvMap[r.MaGV] || r.MaGV || '',
-          loai: loaiBuoi
+          loai: loaiBuoi,
+          loaiBuoi: rawLoai || loaiBuoi,
+          ghiChuKyNang: r.GhiChuKyNang || ''
         };
       });
 
@@ -7457,7 +7964,7 @@ app.get('/api/qr/tra-cuu', async (req, res) => {
         tenKhoaHoc: p.TenKhoaHoc || p.MaKhoaHoc,
         loaiLop: p.LoaiLop || '',
         maLop: p.MaLop || '',
-        lichLop: lop?.NhomNgay || lop?.LichHoc || '',
+        lichLop: lop?.NhomNgayHoc || lop?.NhomNgay || lop?.LichHoc || '',
         maGVLop,
         tenGVLop,
         trangThaiDuyet: p.TrangThaiDuyet || '',
@@ -7543,7 +8050,8 @@ app.post('/api/qr/diem-danh', async (req, res) => {
     ngayDiemDanh,
     maCaThucTe,
     maPhieuBu = null,
-    loai = 'ChinhThuc'
+    loai = 'ChinhThuc',
+    ghiChuKyNang = null
   } = req.body || {};
 
   if (!maPhieuDK || !ngayDiemDanh || !maCaThucTe) {
@@ -7563,7 +8071,8 @@ app.post('/api/qr/diem-danh', async (req, res) => {
     const pdkRes = await new sql.Request(transaction)
       .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
       .query(`
-        SELECT p.MaPhieuDK, p.MaHV, p.MaLop, p.TrangThaiDuyet, p.TrangThaiKhoaHoc,
+        SELECT p.MaPhieuDK, p.MaHV, p.MaLop, p.TrangThaiDuyet,
+               ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') AS TrangThaiKhoaHoc,
                ISNULL(p.SoBuoiDaHoc, 0) AS SoBuoiDaHoc,
                ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
                l.MaGV AS MaGVLop,
@@ -7590,14 +8099,34 @@ app.post('/api/qr/diem-danh', async (req, res) => {
       return res.status(400).json({ error: 'Học viên này đã tốt nghiệp, không thể điểm danh thêm.' });
     }
 
+    // Kiểm tra phiếu học bù khớp (theo maPhieuBu hoặc theo ngày)
+    const hbCheckRes = await new sql.Request(transaction)
+      .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
+      .input('ngay', sql.VarChar(10), ngayDiemDanh)
+      .input('maPhieuBu', sql.VarChar(30), maPhieuBu ? String(maPhieuBu).trim() : '')
+      .query(`
+        SELECT TOP 1 pb.MaPhieuBu, pb.MaLopBu, pb.TrangThaiBu, lBu.MaGV AS MaGVBu
+        FROM dbo.PHIEU_HOC_BU pb
+        LEFT JOIN dbo.LOP_HOC lBu ON pb.MaLopBu = lBu.MaLop
+        WHERE pb.MaPhieuDK = @maPhieuDK
+          AND pb.TrangThaiBu NOT IN (N'Huy', N'TuChoi')
+          AND (
+            (@maPhieuBu <> '' AND pb.MaPhieuBu = @maPhieuBu)
+            OR (@maPhieuBu = '' AND pb.NgayHocBu = CAST(@ngay AS DATE))
+          )
+      `);
+    const phieuBuKhop = hbCheckRes.recordset[0] || null;
+
     // Xác định đúng MaGV ghi nhận công dạy (Quản lý quét thay vẫn giữ nguyên công dạy cho HLV của lớp!)
-    let maGVGhiNhan = pdk.MaGVLop || maGVCurrent;
+    let maGVGhiNhan = (phieuBuKhop && phieuBuKhop.MaGVBu) || pdk.MaGVLop || maGVCurrent;
     if (role === 'GiaoVien') {
       if (!maGVCurrent) {
         await transaction.rollback();
         return res.status(403).json({ error: 'Không xác định được tài khoản Huấn luyện viên đang đăng nhập.' });
       }
-      if (pdk.MaGVLop && pdk.MaGVLop !== maGVCurrent && !maPhieuBu) {
+      const laGVLopGoc = pdk.MaGVLop && String(pdk.MaGVLop).trim() === String(maGVCurrent).trim();
+      const laGVHocBu = Boolean(phieuBuKhop && phieuBuKhop.MaGVBu && String(phieuBuKhop.MaGVBu).trim() === String(maGVCurrent).trim());
+      if (!laGVLopGoc && !laGVHocBu) {
         await transaction.rollback();
         return res.status(403).json({ error: 'Học viên này không thuộc lớp bạn phụ trách.' });
       }
@@ -7625,28 +8154,25 @@ app.post('/api/qr/diem-danh', async (req, res) => {
       });
     }
 
-    // Ghi bản ghi DIEM_DANH
-    await new sql.Request(transaction)
-      .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
-      .input('maGV', sql.VarChar(30), maGVGhiNhan)
-      .input('ngay', sql.VarChar(10), ngayDiemDanh)
-      .input('maCa', sql.VarChar(30), maCaThucTe)
-      .query(`
-        IF COLUMNPROPERTY(OBJECT_ID('dbo.DIEM_DANH'), 'MaDiemDanh', 'IsIdentity') = 1
-          INSERT INTO dbo.DIEM_DANH (MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-          VALUES (@maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-        ELSE
-        BEGIN
-          DECLARE @nextId INT = (SELECT ISNULL(MAX(MaDiemDanh), 0) + 1 FROM dbo.DIEM_DANH);
-          INSERT INTO dbo.DIEM_DANH (MaDiemDanh, MaPhieuDK, MaGV, NgayDiemDanh, MaCaThucTe)
-          VALUES (@nextId, @maPhieuDK, @maGV, CAST(@ngay AS DATE), @maCa);
-        END
-      `);
-
-    // Cộng dồn số buổi & tự chuyển trạng thái khi chạm mốc buổi chuẩn
+    // Cộng dồn số buổi & xác định đúng LoaiBuoi (BoSung / HocBu / ChinhKhoa)
     const soBuoiMoi = Number(pdk.SoBuoiDaHoc || 0) + 1;
     const soBuoiChuan = Number(pdk.SoBuoiChuan || 15);
-    let trangThaiMoi = pdk.TrangThaiKhoaHoc || 'DangHoc';
+    const trangThaiGoc = pdk.TrangThaiKhoaHoc || 'DangHoc';
+    const loaiBuoiGhi = (trangThaiGoc === 'HocBoSung' || loai === 'HocBoSung' || soBuoiMoi > soBuoiChuan)
+      ? 'BoSung'
+      : ((maPhieuBu || phieuBuKhop) ? 'HocBu' : 'ChinhKhoa');
+
+    // Ghi bản ghi DIEM_DANH kèm LoaiBuoi & GhiChuKyNang (nếu có cột)
+    await insertDiemDanhRecord(transaction, {
+      maPhieuDK,
+      maGV: maGVGhiNhan,
+      ngayDiemDanh,
+      maCaThucTe,
+      loaiBuoi: loaiBuoiGhi,
+      ghiChuKyNang
+    });
+
+    let trangThaiMoi = trangThaiGoc;
     if (trangThaiMoi === 'DangHoc' && soBuoiMoi >= soBuoiChuan) {
       trangThaiMoi = 'ChoDanhGia';
     }
@@ -7661,13 +8187,27 @@ app.post('/api/qr/diem-danh', async (req, res) => {
         WHERE MaPhieuDK = @maPhieuDK
       `);
 
-    // Nếu là học bù -> cập nhật phiếu học bù sang DaDiemDanh
+    // Nếu là học bù -> cập nhật phiếu học bù sang DaDiemDanh (không nuốt lỗi)
     if (maPhieuBu) {
-      try {
-        await new sql.Request(transaction)
-          .input('maPhieuBu', sql.VarChar(30), String(maPhieuBu))
-          .query(`UPDATE dbo.PHIEU_HOC_BU SET TrangThai = 'DaDiemDanh' WHERE MaPhieuBu = @maPhieuBu`);
-      } catch (_) {}
+      await new sql.Request(transaction)
+        .input('maPhieuBu', sql.VarChar(30), String(maPhieuBu).trim())
+        .query(`
+          UPDATE dbo.PHIEU_HOC_BU
+          SET TrangThaiBu = N'DaDiemDanh'
+          WHERE MaPhieuBu = @maPhieuBu
+            AND TrangThaiBu NOT IN (N'Huy', N'TuChoi')
+        `);
+    } else if (phieuBuKhop) {
+      await new sql.Request(transaction)
+        .input('maPhieuDK', sql.VarChar(30), maPhieuDK)
+        .input('ngay', sql.VarChar(10), ngayDiemDanh)
+        .query(`
+          UPDATE dbo.PHIEU_HOC_BU
+          SET TrangThaiBu = N'DaDiemDanh'
+          WHERE MaPhieuDK = @maPhieuDK
+            AND NgayHocBu = CAST(@ngay AS DATE)
+            AND TrangThaiBu NOT IN (N'DaDiemDanh', N'Huy', N'TuChoi')
+        `);
     }
 
     await transaction.commit();
@@ -7682,7 +8222,8 @@ app.post('/api/qr/diem-danh', async (req, res) => {
       soBuoiChuan,
       trangThaiMoi,
       maGVGhiNhan,
-      loai
+      loai,
+      loaiBuoi: loaiBuoiGhi
     });
   } catch (err) {
     try { await transaction.rollback(); } catch (_) {}
@@ -7831,7 +8372,7 @@ app.get('/api/giaovien/:maGV/hocbu/radar', async (req, res) => {
       const ttLop = String(lop.TrangThai || lop.TrangThaiLop || '').toLowerCase();
       if (ttLop.includes('dong') || ttLop.includes('huy') || ttLop.includes('ket')) continue;
 
-      const nhomNgay = lop.NhomNgay || lop.LichHoc || lop.LichDay || '';
+      const nhomNgay = lop.NhomNgayHoc || lop.NhomNgay || lop.LichHoc || lop.LichDay || '';
       if (!matchNhomNgay(nhomNgay, dow)) continue;
 
       let caIds = lopCaRows
@@ -8088,27 +8629,43 @@ app.put('/api/hocbu/:maPhieuHB/tu-choi', async (req, res) => {
 });
 
 // ==================== MÃ QR NHẬN QUÀ ƯU ĐÃI (GIFT|PQ...) ====================
-// Lay danh sach lich hoc bu cua hoc vien (cho Cong Hoc vien)
+// Lay danh sach lich hoc bu cua hoc vien (cho Cong Hoc vien - hỗ trợ chọn 1 bé hoặc toàn bộ các bé thuộc MaTK)
 app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
   try {
     const pool = await poolPromise;
     let maHV = String(req.query.maHV || '').trim();
+    let maTK = String(req.query.maTK || '').trim();
     const username = String(req.query.username || '').trim();
 
-    if (!maHV && username) {
-      const hvRes = await pool.request()
+    if (!maTK && username) {
+      const tkRes = await pool.request()
         .input('username', sql.VarChar(100), username)
-        .query(`
-          SELECT TOP 1 hv.MaHV
-          FROM dbo.HOC_VIEN hv
-          JOIN dbo.TAI_KHOAN tk ON hv.MaTK = tk.MaTK
-          WHERE tk.TenDangNhap = @username
-        `);
-      maHV = hvRes.recordset?.[0]?.MaHV || '';
+        .query(`SELECT TOP 1 MaTK FROM dbo.TAI_KHOAN WHERE TenDangNhap = @username`);
+      maTK = tkRes.recordset?.[0]?.MaTK || '';
     }
 
-    if (!maHV) {
-      return res.json({ maHV: '', danhSach: [] });
+    let dsMaHV = [];
+    if (maTK) {
+      const hvListRes = await pool.request()
+        .input('maTK', sql.VarChar(20), maTK)
+        .query(`SELECT MaHV FROM dbo.HOC_VIEN WHERE MaTK = @maTK ORDER BY MaHV`);
+      const hvThuocTK = (hvListRes.recordset || []).map(r => String(r.MaHV).trim()).filter(Boolean);
+
+      if (maHV && maHV.toUpperCase() !== 'ALL') {
+        if (hvThuocTK.includes(maHV)) {
+          dsMaHV = [maHV];
+        } else {
+          return res.status(403).json({ error: 'Học viên được chọn không thuộc tài khoản đang đăng nhập.' });
+        }
+      } else {
+        dsMaHV = hvThuocTK;
+      }
+    } else if (maHV && maHV.toUpperCase() !== 'ALL') {
+      dsMaHV = [maHV];
+    }
+
+    if (!dsMaHV.length) {
+      return res.json({ maHV: maHV || '', maTK: maTK || '', danhSach: [] });
     }
 
     const meta = await getHocBuMeta(pool);
@@ -8119,24 +8676,36 @@ app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
       ? `LEFT JOIN dbo.CA_HOC ca ON hb.[${meta.caBuCol}] = ca.MaCa`
       : 'LEFT JOIN dbo.CA_HOC ca ON 1=0';
 
-    const rs = await pool.request()
-      .input('maHV', sql.VarChar(20), maHV)
-      .query(`
-        SELECT hb.*, p.MaPhieuDK, p.MaLop AS MaLopGoc, kh.TenKhoaHoc,
-               gvg.HoTen AS TenHLVGoc,
-               gvb.HoTen AS TenHLVBu,
-               ca.TenCa AS TenCaBu, ca.GioBatDau, ca.GioKetThuc
-        FROM dbo.PHIEU_HOC_BU hb
-        JOIN dbo.PHIEU_DANG_KY p ON hb.[${meta.pdkCol}] = p.MaPhieuDK
-        LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
-        LEFT JOIN dbo.KHOA_HOC kh ON ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) = kh.MaKhoaHoc
-        LEFT JOIN dbo.GIAO_VIEN gvg ON lg.MaGV = gvg.MaGV
-        ${lopBuJoin}
-        LEFT JOIN dbo.GIAO_VIEN gvb ON lb.MaGV = gvb.MaGV
-        ${caBuJoin}
-        WHERE p.MaHV = @maHV
-        ORDER BY hb.[${meta.pkCol}] DESC
-      `);
+    const reqHB = pool.request();
+    const hvParams = dsMaHV.map((id, idx) => {
+      const pName = `hv${idx}`;
+      reqHB.input(pName, sql.VarChar(20), id);
+      return `@${pName}`;
+    });
+
+    const rs = await reqHB.query(`
+      SELECT hb.*,
+             p.MaHV AS HV_MaHV,
+             hv.HoTen AS TenHocVien,
+             p.MaLop AS MaLopGoc,
+             kh.TenKhoaHoc,
+             gvg.HoTen AS TenHLVGoc,
+             gvb.HoTen AS TenHLVBu,
+             ca.TenCa AS TenCaBu,
+             CONVERT(VARCHAR(5), ca.GioBatDau, 108) AS GioBatDauStr,
+             CONVERT(VARCHAR(5), ca.GioKetThuc, 108) AS GioKetThucStr
+      FROM dbo.PHIEU_HOC_BU hb
+      JOIN dbo.PHIEU_DANG_KY p ON hb.[${meta.pdkCol}] = p.MaPhieuDK
+      LEFT JOIN dbo.HOC_VIEN hv ON p.MaHV = hv.MaHV
+      LEFT JOIN dbo.LOP_HOC lg ON p.MaLop = lg.MaLop
+      LEFT JOIN dbo.KHOA_HOC kh ON ISNULL(p.MaKhoaHoc, lg.MaKhoaHoc) = kh.MaKhoaHoc
+      LEFT JOIN dbo.GIAO_VIEN gvg ON lg.MaGV = gvg.MaGV
+      ${lopBuJoin}
+      LEFT JOIN dbo.GIAO_VIEN gvb ON lb.MaGV = gvb.MaGV
+      ${caBuJoin}
+      WHERE p.MaHV IN (${hvParams.join(', ')})
+      ORDER BY hb.[${meta.pkCol}] DESC
+    `);
 
     const fmtDate = (d) => {
       if (!d) return '';
@@ -8145,21 +8714,20 @@ app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
       }
       return String(d).slice(0, 10);
     };
-    const fmtTime = (t) => {
-      if (!t) return '';
-      if (t instanceof Date) {
-        return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
-      }
-      return String(t).slice(0, 5);
-    };
 
     const danhSach = (rs.recordset || []).map(r => {
       const rawSt = meta.trangThaiCol ? r[meta.trangThaiCol] : (r.TrangThaiBu || r.TrangThai || '');
-      const bd = fmtTime(r.GioBatDau);
-      const kt = fmtTime(r.GioKetThuc);
+      const bd = r.GioBatDauStr || '';
+      const kt = r.GioKetThucStr || '';
+      const pdkRaw = r[meta.pdkCol];
+      const maPhieuDKClean = Array.isArray(pdkRaw) ? (pdkRaw[0] || '') : (pdkRaw || '');
+      const lyDoRaw = meta.lyDoCol ? String(r[meta.lyDoCol] || '').trim() : '';
+      const ghiChuRaw = meta.ghiChuCol ? String(r[meta.ghiChuCol] || '').trim() : String(r.GhiChu || '').trim();
       return {
         MaPhieuHB: r[meta.pkCol],
-        MaPhieuDK: r[meta.pdkCol],
+        MaPhieuDK: maPhieuDKClean,
+        MaHV: r.HV_MaHV || '',
+        TenHocVien: r.TenHocVien || '',
         TenKhoaHoc: r.TenKhoaHoc || 'Khóa bơi',
         MaLopGoc: r.MaLopGoc || '',
         MaLopBu: meta.lopBuCol ? (r[meta.lopBuCol] || '') : (r.MaLopBu || ''),
@@ -8169,7 +8737,8 @@ app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
         MaCaBu: meta.caBuCol ? (r[meta.caBuCol] || '') : (r.CaHocBu || ''),
         TenCaBu: r.TenCaBu || (meta.caBuCol ? r[meta.caBuCol] : ''),
         KhungGio: (bd && kt) ? `${bd}–${kt}` : '',
-        LyDo: meta.lyDoCol ? (r[meta.lyDoCol] || '') : '',
+        LyDo: lyDoRaw || ghiChuRaw || '',
+        GhiChu: ghiChuRaw || '',
         TrangThaiRaw: rawSt || '',
         TrangThaiCode: normalizeHocBuStatus(rawSt)
       };
@@ -8178,7 +8747,12 @@ app.get('/api/hocvien/lich-hoc-bu', async (req, res) => {
     const rank = { DA_XEP: 1, CHO: 2, HOAN_THANH: 3, HUY: 4 };
     danhSach.sort((a, b) => (rank[a.TrangThaiCode] || 9) - (rank[b.TrangThaiCode] || 9));
 
-    res.json({ maHV, danhSach });
+    res.json({
+      maHV: dsMaHV.length === 1 ? dsMaHV[0] : (maHV || ''),
+      maTK: maTK || '',
+      dsMaHV,
+      danhSach
+    });
   } catch (err) {
     console.error('Loi GET /api/hocvien/lich-hoc-bu:', err);
     res.status(500).json({ error: 'Không tải được lịch học bù của học viên.' });
