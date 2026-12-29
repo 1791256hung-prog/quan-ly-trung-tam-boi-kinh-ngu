@@ -555,3 +555,258 @@ BEGIN
       AND LoaiLopApDung IS NULL;
 END
 GO
+
+-- ============================================================================
+-- PHẦN 7: SƠ ĐỒ LÀN BƠI, HỘ CHIẾU KÌNH NGƯ & CHỨNG NHẬN QR (ĐỢT 6A — IDEMPOTENT)
+-- ============================================================================
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- 7.1. Bổ sung cột SoLanBoi (1..6) cho dbo.LOP_HOC kèm CHECK constraint đặt tên tường minh
+IF COL_LENGTH('dbo.LOP_HOC', 'SoLanBoi') IS NULL
+BEGIN
+    ALTER TABLE dbo.LOP_HOC
+    ADD SoLanBoi TINYINT NULL;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE name = N'CK_LOP_HOC_SoLanBoi'
+      AND parent_object_id = OBJECT_ID(N'dbo.LOP_HOC')
+)
+BEGIN
+    ALTER TABLE dbo.LOP_HOC
+    ADD CONSTRAINT CK_LOP_HOC_SoLanBoi CHECK (SoLanBoi BETWEEN 1 AND 6);
+END
+GO
+
+-- 7.2. Seed gán SoLanBoi (1..6) cho LOP01..LOP12 (chỉ UPDATE khi SoLanBoi IS NULL)
+-- Đảm bảo KHÔNG có 2 lớp đang mở/đã đầy cùng một MaCa bị trùng SoLanBoi:
+--   CA01: LOP02 (Làn 2), LOP08 (Làn 5)
+--   CA02: LOP09 (Làn 1), LOP05 (Làn 3)
+--   CA04: LOP12 (Làn 2)
+--   CA05: LOP01 (Làn 1)
+--   CA06: LOP04 (Làn 1), LOP07 (Làn 4), LOP11 (Làn 6)
+--   CA07: LOP06 (Làn 6)
+--   CA08: LOP03 (Làn 5)
+--   CA09: LOP10 (Làn 4)
+UPDATE dbo.LOP_HOC
+SET SoLanBoi = CASE MaLop
+    WHEN 'LOP01' THEN 1
+    WHEN 'LOP02' THEN 2
+    WHEN 'LOP03' THEN 5
+    WHEN 'LOP04' THEN 1
+    WHEN 'LOP05' THEN 3
+    WHEN 'LOP06' THEN 6
+    WHEN 'LOP07' THEN 4
+    WHEN 'LOP08' THEN 5
+    WHEN 'LOP09' THEN 1
+    WHEN 'LOP10' THEN 4
+    WHEN 'LOP11' THEN 6
+    WHEN 'LOP12' THEN 2
+    ELSE SoLanBoi
+END
+WHERE SoLanBoi IS NULL
+  AND MaLop IN ('LOP01','LOP02','LOP03','LOP04','LOP05','LOP06','LOP07','LOP08','LOP09','LOP10','LOP11','LOP12');
+GO
+
+-- 7.3. Bảng dbo.KY_NANG_BOI (5 mốc kỹ năng chuẩn Hộ chiếu Kình Ngư)
+IF OBJECT_ID('dbo.KY_NANG_BOI', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.KY_NANG_BOI (
+        MaKyNang  VARCHAR(20)   NOT NULL,
+        TenKyNang NVARCHAR(120) NOT NULL,
+        MoTa      NVARCHAR(300) NULL,
+        ThuTu     INT           NOT NULL,
+        IconKey   VARCHAR(30)   NOT NULL CONSTRAINT DF_KNB_IconKey DEFAULT ('water'),
+        TrangThai NVARCHAR(20)  NOT NULL CONSTRAINT DF_KNB_TrangThai DEFAULT N'HoatDong',
+        CONSTRAINT PK_KY_NANG_BOI PRIMARY KEY CLUSTERED (MaKyNang ASC),
+        CONSTRAINT CK_KNB_ThuTu     CHECK (ThuTu >= 1),
+        CONSTRAINT CK_KNB_TrangThai CHECK (TrangThai IN (N'HoatDong', N'TamDung'))
+    );
+END
+GO
+
+-- Seed 5 mốc kỹ năng chuẩn (idempotent)
+IF NOT EXISTS (SELECT 1 FROM dbo.KY_NANG_BOI WHERE MaKyNang = 'KN01')
+    INSERT INTO dbo.KY_NANG_BOI (MaKyNang, TenKyNang, MoTa, ThuTu, IconKey, TrangThai)
+    VALUES ('KN01', N'Làm quen nước & An toàn hồ bơi', N'Tự tin xuống bể, giữ thăng bằng, di chuyển an toàn và nắm vững quy tắc an toàn dưới nước.', 1, 'water', N'HoatDong');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.KY_NANG_BOI WHERE MaKyNang = 'KN02')
+    INSERT INTO dbo.KY_NANG_BOI (MaKyNang, TenKyNang, MoTa, ThuTu, IconKey, TrangThai)
+    VALUES ('KN02', N'Nín thở & Thở nhịp dưới nước', N'Úp mặt xuống nước bình tĩnh, thổi bóng bằng mũi/miệng và lấy hơi nhịp nhàng không sặc nước.', 2, 'breath', N'HoatDong');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.KY_NANG_BOI WHERE MaKyNang = 'KN03')
+    INSERT INTO dbo.KY_NANG_BOI (MaKyNang, TenKyNang, MoTa, ThuTu, IconKey, TrangThai)
+    VALUES ('KN03', N'Nổi người & Đứng nước cơ bản', N'Thả nổi sấp/ngửa ổn định, lướt nước thẳng trục và đứng nước tự tin ở mực nước sâu.', 3, 'float', N'HoatDong');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.KY_NANG_BOI WHERE MaKyNang = 'KN04')
+    INSERT INTO dbo.KY_NANG_BOI (MaKyNang, TenKyNang, MoTa, ThuTu, IconKey, TrangThai)
+    VALUES ('KN04', N'Đạp chân & Phối hợp tay chuẩn', N'Thực hiện đúng kỹ thuật đạp chân, quạt tay và phối hợp nhịp thở chuẩn theo kiểu bơi đăng ký.', 4, 'kick', N'HoatDong');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.KY_NANG_BOI WHERE MaKyNang = 'KN05')
+    INSERT INTO dbo.KY_NANG_BOI (MaKyNang, TenKyNang, MoTa, ThuTu, IconKey, TrangThai)
+    VALUES ('KN05', N'Bơi độc lập 25m chuẩn Kình Ngư', N'Hoàn thành cự ly 25m liên tục không cần phao trợ lực, đúng tư thế và đạt chuẩn đầu ra Kình Ngư.', 5, 'swim25', N'HoatDong');
+GO
+
+-- 7.4. Bảng dbo.HO_CHIEU_KY_NANG (tiến độ đạt kỹ năng từng phiếu đăng ký)
+IF OBJECT_ID('dbo.HO_CHIEU_KY_NANG', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HO_CHIEU_KY_NANG (
+        MaHoChieuKN  INT IDENTITY(1,1) NOT NULL,
+        MaPhieuDK    VARCHAR(20)       NOT NULL,
+        MaHV         VARCHAR(20)       NOT NULL,
+        MaKyNang     VARCHAR(20)       NOT NULL,
+        TrangThai    NVARCHAR(20)      NOT NULL CONSTRAINT DF_HCKN_TrangThai DEFAULT N'ChuaDat',
+        NgayDat      DATETIME          NULL,
+        NguoiXacNhan VARCHAR(20)       NULL,
+        GhiChu       NVARCHAR(300)     NULL,
+        CONSTRAINT PK_HO_CHIEU_KY_NANG PRIMARY KEY CLUSTERED (MaHoChieuKN ASC),
+        CONSTRAINT UQ_HCKN_Phieu_KyNang UNIQUE (MaPhieuDK, MaKyNang),
+        CONSTRAINT FK_HCKN_PhieuDK      FOREIGN KEY (MaPhieuDK)    REFERENCES dbo.PHIEU_DANG_KY (MaPhieuDK),
+        CONSTRAINT FK_HCKN_HocVien      FOREIGN KEY (MaHV)         REFERENCES dbo.HOC_VIEN (MaHV),
+        CONSTRAINT FK_HCKN_KyNang       FOREIGN KEY (MaKyNang)     REFERENCES dbo.KY_NANG_BOI (MaKyNang),
+        CONSTRAINT FK_HCKN_NguoiXacNhan FOREIGN KEY (NguoiXacNhan) REFERENCES dbo.TAI_KHOAN (MaTK),
+        CONSTRAINT CK_HCKN_TrangThai    CHECK (TrangThai IN (N'ChuaDat', N'DangLuyen', N'DaDat'))
+    );
+END
+GO
+
+-- Seed idempotent HO_CHIEU_KY_NANG cho các phiếu đã tốt nghiệp (5/5 DaDat)
+INSERT INTO dbo.HO_CHIEU_KY_NANG (MaPhieuDK, MaHV, MaKyNang, TrangThai, NgayDat, NguoiXacNhan, GhiChu)
+SELECT
+    p.MaPhieuDK,
+    p.MaHV,
+    k.MaKyNang,
+    N'DaDat',
+    COALESCE(CAST(p.NgayTotNghiep AS DATETIME), p.NgayDangKy, GETDATE()),
+    COALESCE(gv.MaTK, 'TK_QL01'),
+    N'Hoàn thành chuẩn đầu ra tốt nghiệp khóa học'
+FROM dbo.PHIEU_DANG_KY p
+CROSS JOIN dbo.KY_NANG_BOI k
+LEFT JOIN dbo.LOP_HOC l    ON p.MaLop = l.MaLop
+LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+WHERE p.TrangThaiKhoaHoc = N'DaTotNghiep'
+  AND k.TrangThai = N'HoatDong'
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.HO_CHIEU_KY_NANG h
+      WHERE h.MaPhieuDK = p.MaPhieuDK AND h.MaKyNang = k.MaKyNang
+  );
+GO
+
+-- Seed idempotent HO_CHIEU_KY_NANG cho các phiếu đang học / chờ đánh giá / học bổ sung đã có tiến độ học
+INSERT INTO dbo.HO_CHIEU_KY_NANG (MaPhieuDK, MaHV, MaKyNang, TrangThai, NgayDat, NguoiXacNhan, GhiChu)
+SELECT
+    p.MaPhieuDK,
+    p.MaHV,
+    k.MaKyNang,
+    CASE
+        WHEN k.ThuTu = 1 AND ISNULL(p.SoBuoiDaHoc, 0) >= 3  THEN N'DaDat'
+        WHEN k.ThuTu = 1 AND ISNULL(p.SoBuoiDaHoc, 0) >= 1  THEN N'DangLuyen'
+        WHEN k.ThuTu = 2 AND ISNULL(p.SoBuoiDaHoc, 0) >= 6  THEN N'DaDat'
+        WHEN k.ThuTu = 2 AND ISNULL(p.SoBuoiDaHoc, 0) >= 3  THEN N'DangLuyen'
+        WHEN k.ThuTu = 3 AND ISNULL(p.SoBuoiDaHoc, 0) >= 9  THEN N'DaDat'
+        WHEN k.ThuTu = 3 AND ISNULL(p.SoBuoiDaHoc, 0) >= 6  THEN N'DangLuyen'
+        WHEN k.ThuTu = 4 AND ISNULL(p.SoBuoiDaHoc, 0) >= 12 THEN N'DaDat'
+        WHEN k.ThuTu = 4 AND ISNULL(p.SoBuoiDaHoc, 0) >= 9  THEN N'DangLuyen'
+        WHEN k.ThuTu = 5 AND ISNULL(p.SoBuoiDaHoc, 0) >= 12 THEN N'DangLuyen'
+        ELSE N'ChuaDat'
+    END AS TrangThai,
+    CASE
+        WHEN (k.ThuTu = 1 AND ISNULL(p.SoBuoiDaHoc, 0) >= 3)
+          OR (k.ThuTu = 2 AND ISNULL(p.SoBuoiDaHoc, 0) >= 6)
+          OR (k.ThuTu = 3 AND ISNULL(p.SoBuoiDaHoc, 0) >= 9)
+          OR (k.ThuTu = 4 AND ISNULL(p.SoBuoiDaHoc, 0) >= 12)
+        THEN COALESCE(p.NgayDangKy, GETDATE())
+        ELSE NULL
+    END AS NgayDat,
+    CASE
+        WHEN (k.ThuTu = 1 AND ISNULL(p.SoBuoiDaHoc, 0) >= 3)
+          OR (k.ThuTu = 2 AND ISNULL(p.SoBuoiDaHoc, 0) >= 6)
+          OR (k.ThuTu = 3 AND ISNULL(p.SoBuoiDaHoc, 0) >= 9)
+          OR (k.ThuTu = 4 AND ISNULL(p.SoBuoiDaHoc, 0) >= 12)
+        THEN COALESCE(gv.MaTK, 'TK_QL01')
+        ELSE NULL
+    END AS NguoiXacNhan,
+    NULL
+FROM dbo.PHIEU_DANG_KY p
+CROSS JOIN dbo.KY_NANG_BOI k
+LEFT JOIN dbo.LOP_HOC l    ON p.MaLop = l.MaLop
+LEFT JOIN dbo.GIAO_VIEN gv ON l.MaGV = gv.MaGV
+WHERE p.TrangThaiDuyet = N'DaDuyet'
+  AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
+  AND (
+      ISNULL(p.SoBuoiDaHoc, 0) >= 1
+      OR EXISTS (SELECT 1 FROM dbo.DIEM_DANH dd WHERE dd.MaPhieuDK = p.MaPhieuDK)
+  )
+  AND k.TrangThai = N'HoatDong'
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.HO_CHIEU_KY_NANG h
+      WHERE h.MaPhieuDK = p.MaPhieuDK AND h.MaKyNang = k.MaKyNang
+  );
+GO
+
+-- 7.5. Bảng dbo.CHUNG_NHAN_TOT_NGHIEP (Chứng nhận tốt nghiệp điện tử có mã QR xác thực)
+IF OBJECT_ID('dbo.CHUNG_NHAN_TOT_NGHIEP', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CHUNG_NHAN_TOT_NGHIEP (
+        MaChungNhan VARCHAR(30)  NOT NULL,
+        MaPhieuDK   VARCHAR(20)  NOT NULL,
+        MaHV        VARCHAR(20)  NOT NULL,
+        MaXacThuc   VARCHAR(40)  NOT NULL,
+        NgayCap     DATETIME     NOT NULL CONSTRAINT DF_CNTN_NgayCap DEFAULT (GETDATE()),
+        NguoiCap    VARCHAR(20)  NULL,
+        XepLoai     NVARCHAR(50) NOT NULL CONSTRAINT DF_CNTN_XepLoai DEFAULT N'Hoàn thành',
+        TrangThai   NVARCHAR(20) NOT NULL CONSTRAINT DF_CNTN_TrangThai DEFAULT N'HieuLuc',
+        CONSTRAINT PK_CHUNG_NHAN_TOT_NGHIEP PRIMARY KEY CLUSTERED (MaChungNhan ASC),
+        CONSTRAINT UQ_CNTN_MaPhieuDK UNIQUE (MaPhieuDK),
+        CONSTRAINT UQ_CNTN_MaXacThuc UNIQUE (MaXacThuc),
+        CONSTRAINT FK_CNTN_PhieuDK   FOREIGN KEY (MaPhieuDK) REFERENCES dbo.PHIEU_DANG_KY (MaPhieuDK),
+        CONSTRAINT FK_CNTN_HocVien   FOREIGN KEY (MaHV)      REFERENCES dbo.HOC_VIEN (MaHV),
+        CONSTRAINT FK_CNTN_NguoiCap  FOREIGN KEY (NguoiCap)  REFERENCES dbo.TAI_KHOAN (MaTK),
+        CONSTRAINT CK_CNTN_TrangThai CHECK (TrangThai IN (N'HieuLuc', N'ThuHoi'))
+    );
+END
+GO
+
+-- Seed idempotent: tự cấp sẵn chứng nhận HieuLuc cho toàn bộ các phiếu đã DaTotNghiep hiện có
+;WITH BaseSeq AS (
+    SELECT ISNULL(MAX(TRY_CAST(RIGHT(MaChungNhan, 4) AS INT)), 0) AS MaxSeq
+    FROM dbo.CHUNG_NHAN_TOT_NGHIEP
+    WHERE MaChungNhan LIKE 'CNKN-2026-%'
+),
+PendingGrad AS (
+    SELECT
+        p.MaPhieuDK,
+        p.MaHV,
+        p.SoBuoiDaHoc,
+        ISNULL(kh.SoBuoiChuan, 15) AS SoBuoiChuan,
+        COALESCE(CAST(p.NgayTotNghiep AS DATETIME), p.NgayDangKy, GETDATE()) AS NgayCapSeed,
+        ROW_NUMBER() OVER (ORDER BY p.MaPhieuDK) AS RN
+    FROM dbo.PHIEU_DANG_KY p
+    JOIN dbo.KHOA_HOC kh ON p.MaKhoaHoc = kh.MaKhoaHoc
+    WHERE p.TrangThaiKhoaHoc = N'DaTotNghiep'
+      AND NOT EXISTS (
+          SELECT 1 FROM dbo.CHUNG_NHAN_TOT_NGHIEP cn WHERE cn.MaPhieuDK = p.MaPhieuDK
+      )
+)
+INSERT INTO dbo.CHUNG_NHAN_TOT_NGHIEP (MaChungNhan, MaPhieuDK, MaHV, MaXacThuc, NgayCap, NguoiCap, XepLoai, TrangThai)
+SELECT
+    'CNKN-2026-' + RIGHT('0000' + CAST((b.MaxSeq + pg.RN) AS VARCHAR(10)), 4),
+    pg.MaPhieuDK,
+    pg.MaHV,
+    'KN26-' + UPPER(SUBSTRING(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', CONCAT('KINHNGU_CERT_2026|', pg.MaPhieuDK, '|', pg.MaHV)), 2), 1, 8)),
+    pg.NgayCapSeed,
+    'TK_QL01',
+    CASE
+        WHEN ISNULL(pg.SoBuoiDaHoc, 0) > 0 AND ISNULL(pg.SoBuoiDaHoc, 0) < pg.SoBuoiChuan THEN N'Xuất sắc (Tốt nghiệp sớm)'
+        WHEN ISNULL(pg.SoBuoiDaHoc, 0) <= pg.SoBuoiChuan THEN N'Giỏi'
+        ELSE N'Hoàn thành'
+    END,
+    N'HieuLuc'
+FROM PendingGrad pg
+CROSS JOIN BaseSeq b;
+GO
