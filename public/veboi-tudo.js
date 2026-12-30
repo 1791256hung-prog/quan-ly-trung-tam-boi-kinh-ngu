@@ -7,6 +7,7 @@
     activeSubTab: 'quay-tudo',
     mode: 'IDLE', // IDLE | CHECKIN | CHECKOUT | VANGLAI
     selectedTu: null,
+    selectedTus: [],
     currentHV: null,
     currentTheList: [],
     currentGD: [],
@@ -296,7 +297,7 @@
       let stCls = 'vb-st-' + t.TrangThai;
       if (t.CanhBao === 'QuaGio') stCls = 'vb-st-QuaGio';
       else if (t.CanhBao === 'SapHetGio') stCls = 'vb-st-SapHetGio';
-      const isSel = state.selectedTu === t.MaTu ? 'selected' : '';
+      const isSel = (state.selectedTus || []).includes(t.MaTu) ? 'selected' : '';
       const sub = t.TrangThai === 'DangSuDung' ? (t.TenKhach || 'Đang dùng') : (t.TrangThai === 'BaoTri' ? 'Bảo trì' : 'Trống');
       return `<div class="vb-locker ${stCls} ${isSel}" onclick="VB.clickTu('${t.MaTu}')" title="${esc(t.MaTu)} - ${esc(sub)}">
         ${esc(t.MaTu)}<small>${esc(sub)}</small>
@@ -379,11 +380,17 @@
   function renderCheckinHVPanel() {
     const hv = state.currentHV;
     const theList = state.currentTheList || [];
-    const targetVong = state.selectedTu || 'KHONG-TU';
-    const coThueTu = Boolean(state.selectedTu);
+        const dsTu = state.selectedTus || [];
+    const soTu = dsTu.length;
+    const targetVong = dsTu.join(', ') || 'KHONG-TU';
+    const coThueTu = soTu > 0;
 
-    const phiTu = (!coThueTu || hv.MienPhiTu) ? 0 : 10000;
-    const tienCoc = hv.MienCoc ? 0 : 50000;
+    const phiTu1 = hv.MienPhiTu ? 0 : 10000;
+    const phiTu = coThueTu ? phiTu1 * soTu : 0;
+    const isBacTroLen = ['Bac', 'Vang', 'KimCuong'].includes(hv.HangThanhVien);
+    const coViDuCoc = Boolean(hv.DaKichHoatVi) && Number(hv.SoDuVi || 0) >= 50000 * Math.max(1, soTu);
+    const tienCoc1 = (isBacTroLen || coViDuCoc) ? 0 : 50000;
+    const tienCoc = coThueTu ? tienCoc1 * soTu : 0;
 
     return `
       <div style="background:#0f172a;color:#fff;padding:13px 15px;border-radius:12px;margin-bottom:12px;">
@@ -466,11 +473,13 @@
         </div>
       </div>
 
-      <div style="margin-bottom:10px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click ô màu xanh bên trái):</label>
-        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;">
-          <span>${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu}` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}</span>
-          ${state.selectedTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ tủ</button>` : ''}
+            <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click nhiều ô màu xanh bên trái):</label>
+        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            ${soTu ? dsTu.map(t => `<span style="display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;border-radius:7px;padding:2px 8px;font-size:12.5px;">🔑 ${esc(t)} <button type="button" onclick="VB.removeTu('${esc(t)}')" style="border:none;background:none;color:#dc2626;font-weight:800;cursor:pointer;padding:0 2px;">✕</button></span>`).join('') : '<span>🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)</span>'}
+          </div>
+          ${soTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ hết</button>` : ''}
         </div>
       </div>
 
@@ -485,15 +494,15 @@
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">
         <div class="vb-row-between"><span>Tiền vé vào bể${moTaStr ? ` (${moTaStr})` : ''}${pctGiam > 0 && tienVeGoc > 0 ? ` <small style="color:#059669;">(-${pctGiam}%)</small>` : ''}:</span><b>${fmt(tienVeEst)}</b></div>
-        <div class="vb-row-between"><span>Phí thuê tủ (${coThueTu ? state.selectedTu : 'Không thuê'}):</span><b>${phiTuThuc === 0 ? '0 đ (Miễn phí)' : fmt(phiTuThuc)}</b></div>
-        <div class="vb-row-between"><span>Tiền cọc khóa & vòng:</span><b>${cocThuc === 0 ? '0 đ (Miễn cọc)' : fmt(cocThuc)}</b></div>
+                <div class="vb-row-between"><span>Phí thuê tủ (${coThueTu ? `${soTu} tủ: ${dsTu.join(', ')}` : 'Không thuê'}):</span><b>${phiTuThuc === 0 ? '0 đ (Miễn phí)' : fmt(phiTuThuc)}</b></div>
+        <div class="vb-row-between"><span>Tiền cọc khóa & vòng${soTu > 1 ? ` (${soTu} tủ)` : ''}:</span><b>${cocThuc === 0 ? '0 đ (Miễn cọc)' : fmt(cocThuc)}</b></div>
         <div class="vb-row-between" style="border-top:1px dashed #cbd5e1;padding-top:6px;margin-top:6px;font-size:15px;color:#0f766e;">
           <b>Tổng thu tạm tính:</b><b>${fmt(tongThuEst)}</b>
         </div>
       </div>
 
       <div style="display:flex;gap:8px;">
-        <button class="vb-btn vb-btn-green" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinHV()">✅ Xác nhận Check-in${coThueTu ? ' & Giao vòng' : ''}</button>
+        <button class="vb-btn vb-btn-green" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinHV()">✅ Xác nhận Check-in${coThueTu ? ` & Giao ${soTu} vòng` : ''}</button>
         <button class="vb-btn vb-btn-soft" onclick="VB.resetRight()">Hủy</button>
       </div>`;
       })()}
@@ -514,12 +523,14 @@
 
   function renderCheckinVangLaiPanel() {
     ensureCheckinState('VL', 'VE_LE|', 1);
-    const coThueTu = Boolean(state.selectedTu);
+        const dsTu = state.selectedTus || [];
+    const soTu = dsTu.length;
+    const coThueTu = soTu > 0;
     const slNL = Number(state.ckNL || 0);
     const slTE = Number(state.ckTE || 0);
     const tienVe = slNL * 50000 + slTE * 35000;
-    const phiTu = coThueTu ? 10000 : 0;
-    const tienCoc = coThueTu ? 50000 : 0;
+    const phiTu = soTu * 10000;
+    const tienCoc = soTu * 50000;
     const tongThu = tienVe + phiTu + tienCoc;
     const moTaArr = [];
     if (slNL > 0) moTaArr.push(slNL + ' NL');
@@ -556,11 +567,13 @@
         </div>
       </div>
 
-      <div style="margin-bottom:10px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click ô màu xanh bên trái):</label>
-        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;">
-          <span>${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu} (+10.000đ tủ)` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}</span>
-          ${state.selectedTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ tủ</button>` : ''}
+            <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click nhiều ô màu xanh bên trái):</label>
+        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            ${soTu ? dsTu.map(t => `<span style="display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;border-radius:7px;padding:2px 8px;font-size:12.5px;">🔑 ${esc(t)} <button type="button" onclick="VB.removeTu('${esc(t)}')" style="border:none;background:none;color:#dc2626;font-weight:800;cursor:pointer;padding:0 2px;">✕</button></span>`).join('') : '<span>🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)</span>'}
+          </div>
+          ${soTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ hết</button>` : ''}
         </div>
       </div>
 
@@ -574,8 +587,8 @@
 
       <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:12px;">
         <div class="vb-row-between"><span>Tiền vé (${moTaStr}):</span><b>${fmt(tienVe)}</b></div>
-        <div class="vb-row-between"><span>Phí thuê tủ:</span><b>${fmt(phiTu)}</b></div>
-        <div class="vb-row-between"><span>Tiền cọc vòng/khóa:</span><b>${tienCoc === 0 ? '0 đ (Không cọc)' : fmt(tienCoc)}</b></div>
+                <div class="vb-row-between"><span>Phí thuê tủ${soTu ? ` (${soTu} tủ: ${dsTu.join(', ')})` : ''}:</span><b>${fmt(phiTu)}</b></div>
+        <div class="vb-row-between"><span>Tiền cọc vòng/khóa${soTu > 1 ? ` (${soTu} tủ)` : ''}:</span><b>${tienCoc === 0 ? '0 đ (Không cọc)' : fmt(tienCoc)}</b></div>
         <div class="vb-row-between" style="border-top:1px dashed #f59e0b;padding-top:6px;margin-top:6px;font-size:15px;color:#b45309;">
           <b>Tổng thu ngay lúc vào:</b><b id="vbVLTong">${fmt(tongThu)}</b>
         </div>
@@ -885,7 +898,7 @@
     setLogKeyword(v) { state.logKeyword = v; render(); },
 
     resetRight() {
-      state.mode = 'IDLE'; state.selectedTu = null; state.currentHV = null; state.currentPhien = null; state.canhBaoDangBoi = null;
+      state.mode = 'IDLE'; state.selectedTu = null; state.selectedTus = []; state.currentHV = null; state.currentPhien = null; state.canhBaoDangBoi = null;
       render();
     },
 
@@ -901,7 +914,8 @@
           state.mode = 'CHECKOUT';
           state.currentPhien = data.phien;
           state.canhBaoDangBoi = data.canhBaoDangBoi || null;
-          state.selectedTu = data.phien.MaTu;        } else {
+          state.selectedTu = data.phien.MaTu; state.selectedTus = data.phien.MaTu ? [data.phien.MaTu] : [];        } else {
+          if (state.mode === 'CHECKOUT') { state.selectedTu = null; state.selectedTus = []; }
           state.mode = 'CHECKIN';
           state.currentHV = data.hocVien;
           state.currentTheList = data.theHoatDong || [];
@@ -936,8 +950,15 @@
       render();
     },
 
-    clearTu() {
+        clearTu() {
+      state.selectedTus = [];
       state.selectedTu = null;
+      render();
+    },
+
+    removeTu(maTu) {
+      state.selectedTus = (state.selectedTus || []).filter(x => x !== maTu);
+      state.selectedTu = state.selectedTus[0] || null;
       render();
     },
 
@@ -954,8 +975,18 @@
         }
         return;
       }
-      state.selectedTu = (state.selectedTu === maTu) ? null : maTu;
-      if (state.mode === 'IDLE' || state.mode === 'CHECKOUT') state.mode = 'VANGLAI';
+      if (state.mode === 'CHECKOUT') {
+        state.selectedTus = [];
+        state.currentPhien = null;
+        state.canhBaoDangBoi = null;
+        state.mode = 'VANGLAI';
+      }
+      if (state.mode === 'IDLE') state.mode = 'VANGLAI';
+      const list = Array.isArray(state.selectedTus) ? [...state.selectedTus] : [];
+      const idx = list.indexOf(maTu);
+      if (idx >= 0) list.splice(idx, 1); else list.push(maTu);
+      state.selectedTus = list;
+      state.selectedTu = list[0] || null;
       render();
     },
 
@@ -969,8 +1000,9 @@
       const phuongThucTT = document.getElementById('vbPhuongThucVao')?.value || state.ckPT || 'TienMat';
       const body = {
         maHV: state.currentHV.MaHV,
-        maTu: state.selectedTu,
-        maVongTayQR: state.selectedTu || '',
+        maTu: (state.selectedTus && state.selectedTus[0]) || null,
+        dsTu: state.selectedTus || [],
+        maVongTayQR: (state.selectedTus && state.selectedTus[0]) || '',
         cheDoVao,
         maThe: cheDoVao === 'THE_BOI' ? subVal : null,
         maGoiVeLe: slNL > 0 ? 'VE_NGUOILON' : (slTE > 0 ? 'VE_TREEM' : null),
@@ -1000,8 +1032,9 @@
       }
       const body = {
         tenKhachVangLai: document.getElementById('vbTenVL')?.value || state.ckTenVL || null,
-        maTu: state.selectedTu,
-        maVongTayQR: state.selectedTu || '',
+        maTu: (state.selectedTus && state.selectedTus[0]) || null,
+        dsTu: state.selectedTus || [],
+        maVongTayQR: (state.selectedTus && state.selectedTus[0]) || '',
         cheDoVao: 'VE_LE',
         maGoiVeLe: slNL > 0 ? 'VE_NGUOILON' : 'VE_TREEM',
         soLuongNL: slNL,

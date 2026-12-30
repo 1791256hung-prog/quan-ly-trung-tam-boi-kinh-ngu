@@ -594,6 +594,7 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
         maHV = null,
         tenKhachVangLai = null,
         maTu = null,
+        dsTu = null,
         maVongTayQR,
         cheDoVao = 'VE_LE',
         maThe = null,
@@ -605,23 +606,27 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
         maQL = null
       } = req.body;
 
-     const vong = String(maVongTayQR || maTu || ('KHONG-TU-' + String(Date.now()).slice(-6))).trim().toUpperCase();
-      if (!vong) return res.status(400).json({ error: 'Vui lòng chọn tủ đồ hoặc nhập mã vòng tay QR.' });
+           const dsTuClean = Array.from(new Set(
+        (Array.isArray(dsTu) ? dsTu : (maTu ? [maTu] : []))
+          .map(x => String(x || '').trim().toUpperCase())
+          .filter(Boolean)
+      ));
+      const soTu = dsTuClean.length;
+      maTu = dsTuClean[0] || null;
+      let vong = soTu ? dsTuClean.join(', ') : String(maVongTayQR || ('KHONG-TU-' + String(Date.now()).slice(-6))).trim().toUpperCase();
 
       const pool = await poolPromise;
 
-      // Chặn vòng tay đang được sử dụng
-      const vongBusy = await pool.request().input('v', sql.VarChar(20), vong)
-        .query(`SELECT TOP 1 MaPhien FROM dbo.PHIEN_BOI WHERE MaVongTayQR = @v AND TrangThai = N'DangBoi'`);
-      if (vongBusy.recordset.length) {
-        return res.status(400).json({ error: `Vòng tay ${vong} hiện đang có khách sử dụng.` });
-      }
-
-      if (maTu) {
-        const tuCheck = await pool.request().input('t', sql.VarChar(10), maTu)
+      for (const tuCode of dsTuClean) {
+        const vongBusy = await pool.request().input('v', sql.VarChar(20), tuCode)
+          .query(`SELECT TOP 1 MaPhien FROM dbo.PHIEN_BOI WHERE MaVongTayQR = @v AND TrangThai = N'DangBoi'`);
+        if (vongBusy.recordset.length) {
+          return res.status(400).json({ error: `Vòng tay ${tuCode} hiện đang có khách sử dụng.` });
+        }
+        const tuCheck = await pool.request().input('t', sql.VarChar(10), tuCode)
           .query(`SELECT TrangThai FROM dbo.TU_DO WHERE MaTu = @t`);
         if (!tuCheck.recordset.length || tuCheck.recordset[0].TrangThai !== 'Trong') {
-          return res.status(400).json({ error: `Tủ ${maTu} không ở trạng thái Trống.` });
+          return res.status(400).json({ error: `Tủ ${tuCode} không ở trạng thái Trống.` });
         }
       }
 
@@ -737,9 +742,11 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
         tenKhachVangLai = `${baseName} [${moTaVe}]`.slice(0, 100);
       }
 
-      const phiThueTu = (!maTu || cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang)) ? 0 : 10000;
-      const coViDuCoc = chuHo && Boolean(chuHo.DaKichHoatVi) && Number(chuHo.SoDuVi || 0) >= 50000;
-      const tienCoc = (!maTu || cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang) || coViDuCoc) ? 0 : 50000;
+            const phiThueTu1Tu = (cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang)) ? 0 : 10000;
+      const coViDuCoc = chuHo && Boolean(chuHo.DaKichHoatVi) && Number(chuHo.SoDuVi || 0) >= 50000 * Math.max(1, soTu);
+      const tienCoc1Tu = (cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang) || coViDuCoc) ? 0 : 50000;
+      let phiThueTu = soTu * phiThueTu1Tu;
+      let tienCoc = soTu * tienCoc1Tu;
       const tongPhiVao = tienVe + phiThueTu;
 
       const validMaQL = await resolveMaQL(pool, maQL);
@@ -762,6 +769,31 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       }
 
       const phutHanTra = laHangBacTroLen(hang) ? 150 : 120; // Hạng Bạc trở lên 2h30p, thường 2h
+
+      const _maHVOrig = maHV;
+      const _tienVeTong = tienVe;
+      const _phiThueTuTong = phiThueTu;
+      const _tienCocTong = tienCoc;
+      const _tenChuChinh = hv ? hv.HoTen : ((tenKhachVangLai || '').trim() || 'Khách lẻ');
+      const _tuLoop = soTu > 0 ? dsTuClean : [null];
+      let firstMaPhien = null;
+      const maPhienList = [];
+
+      for (let _tuIdx = 0; _tuIdx < _tuLoop.length; _tuIdx++) {
+        const _isFirst = _tuIdx === 0;
+        maTu = _tuLoop[_tuIdx];
+        vong = maTu || ('KHONG-TU-' + String(Date.now()).slice(-6));
+        maVongTayQR = vong;
+        if (!_isFirst) {
+          maHV = null;
+          tenKhachVangLai = `${_tenChuChinh} (Tủ kèm #${_tuIdx + 1})`.slice(0, 100);
+          tienVe = 0;
+          maTheSuDung = null;
+          maGoiLeSuDung = null;
+          dungLuotTang = 0;
+        }
+        phiThueTu = maTu ? phiThueTu1Tu : 0;
+        tienCoc = maTu ? tienCoc1Tu : 0;
 
       const ins = await pool.request()
         .input('vong', sql.VarChar(20), vong)
@@ -793,12 +825,24 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       }
 
       // Chỉ cộng điểm cho phần Doanh thu thực (Tiền vé + Phí tủ), KHÔNG cộng điểm cho tiền cọc 50k
+        if (typeof ins !== 'undefined' && ins && ins.recordset && ins.recordset[0]) {
+          if (firstMaPhien === null) firstMaPhien = ins.recordset[0].MaPhien;
+          maPhienList.push(ins.recordset[0].MaPhien);
+        }
+      }
+      maHV = _maHVOrig;
+      tienVe = _tienVeTong;
+      phiThueTu = _phiThueTuTong;
+      tienCoc = _tienCocTong;
+
       const kqDiem = maHV ? await congDiemVaNangHang(pool, maHV, tongPhiVao) : null;
 
       res.json({
-        message: `Check-in thành công! ${maTu ? `Giao vòng tủ ${maTu}` : 'Không thuê tủ'}${moTaVe ? ` (${moTaVe})` : ''}.`,
+        message: `Check-in thành công! ${soTu ? `Giao ${soTu} vòng tủ (${dsTuClean.join(', ')})` : 'Không thuê tủ'}${moTaVe ? ` • ${moTaVe}` : ''}.`,
         chiTietVe: { slNL, slTE, moTaVe },
-        maPhien: ins.recordset[0].MaPhien,
+        maPhien: firstMaPhien,
+        maPhienList,
+        dsTu: dsTuClean,
         tienVe,
         phiThueTu,
         tienCoc,
