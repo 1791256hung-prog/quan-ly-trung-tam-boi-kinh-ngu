@@ -3972,7 +3972,7 @@ app.post('/api/login', async (req, res) => {
         let maGV = null;
         let maQL = null;
         try {
-            if (tk.VaiTro === 'QuanLy') {
+            if (tk.VaiTro === 'QuanLy' || tk.VaiTro === 'LeTan') {
                 const qlRes = await pool.request()
                     .input('maTK', sql.VarChar(20), tk.MaTK)
                     .query(`SELECT TOP 1 MaQL, HoTen FROM dbo.QUAN_LY WHERE MaTK = @maTK`);
@@ -3996,9 +3996,7 @@ app.post('/api/login', async (req, res) => {
                     displayName = nameRes.recordset[0].HoTen;
                 }
             }
-        } catch {
-            // Giữ nguyên TenDangNhap nếu bảng không có liên kết MaTK
-        }
+        } catch {}
 
         const token = createSession({
             maTK: tk.MaTK,
@@ -4016,6 +4014,7 @@ app.post('/api/login', async (req, res) => {
             token,
             user: {
                 maTK: tk.MaTK,
+                maQL: maQL,
                 username: tk.TenDangNhap,
                 role: tk.VaiTro,
                 name: displayName,
@@ -4025,7 +4024,7 @@ app.post('/api/login', async (req, res) => {
         });
     } catch (err) {
         console.error('Lỗi đăng nhập:', err);
-        res.status(500).json({ error: 'Lỗi hệ thống: ' + err.message });
+        res.status(500).json({ error: err.message });
     }
 });
 
@@ -11721,6 +11720,7 @@ app.get('/api/qr/qua-tang', async (req, res) => {
   }
 });
 const PORT = Number(process.env.PORT) || 3000;
+require('./routes-veboi')(app, poolPromise, sql);
 app.listen(PORT, () => {
     console.log(`Server đang chạy tại: http://localhost:${PORT}`);
 });
