@@ -462,30 +462,36 @@
 
 .hc-btn-outline-light:hover { background: rgba(255, 255, 255, 0.24); }
 
-/* ==================== 7. LUXURY DIPLOMA CERTIFICATE MODAL ==================== */
+/* ==================== 7. UNIFIED FORMAL A4-LANDSCAPE CERTIFICATE MODAL ==================== */
 .hc-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 10060;
-  background: rgba(4, 16, 36, 0.72);
+  background: rgba(4, 16, 36, 0.74);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 12px;
   font-family: var(--hc-font);
 }
 
 .hc-cert-modal-wrap {
   width: 100%;
-  max-width: 900px;
-  max-height: calc(100vh - 28px);
+  max-width: 940px;
+  max-height: calc(100vh - 20px);
   overflow-y: auto;
-  border-radius: 22px;
-  background: #0f172a;
-  padding: 14px;
-  box-shadow: 0 32px 72px rgba(0, 0, 0, 0.55);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  border-radius: 18px;
+  background: #0b192c;
+  padding: 10px 12px 12px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
   animation: hcModalPop 0.24s ease;
+}
+
+.hc-cert-modal-wrap::-webkit-scrollbar {
+  display: none;
 }
 
 .hc-cert-toolbar {
@@ -493,30 +499,56 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 4px 6px 12px;
+  gap: 8px;
+  padding: 2px 4px 10px;
   color: #e2e8f0;
 }
 
-/* Landscape Diploma Frame */
+/* Single Unified Formal Diploma (A4 Landscape Proportion) */
 .hc-diploma {
   position: relative;
+  width: 100%;
+  aspect-ratio: 297 / 206;
+  max-height: calc(100vh - 96px);
+  min-height: 490px;
   overflow: hidden;
-  border-radius: 14px;
-  background: var(--hc-cream);
-  color: #0f2942;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fffef9 0%, #ffffff 55%, #f0f9ff 100%);
+  color: #0f172a;
   padding: 14px;
-  border: 5px solid #041b3a;
-  box-shadow: inset 0 0 0 3px #d4a23c;
+  box-shadow: 0 18px 46px rgba(11, 37, 69, 0.26);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.hc-diploma-inner {
+.hc-frame-outer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 3.5px solid #0b2545;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.hc-frame-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1.8px solid #c89b3c;
+  padding: 14px 36px 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hc-frame-inner > *:not(.hc-diploma-waves):not(.hc-corner) {
   position: relative;
   z-index: 2;
-  border: 1.5px solid #c89b3c;
-  border-radius: 8px;
-  padding: 24px 30px 22px;
-  background: radial-gradient(circle at 50% 0%, rgba(254, 243, 199, 0.42), transparent 60%);
 }
 
 .hc-diploma-waves {
@@ -524,79 +556,228 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 54px;
+  width: 100%;
+  height: 116px;
   opacity: 0.14;
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
+  overflow: hidden;
 }
 
-.hc-diploma-top {
+.hc-diploma-waves svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hc-corner {
+  position: absolute;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid #c89b3c;
+  pointer-events: none;
+}
+
+.hc-corner.tl { top: 7px; left: 7px; border-right: none; border-bottom: none; }
+.hc-corner.tr { top: 7px; right: 7px; border-left: none; border-bottom: none; }
+.hc-corner.bl { bottom: 7px; left: 7px; border-right: none; border-top: none; }
+.hc-corner.br { bottom: 7px; right: 7px; border-left: none; border-top: none; }
+
+.hc-cert-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  border-bottom: 1px solid rgba(200, 155, 60, 0.45);
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  gap: 3px;
 }
 
-.hc-diploma-seal {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.hc-seal-circle {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #041b3a 0%, #0284c7 100%);
-  border: 2.5px solid #d4a23c;
-  color: #fde047;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
+.hc-cert-emblem {
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
 }
 
-.hc-diploma-center {
-  text-align: center;
-  margin: 8px 0 16px;
+.hc-org-name {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #0b2545;
+  text-transform: uppercase;
 }
 
-.hc-diploma-kicker {
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.22em;
+.hc-org-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  color: #64748b;
   text-transform: uppercase;
-  color: #b45309;
+}
+
+.hc-title-block {
+  margin-top: 2px;
 }
 
 .hc-diploma-h1 {
-  margin: 4px 0 6px;
-  font-size: clamp(22px, 3vw, 31px);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: #041b3a;
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: clamp(26px, 3.4vw, 35px);
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  color: #0b2545;
+  line-height: 1.08;
+}
+
+.hc-diploma-subtitle {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #b48327;
+  text-transform: uppercase;
+}
+
+.hc-gold-divider {
+  width: 220px;
+  height: 2px;
+  margin: 7px auto 0;
+  background: linear-gradient(90deg, transparent, #c89b3c, transparent);
+}
+
+.hc-recipient-block {
+  margin: 2px 0;
+}
+
+.hc-presented-to {
+  font-size: 13px;
+  font-style: italic;
+  color: #475569;
+  margin-bottom: 3px;
 }
 
 .hc-diploma-student {
-  margin: 10px 0 6px;
-  font-size: clamp(24px, 3.2vw, 34px);
-  font-weight: 900;
-  color: #035388;
-  border-bottom: 2px solid rgba(212, 162, 60, 0.55);
-  display: inline-block;
-  padding: 0 22px 4px;
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: clamp(24px, 3.2vw, 33px);
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  line-height: 1.16;
 }
 
-.hc-diploma-skills {
+.hc-course-box {
+  margin: 4px auto 2px;
+  padding: 10px 22px;
+  width: 90%;
+  background: rgba(240, 249, 255, 0.88);
+  border: 1px solid #bae6fd;
+  border-left: 4px solid #0284c7;
+  border-right: 4px solid #0284c7;
+  border-radius: 10px;
+}
+
+.hc-course-lead {
+  font-size: 12.5px;
+  color: #334155;
+  margin-bottom: 3px;
+}
+
+.hc-course-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0b2545;
+  margin-bottom: 6px;
+}
+
+.hc-course-details {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 7px;
-  margin: 12px 0 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.hc-result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d4a437, #b47d19);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.hc-diploma-footer {
+  display: grid;
+  grid-template-columns: 1fr 158px 1fr;
+  align-items: end;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 0 12px;
+}
+
+.hc-sig-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hc-sig-date {
+  font-size: 11.5px;
+  font-style: italic;
+  color: #475569;
+  margin-bottom: 2px;
+  min-height: 16px;
+}
+
+.hc-sig-role {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b2545;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hc-sig-space {
+  height: 36px;
+}
+
+.hc-sig-line {
+  width: 156px;
+  border-top: 1px dashed #94a3b8;
+  margin-bottom: 5px;
+}
+
+.hc-sig-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.hc-seal-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hc-seal-svg {
+  width: 80px;
+  height: 88px;
+}
+
+.hc-serial-no {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 .hc-skill-chip {
@@ -612,39 +793,19 @@
   font-weight: 700;
 }
 
-.hc-diploma-footer {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  gap: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(200, 155, 60, 0.45);
-}
-
-.hc-qr-box {
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 6px;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
 .hc-revoked-stamp {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-18deg);
-  padding: 10px 28px;
-  border: 4px solid #dc2626;
+  padding: 10px 30px;
+  border: 4px solid rgba(220, 38, 38, 0.88);
   border-radius: 12px;
-  color: #dc2626;
-  background: rgba(254, 242, 242, 0.92);
-  font-size: 24px;
+  color: rgba(220, 38, 38, 0.9);
+  background: rgba(254, 242, 242, 0.84);
+  font-size: 26px;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   z-index: 6;
   pointer-events: none;
 }
@@ -812,37 +973,103 @@
   .hc-track-line-bg { display: none; }
   .hc-badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hc-ql-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hc-diploma-footer { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .hc-diploma { aspect-ratio: auto; max-height: none; min-height: 0; }
+  .hc-frame-inner { padding: 16px 18px 14px; gap: 10px; }
+  .hc-course-box { width: 100%; padding: 10px 14px; }
+  .hc-diploma-footer { grid-template-columns: 1fr; text-align: center; justify-items: center; gap: 14px; }
+  .hc-sig-space { height: 22px; }
 }
 
 @media (max-width: 560px) {
   .hc-badges-grid { grid-template-columns: 1fr; }
   .hc-ql-kpi-grid { grid-template-columns: 1fr; }
-  .hc-diploma-inner { padding: 16px 14px; }
+  .hc-frame-inner { padding: 14px 12px; }
 }
 
-/* ==================== 11. PRINT ONLY DIPLOMA ==================== */
+/* ==================== 11. PRINT ONLY DIPLOMA (STRICT 1 PAGE A4 LANDSCAPE) ==================== */
 @media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  body.hc-printing > *:not(#hcCertModalBackdrop) { display: none !important; }
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  html,
+  body.hc-printing {
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+  body.hc-printing > *:not(#hcCertModalBackdrop) {
+    display: none !important;
+  }
   body.hc-printing #hcCertModalBackdrop {
-    position: static !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 297mm !important;
+    height: 210mm !important;
     background: #ffffff !important;
     padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
     backdrop-filter: none !important;
   }
   body.hc-printing .hc-cert-modal-wrap {
-    max-width: 100% !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
     max-height: none !important;
     padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    overflow: visible !important;
+    overflow: hidden !important;
+    animation: none !important;
   }
-  body.hc-printing .hc-cert-toolbar { display: none !important; }
+  body.hc-printing .hc-cert-toolbar {
+    display: none !important;
+  }
   body.hc-printing .hc-diploma {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    padding: 10mm !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  body.hc-printing .hc-frame-inner {
+    padding: 9mm 18mm 8mm !important;
+  }
+  body.hc-printing .hc-cert-emblem {
+    width: 52px !important;
+    height: 52px !important;
+  }
+  body.hc-printing .hc-diploma-h1 {
+    font-size: 38px !important;
+  }
+  body.hc-printing .hc-diploma-student {
+    font-size: 36px !important;
+  }
+  body.hc-printing .hc-course-name {
+    font-size: 19px !important;
+  }
+  body.hc-printing .hc-sig-space {
+    height: 46px !important;
+  }
+  body.hc-printing .hc-seal-svg {
+    width: 92px !important;
+    height: 102px !important;
   }
 }
 

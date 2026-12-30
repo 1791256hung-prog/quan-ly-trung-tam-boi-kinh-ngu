@@ -24,6 +24,56 @@
     return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s;
   }
 
+  function formatFormalDateVN(iso) {
+    if (iso) {
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `ngày ${m[3]} tháng ${m[2]} năm ${m[1]}`;
+      const d = new Date(iso);
+      if (!isNaN(d.getTime())) {
+        return `ngày ${String(d.getDate()).padStart(2, '0')} tháng ${String(d.getMonth() + 1).padStart(2, '0')} năm ${d.getFullYear()}`;
+      }
+    }
+    const now = new Date();
+    return `ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}`;
+  }
+
+  function getDiplomaLeadAndBadge(xepLoai) {
+    const xl = String(xepLoai || '').trim();
+    if (/xuất sắc/i.test(xl)) {
+      return {
+        lead: 'Đã hoàn thành xuất sắc chương trình đào tạo',
+        badgeText: 'ĐẠT CHUẨN ĐẦU RA • XUẤT SẮC'
+      };
+    }
+    if (/giỏi/i.test(xl)) {
+      return {
+        lead: 'Đã hoàn thành loại giỏi chương trình đào tạo',
+        badgeText: 'ĐẠT CHUẨN ĐẦU RA • GIỎI'
+      };
+    }
+    return {
+      lead: 'Đã hoàn thành xuất sắc chương trình đào tạo',
+      badgeText: 'ĐẠT CHUẨN ĐẦU RA'
+    };
+  }
+
+  function drawFivePointStar(ctx, cx, cy, outerR, innerR, fillStyle) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      const px = cx + Math.cos(ang) * r;
+      const py = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+    ctx.restore();
+  }
+
   // ==================== 1. PURE-JS ISO 18004 QR CODE GENERATOR (OFFLINE, ECC LEVEL M) ====================
   const QR = (function () {
     // GF(256) with primitive polynomial 0x11D
@@ -426,7 +476,8 @@
     search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
     refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
     revoke: '<circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/>',
-    home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+    home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" stroke="none"/>'
   };
 
   function icon(name) {
@@ -473,230 +524,356 @@
     }
   }
 
-  // ==================== 3. HIGH-RES CANVAS PNG EXPORT (1600x1130 + REAL QR) ====================
+  // ==================== 3. HIGH-RES CANVAS PNG EXPORT (UNIFIED FORMAL A4 LANDSCAPE) ====================
   function downloadCertificatePng(cert) {
-    const W = 1600, H = 1130;
+    if (!cert) return;
+    const W = 1600, H = 1131;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Cream background
-    ctx.fillStyle = '#fffdf7';
+    const { lead, badgeText } = getDiplomaLeadAndBadge(cert.XepLoai);
+    const formalDate = `Huế, ${formatFormalDateVN(cert.NgayCap || cert.NgayTotNghiep)}`;
+    const soBuoi = Number(cert.SoBuoiHoanThanh ?? cert.SoBuoiDaHoc ?? 0);
+    const chuan = Number(cert.SoBuoiChuan || 15);
+    const tenHLV = String(cert.TenHLV || 'Ban Huấn luyện Kình Ngư').trim();
+    const maLop = String(cert.MaLop || '').trim();
+    const hoTenUpper = String(cert.HoTenHV || cert.TenHocVien || '').trim().toUpperCase();
+    const serialText = `Số hiệu: ${cert.MaChungNhan || ''}`;
+
+    // 1. Cream -> White -> Soft Sky background
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#fffef9');
+    bgGrad.addColorStop(0.55, '#ffffff');
+    bgGrad.addColorStop(1, '#f0f9ff');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Soft top gold radial sheen
-    const grad = ctx.createRadialGradient(W / 2, 120, 40, W / 2, 120, 760);
-    grad.addColorStop(0, 'rgba(254, 243, 199, 0.55)');
-    grad.addColorStop(1, 'rgba(255, 253, 247, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle bottom water waves
+    // 2. Soft blue water waves clipped strictly inside the inner gold frame (100% left-to-right)
+    const innerX = 48, innerY = 48, innerW = W - 96, innerH = H - 96;
+    const innerRight = innerX + innerW;
+    const innerBottom = innerY + innerH;
     ctx.save();
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.08)';
     ctx.beginPath();
-    ctx.moveTo(0, H - 140);
-    ctx.bezierCurveTo(380, H - 200, 720, H - 90, 1120, H - 150);
-    ctx.bezierCurveTo(1320, H - 180, 1480, H - 120, W, H - 140);
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
+    ctx.rect(innerX, innerY, innerW, innerH);
+    ctx.clip();
+
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.moveTo(innerX, innerBottom - 118);
+    ctx.bezierCurveTo(innerX + innerW * 0.2, innerBottom - 178, innerX + innerW * 0.42, innerBottom - 74, innerX + innerW * 0.62, innerBottom - 116);
+    ctx.bezierCurveTo(innerX + innerW * 0.8, innerBottom - 154, innerX + innerW * 0.92, innerBottom - 134, innerRight, innerBottom - 122);
+    ctx.lineTo(innerRight, innerBottom);
+    ctx.lineTo(innerX, innerBottom);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0b2545';
+    ctx.globalAlpha = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(innerX, innerBottom - 76);
+    ctx.bezierCurveTo(innerX + innerW * 0.24, innerBottom - 128, innerX + innerW * 0.5, innerBottom - 54, innerX + innerW * 0.74, innerBottom - 84);
+    ctx.bezierCurveTo(innerX + innerW * 0.88, innerBottom - 102, innerX + innerW * 0.95, innerBottom - 92, innerRight, innerBottom - 96);
+    ctx.lineTo(innerRight, innerBottom);
+    ctx.lineTo(innerX, innerBottom);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Double navy + champagne gold borders
-    ctx.strokeStyle = '#041b3a';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(28, 28, W - 56, H - 56);
+    // 3. Double Navy + Champagne Gold Frame + 4 Corner L-Ornaments
+    ctx.strokeStyle = '#0b2545';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(32, 32, W - 64, H - 64);
 
-    ctx.strokeStyle = '#d4a23c';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.strokeStyle = '#c89b3c';
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
 
-    ctx.strokeStyle = 'rgba(200, 155, 60, 0.5)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(60, 60, W - 120, H - 120);
+    const drawCornerL = (x, y, dx, dy) => {
+      ctx.save();
+      ctx.strokeStyle = '#c89b3c';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy * 48);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + dx * 48, y);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawCornerL(62, 62, 1, 1);
+    drawCornerL(W - 62, 62, -1, 1);
+    drawCornerL(62, H - 62, 1, -1);
+    drawCornerL(W - 62, H - 62, -1, -1);
 
-    // Header crest & center title
-    ctx.fillStyle = '#041b3a';
+    // 4. Centered Round Navy-Gold Emblem
+    const ex = W / 2, ey = 128;
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(140, 138, 42, 0, Math.PI * 2);
+    ctx.arc(ex, ey, 40, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b2545';
     ctx.fill();
-    ctx.strokeStyle = '#d4a23c';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#c89b3c';
     ctx.stroke();
 
-    ctx.fillStyle = '#fde047';
-    ctx.font = '800 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('KN', 140, 148);
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#041b3a';
-    ctx.font = '800 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('TRUNG TÂM BƠI LỘI KÌNH NGƯ HUẾ', 202, 130);
-    ctx.fillStyle = '#0369a1';
-    ctx.font = '600 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('Bể bơi Khách sạn Park View — 09 Ngô Quyền & 02 Trần Cao Vân, TP. Huế', 202, 158);
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#64748b';
-    ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText(`Số chứng nhận: ${cert.MaChungNhan || ''}`, W - 96, 132);
-    ctx.fillText(`Ngày cấp: ${formatDateVN(cert.NgayCap)}`, W - 96, 158);
-
-    // Divider
-    ctx.strokeStyle = 'rgba(200, 155, 60, 0.5)';
-    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(96, 198);
-    ctx.lineTo(W - 96, 198);
+    ctx.setLineDash([4, 3]);
+    ctx.arc(ex, ey, 32, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#c89b3c';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Emblem blue waves
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - 21, ey + 6);
+    ctx.bezierCurveTo(ex - 14, ey - 1, ex - 6, ey - 1, ex, ey + 6);
+    ctx.bezierCurveTo(ex + 6, ey + 13, ex + 14, ey + 13, ex + 21, ey + 6);
     ctx.stroke();
 
-    // Main title
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#b45309';
-    ctx.font = '800 20px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('CERTIFICATE OF SWIMMING COMPLETION', W / 2, 260);
-
-    ctx.fillStyle = '#041b3a';
-    ctx.font = '900 54px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('CHỨNG NHẬN TỐT NGHIỆP', W / 2, 330);
-
-    ctx.fillStyle = '#475569';
-    ctx.font = '600 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('Trân trọng chứng nhận học viên', W / 2, 386);
-
-    // Student Name
-    ctx.fillStyle = '#035388';
-    ctx.font = '900 58px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText(String(cert.HoTenHV || ''), W / 2, 464);
-
-    // Underline under name
-    ctx.strokeStyle = '#d4a23c';
+    ctx.strokeStyle = '#bae6fd';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 280, 484);
-    ctx.lineTo(W / 2 + 280, 484);
+    ctx.moveTo(ex - 18, ey + 15);
+    ctx.bezierCurveTo(ex - 11, ey + 10, ex - 5, ey + 10, ex, ey + 15);
+    ctx.bezierCurveTo(ex + 5, ey + 20, ex + 11, ey + 20, ex + 18, ey + 15);
+    ctx.stroke();
+    ctx.restore();
+
+    drawFivePointStar(ctx, ex, ey - 11, 13, 5.5, '#e5b84b');
+
+    // 5. Organization Titles
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '700 20px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('TRUNG TÂM DẠY BƠI KÌNH NGƯ', W / 2, 198);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 17px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('BỂ BƠI KHÁCH SẠN PARK VIEW — THÀNH PHỐ HUẾ', W / 2, 224);
+
+    // 6. Main Serif Title + Gold Subtitle + Gold Divider
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '800 62px "Playfair Display", Georgia, "Times New Roman", serif';
+    ctx.fillText('GIẤY CHỨNG NHẬN', W / 2, 304);
+
+    ctx.fillStyle = '#b48327';
+    ctx.font = '700 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('HOÀN THÀNH KHÓA HỌC BƠI LỘI', W / 2, 344);
+
+    const divGrad = ctx.createLinearGradient(W / 2 - 200, 0, W / 2 + 200, 0);
+    divGrad.addColorStop(0, 'rgba(200,155,60,0)');
+    divGrad.addColorStop(0.5, '#c89b3c');
+    divGrad.addColorStop(1, 'rgba(200,155,60,0)');
+    ctx.strokeStyle = divGrad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 200, 366);
+    ctx.lineTo(W / 2 + 200, 366);
     ctx.stroke();
 
-    // Course & Honors
-    ctx.fillStyle = '#1e293b';
-    ctx.font = '700 26px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText(`Đã hoàn thành xuất sắc chương trình: ${cert.TenKhoaHoc || ''} (${cert.LoaiLop || ''})`, W / 2, 542);
+    // 7. Recipient Name (0 PII)
+    ctx.fillStyle = '#475569';
+    ctx.font = 'italic 500 23px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('Trân trọng chứng nhận học viên', W / 2, 424);
 
-    ctx.fillStyle = '#0f766e';
-    ctx.font = '800 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText(
-      `Xếp loại: ${cert.XepLoai || 'Hoàn thành'}   •   Tiến độ: ${Number(cert.SoBuoiHoanThanh || 0)}/${Number(cert.SoBuoiChuan || 15)} buổi   •   HLV: ${cert.TenHLV || 'Kình Ngư'}`,
-      W / 2, 588
-    );
+    let nameSize = 58;
+    ctx.font = `800 ${nameSize}px "Playfair Display", Georgia, "Times New Roman", serif`;
+    while (ctx.measureText(hoTenUpper).width > W - 260 && nameSize > 34) {
+      nameSize -= 3;
+      ctx.font = `800 ${nameSize}px "Playfair Display", Georgia, "Times New Roman", serif`;
+    }
+    ctx.fillStyle = '#0369a1';
+    ctx.fillText(hoTenUpper, W / 2, 496);
 
-    // 5 Skill Chips
-    const skills = Array.isArray(cert.kyNangDatDuoc) && cert.kyNangDatDuoc.length
-      ? cert.kyNangDatDuoc
-      : [
-          { TenKyNang: 'Làm quen nước & An toàn' },
-          { TenKyNang: 'Nín thở & Thở nhịp' },
-          { TenKyNang: 'Nổi người & Đứng nước' },
-          { TenKyNang: 'Đạp chân & Phối hợp tay' },
-          { TenKyNang: 'Bơi độc lập 25m chuẩn Kình Ngư' }
-        ];
-    ctx.fillStyle = '#334155';
-    ctx.font = '700 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('5 MỐC KỸ NĂNG ĐẠT CHUẨN HỘ CHIẾU KÌNH NGƯ:', W / 2, 650);
-
-    const row1 = skills.slice(0, 3);
-    const row2 = skills.slice(3, 5);
-    const drawChipRow = (arr, yPos) => {
-      const chipW = 410, chipH = 44, gap = 22;
-      const totalW = arr.length * chipW + (arr.length - 1) * gap;
-      let startX = (W - totalW) / 2;
-      ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", sans-serif';
-      for (const s of arr) {
-        ctx.fillStyle = '#ecfdf5';
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(startX, yPos, chipW, chipH, 22);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#065f46';
-        ctx.textAlign = 'center';
-        ctx.fillText(`✓  ${s.TenKyNang || ''}`, startX + chipW / 2, yPos + 28);
-        startX += chipW + gap;
-      }
-    };
-    drawChipRow(row1, 672);
-    if (row2.length) drawChipRow(row2, 730);
-
-    // Footer: Left signature, Center QR, Right official seal
-    const verifyUrl = `${global.location.origin}/xac-thuc-chung-nhan.html?code=${encodeURIComponent(cert.MaXacThuc || '')}`;
-    const qrSize = 186;
-    const qrX = (W - qrSize) / 2;
-    const qrY = 824;
-
-    ctx.strokeStyle = '#cbd5e1';
+    // 8. Course Info Box
+    const boxX = 160, boxY = 538, boxW = W - 320, boxH = 198;
+    ctx.save();
+    ctx.fillStyle = 'rgba(240, 249, 255, 0.92)';
+    ctx.strokeStyle = '#bae6fd';
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+    else ctx.rect(boxX, boxY, boxW, boxH);
+    ctx.fill();
+    ctx.stroke();
+
+    // Left & Right sky-blue accent bars
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(boxX, boxY + 8, 7, boxH - 16);
+    ctx.fillRect(boxX + boxW - 7, boxY + 8, 7, boxH - 16);
+    ctx.restore();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '500 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(lead, W / 2, boxY + 44);
+
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '700 31px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(String(cert.TenKhoaHoc || ''), W / 2, boxY + 90);
+
+    const detailParts = [];
+    if (maLop) detailParts.push(`Lớp: ${maLop}`);
+    detailParts.push(`HLV phụ trách: ${tenHLV}`);
+    detailParts.push(`Chuyên cần: ${soBuoi}/${chuan} buổi`);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 21px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(detailParts.join('   •   '), W / 2, boxY + 132);
+
+    // Gold Pill Badge
+    ctx.font = '700 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    const bText = `★  ${badgeText}`;
+    const pillW = Math.max(290, ctx.measureText(bText).width + 48);
+    const pillH = 38;
+    const pillX = (W - pillW) / 2;
+    const pillY = boxY + 148;
+    const pGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
+    pGrad.addColorStop(0, '#d4a437');
+    pGrad.addColorStop(1, '#b47d19');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(pillX, pillY, pillW, pillH, 19);
+    else ctx.rect(pillX, pillY, pillW, pillH);
+    ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
-    ctx.strokeRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
-    QR.drawToCanvas(ctx, verifyUrl, qrX, qrY, qrSize);
+    ctx.fillText(bText, W / 2, pillY + 25);
+
+    // 9. Balanced 3-Column Footer
+    const leftX = 330, midX = W / 2, rightX = W - 330;
+
+    // Left: Huấn luyện viên
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '700 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('HUẤN LUYỆN VIÊN', leftX, 846);
+
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leftX - 135, 952);
+    ctx.lineTo(leftX + 135, 952);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = '800 18px Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`MÃ XÁC THỰC QR: ${cert.MaXacThuc || ''}`, W / 2, qrY + qrSize + 34);
+    ctx.font = '700 25px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(tenHLV, leftX, 992);
 
-    // Left block: HLV
-    ctx.textAlign = 'center';
+    // Center: Round Gold Ribbon Seal + Official Serial Number
+    const sy = 880;
+    ctx.save();
+    // Ribbons
+    ctx.fillStyle = '#0b2545';
+    ctx.beginPath();
+    ctx.moveTo(midX - 28, sy + 44);
+    ctx.lineTo(midX - 9, sy + 44);
+    ctx.lineTo(midX - 18, sy + 98);
+    ctx.lineTo(midX - 34, sy + 82);
+    ctx.lineTo(midX - 50, sy + 92);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0369a1';
+    ctx.beginPath();
+    ctx.moveTo(midX + 28, sy + 44);
+    ctx.lineTo(midX + 9, sy + 44);
+    ctx.lineTo(midX + 18, sy + 98);
+    ctx.lineTo(midX + 34, sy + 82);
+    ctx.lineTo(midX + 50, sy + 92);
+    ctx.closePath();
+    ctx.fill();
+
+    const sealGrad = ctx.createLinearGradient(midX - 56, sy - 56, midX + 56, sy + 56);
+    sealGrad.addColorStop(0, '#f7df8b');
+    sealGrad.addColorStop(0.5, '#d4a437');
+    sealGrad.addColorStop(1, '#b47d19');
+    ctx.beginPath();
+    ctx.arc(midX, sy, 56, 0, Math.PI * 2);
+    ctx.fillStyle = sealGrad;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#926314';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.setLineDash([5, 3]);
+    ctx.arc(midX, sy, 45, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fff7d6';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#5c3a04';
+    ctx.font = '800 15px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('KÌNH NGƯ', midX, sy - 9);
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '700 13.5px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('ĐẠT CHUẨN', midX, sy + 11);
+    drawFivePointStar(ctx, midX - 18, sy + 27, 5.5, 2.4, '#7c4d08');
+    drawFivePointStar(ctx, midX, sy + 27, 5.5, 2.4, '#7c4d08');
+    drawFivePointStar(ctx, midX + 18, sy + 27, 5.5, 2.4, '#7c4d08');
+    ctx.restore();
+
     ctx.fillStyle = '#475569';
-    ctx.font = '700 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('HUẤN LUYỆN VIÊN PHỤ TRÁCH', 310, 868);
-    ctx.fillStyle = '#041b3a';
-    ctx.font = '800 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText(cert.TenHLV || 'Ban Huấn luyện Kình Ngư', 310, 960);
+    ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(serialText, midX, 1006);
+
+    // Right: Ban Quản lý Trung tâm
+    ctx.fillStyle = '#475569';
+    ctx.font = 'italic 500 20px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText(formalDate, rightX, 814);
+
+    ctx.fillStyle = '#0b2545';
+    ctx.font = '700 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('BAN QUẢN LÝ TRUNG TÂM', rightX, 846);
+
+    ctx.save();
+    ctx.setLineDash([6, 5]);
     ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(190, 976); ctx.lineTo(430, 976); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rightX - 135, 952);
+    ctx.lineTo(rightX + 135, 952);
+    ctx.stroke();
+    ctx.restore();
 
-    // Right block: Trung tâm
-    ctx.fillStyle = '#475569';
-    ctx.font = '700 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('ĐẠI DIỆN TRUNG TÂM KÌNH NGƯ', W - 310, 868);
-    ctx.fillStyle = '#041b3a';
-    ctx.font = '800 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-    ctx.fillText('Bể bơi KS Park View Huế', W - 310, 960);
-    ctx.beginPath(); ctx.moveTo(W - 430, 976); ctx.lineTo(W - 190, 976); ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 25px "Be Vietnam Pro", "Segoe UI", sans-serif';
+    ctx.fillText('Hoàng Phi Hùng', rightX, 992);
 
-    // Revoked watermark if ThuHoi
+    // 10. Revoked Watermark if ThuHoi
     if (cert.TrangThai === 'ThuHoi') {
       ctx.save();
       ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.28);
-      ctx.fillStyle = 'rgba(254, 242, 242, 0.9)';
-      ctx.strokeStyle = '#dc2626';
+      ctx.rotate(-0.3);
+      ctx.fillStyle = 'rgba(254, 242, 242, 0.84)';
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.9)';
       ctx.lineWidth = 8;
-      ctx.fillRect(-360, -56, 720, 112);
-      ctx.strokeRect(-360, -56, 720, 112);
-      ctx.fillStyle = '#dc2626';
-      ctx.font = '900 48px "Be Vietnam Pro", "Segoe UI", sans-serif';
+      ctx.fillRect(-310, -56, 620, 112);
+      ctx.strokeRect(-310, -56, 620, 112);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+      ctx.font = '900 54px "Be Vietnam Pro", "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('CHỨNG NHẬN ĐÃ THU HỒI', 0, 16);
+      ctx.fillText('ĐÃ THU HỒI', 0, 18);
       ctx.restore();
     }
 
     const a = document.createElement('a');
-    a.download = `ChungNhan_${cert.MaChungNhan || 'KinhNgu'}_${cert.MaXacThuc || ''}.png`;
+    a.download = `GiayChungNhan_${cert.MaChungNhan || 'KinhNgu'}.png`;
     a.href = canvas.toDataURL('image/png');
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast(`Đã tải ảnh chứng nhận ${cert.MaChungNhan || ''}.png`, false);
+    showToast(`Đã tải ảnh Giấy chứng nhận ${cert.MaChungNhan || ''}.png`, false);
   }
 
-  // ==================== 4. SHARED LUXURY CERTIFICATE MODAL ====================
+  // ==================== 4. SINGLE UNIFIED FORMAL CERTIFICATE MODAL ====================
   let certEscHandler = null;
 
   function closeCertModal() {
@@ -713,88 +890,127 @@
     if (!cert) return;
     closeCertModal();
 
-    const verifyPath = cert.duongDanXacThuc || `/xac-thuc-chung-nhan.html?code=${encodeURIComponent(cert.MaXacThuc || '')}`;
-    const fullVerifyUrl = `${global.location.origin}${verifyPath}`;
-    const qrSvg = QR.toSvg(fullVerifyUrl, 108);
-    const skills = Array.isArray(cert.kyNangDatDuoc) && cert.kyNangDatDuoc.length
-      ? cert.kyNangDatDuoc
-      : [];
+    const maXacThuc = String(cert.MaXacThuc || '').trim();
+    const verifyPath = cert.duongDanXacThuc || (maXacThuc ? `/xac-thuc-chung-nhan.html?code=${encodeURIComponent(maXacThuc)}` : '');
     const isRevoked = cert.TrangThai === 'ThuHoi';
+    const { lead, badgeText } = getDiplomaLeadAndBadge(cert.XepLoai);
+    const formalDate = `Huế, ${formatFormalDateVN(cert.NgayCap || cert.NgayTotNghiep)}`;
+    const soBuoi = Number(cert.SoBuoiHoanThanh ?? cert.SoBuoiDaHoc ?? 0);
+    const chuan = Number(cert.SoBuoiChuan || 15);
+    const tenHLV = String(cert.TenHLV || 'Ban Huấn luyện Kình Ngư').trim();
+    const maLop = String(cert.MaLop || '').trim();
+    const hoTen = String(cert.HoTenHV || cert.TenHocVien || '').trim();
+    const sealGradId = 'hcGoldSealGrad_' + Math.random().toString(36).slice(2, 8);
 
     const backdrop = document.createElement('div');
     backdrop.id = 'hcCertModalBackdrop';
     backdrop.className = 'hc-modal-backdrop';
     backdrop.innerHTML = `
-      <div class="hc-cert-modal-wrap" role="dialog" aria-modal="true" aria-label="Chứng nhận tốt nghiệp điện tử">
+      <div class="hc-cert-modal-wrap" role="dialog" aria-modal="true" aria-label="Giấy chứng nhận hoàn thành khóa học bơi lội">
         <div class="hc-cert-toolbar">
-          <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;">
-            ${icon('award')} Chứng nhận điện tử • ${escHtml(cert.MaChungNhan)}
+          <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;">
+            ${icon('award')} Giấy chứng nhận • ${escHtml(cert.MaChungNhan || '')}
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="hc-btn-gold" id="hcCertPrintBtn">${icon('printer')} In chứng nhận</button>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <button type="button" class="hc-btn-gold" id="hcCertPrintBtn">${icon('printer')} In / Lưu PDF (A4 Ngang)</button>
             <button type="button" class="hc-btn-outline-light" id="hcCertPngBtn">${icon('download')} Tải ảnh PNG</button>
-            <a href="${escHtml(verifyPath)}" target="_blank" rel="noopener noreferrer" class="hc-btn-outline-light">${icon('external')} Xác thực QR</a>
+            ${verifyPath ? `<a href="${escHtml(verifyPath)}" target="_blank" rel="noopener noreferrer" class="hc-btn-outline-light">${icon('external')} Xác thực trực tuyến</a>` : ''}
             <button type="button" class="hc-btn-outline-light" id="hcCertCloseBtn" aria-label="Đóng">${icon('close')}</button>
           </div>
         </div>
 
         <div class="hc-diploma">
           ${isRevoked ? '<div class="hc-revoked-stamp">ĐÃ THU HỒI</div>' : ''}
-          <div class="hc-diploma-inner">
-            <div class="hc-diploma-top">
-              <div class="hc-diploma-seal">
-                <div class="hc-seal-circle">${icon('swimmer')}</div>
-                <div>
-                  <div style="font-size:13.5px;font-weight:900;color:#041b3a;letter-spacing:0.03em;">TRUNG TÂM BƠI LỘI KÌNH NGƯ • PARK VIEW HUẾ</div>
-                  <div style="font-size:11.5px;color:#0369a1;font-weight:600;">09 Ngô Quyền &amp; 02 Trần Cao Vân, TP. Huế • Hotline: 0911.345.369</div>
+
+          <div class="hc-frame-outer">
+            <div class="hc-frame-inner">
+              <div class="hc-diploma-waves" aria-hidden="true">
+                <svg viewBox="0 0 1200 160" preserveAspectRatio="none">
+                  <path fill="#0284c7" d="M0,84 C200,36 420,126 640,86 C860,46 1040,62 1200,74 L1200,160 L0,160 Z"></path>
+                  <path fill="#0b2545" fill-opacity="0.48" d="M0,114 C240,74 520,138 780,108 C960,88 1090,96 1200,92 L1200,160 L0,160 Z"></path>
+                </svg>
+              </div>
+              <div class="hc-corner tl" aria-hidden="true"></div>
+              <div class="hc-corner tr" aria-hidden="true"></div>
+              <div class="hc-corner bl" aria-hidden="true"></div>
+              <div class="hc-corner br" aria-hidden="true"></div>
+
+              <div class="hc-cert-header">
+                <svg class="hc-cert-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <circle cx="32" cy="32" r="30" fill="#0b2545" stroke="#c89b3c" stroke-width="2.5"/>
+                  <circle cx="32" cy="32" r="24" stroke="#c89b3c" stroke-width="1" stroke-dasharray="3 2"/>
+                  <path d="M16 36 C21 31, 27 31, 32 36 C37 41, 43 41, 48 36" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M18 43 C23 39, 28 39, 32 43 C36 47, 41 47, 46 43" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
+                  <polygon points="32,14 34.8,20.2 41.5,20.9 36.4,25.3 37.9,31.8 32,28.4 26.1,31.8 27.6,25.3 22.5,20.9 29.2,20.2" fill="#e5b84b"/>
+                </svg>
+                <div class="hc-org-name">TRUNG TÂM DẠY BƠI KÌNH NGƯ</div>
+                <div class="hc-org-sub">Bể bơi Khách sạn Park View — Thành phố Huế</div>
+              </div>
+
+              <div class="hc-title-block">
+                <h1 class="hc-diploma-h1">GIẤY CHỨNG NHẬN</h1>
+                <div class="hc-diploma-subtitle">Hoàn thành khóa học bơi lội</div>
+                <div class="hc-gold-divider"></div>
+              </div>
+
+              <div class="hc-recipient-block">
+                <div class="hc-presented-to">Trân trọng chứng nhận học viên</div>
+                <h2 class="hc-diploma-student">${escHtml(hoTen)}</h2>
+              </div>
+
+              <div class="hc-course-box">
+                <div class="hc-course-lead">${escHtml(lead)}</div>
+                <div class="hc-course-name">${escHtml(cert.TenKhoaHoc || '')}</div>
+                <div class="hc-course-details">
+                  ${maLop ? `<span>Lớp: <strong>${escHtml(maLop)}</strong></span><span>•</span>` : ''}
+                  <span>HLV phụ trách: <strong>${escHtml(tenHLV)}</strong></span>
+                  <span>•</span>
+                  <span>Chuyên cần: <strong>${soBuoi}/${chuan} buổi</strong></span>
+                  <span class="hc-result-badge">${icon('star')} ${escHtml(badgeText)}</span>
                 </div>
               </div>
-              <div style="text-align:right;font-size:12px;color:#475569;font-weight:700;">
-                <div>Số: <strong style="color:#041b3a;">${escHtml(cert.MaChungNhan)}</strong></div>
-                <div>Ngày cấp: ${escHtml(formatDateVN(cert.NgayCap))}</div>
-              </div>
-            </div>
 
-            <div class="hc-diploma-center">
-              <div class="hc-diploma-kicker">Certificate of Swimming Completion</div>
-              <h2 class="hc-diploma-h1">CHỨNG NHẬN TỐT NGHIỆP</h2>
-              <div style="font-size:13.5px;color:#475569;font-weight:600;">Trân trọng chứng nhận học viên</div>
-              <div class="hc-diploma-student">${escHtml(cert.HoTenHV)}</div>
-              <div style="font-size:14.5px;color:#1e293b;font-weight:700;margin-top:8px;">
-                Đã hoàn thành khóa học: <strong style="color:#041b3a;">${escHtml(cert.TenKhoaHoc)}</strong> (${escHtml(cert.LoaiLop || 'Chuẩn')})
-              </div>
-              <div style="font-size:13.5px;color:#0f766e;font-weight:800;margin-top:5px;">
-                Xếp loại: ${escHtml(cert.XepLoai || 'Hoàn thành')} • Tiến độ: ${Number(cert.SoBuoiHoanThanh || 0)}/${Number(cert.SoBuoiChuan || 15)} buổi
-              </div>
-            </div>
+              <div class="hc-diploma-footer">
+                <div class="hc-sig-box">
+                  <div class="hc-sig-date">&nbsp;</div>
+                  <div class="hc-sig-role">Huấn luyện viên</div>
+                  <div class="hc-sig-space"></div>
+                  <div class="hc-sig-line"></div>
+                  <div class="hc-sig-name">${escHtml(tenHLV)}</div>
+                </div>
 
-            ${skills.length ? `
-              <div class="hc-diploma-skills">
-                ${skills.map(s => `<span class="hc-skill-chip">${icon('check')} ${escHtml(s.TenKyNang)}</span>`).join('')}
-              </div>
-            ` : ''}
+                <div class="hc-seal-box">
+                  <svg class="hc-seal-svg" viewBox="0 0 100 112" fill="none" aria-hidden="true">
+                    <polygon points="32,74 44,74 38,108 28,98 18,105" fill="#0b2545"/>
+                    <polygon points="68,74 56,74 62,108 72,98 82,105" fill="#0369a1"/>
+                    <circle cx="50" cy="44" r="36" fill="url(#${sealGradId})" stroke="#926314" stroke-width="2"/>
+                    <circle cx="50" cy="44" r="29" fill="none" stroke="#fff7d6" stroke-width="1.5" stroke-dasharray="3 2"/>
+                    <text x="50" y="38" text-anchor="middle" fill="#5c3a04" font-size="9.5" font-weight="800" font-family="Be Vietnam Pro, sans-serif">KÌNH NGƯ</text>
+                    <text x="50" y="51" text-anchor="middle" fill="#0b2545" font-size="8.5" font-weight="700" font-family="Be Vietnam Pro, sans-serif">ĐẠT CHUẨN</text>
+                    <polygon points="38,57 39.2,59.5 42,59.8 39.9,61.6 40.5,64.2 38,62.8 35.5,64.2 36.1,61.6 34,59.8 36.8,59.5" fill="#7c4d08"/>
+                    <polygon points="50,57 51.2,59.5 54,59.8 51.9,61.6 52.5,64.2 50,62.8 47.5,64.2 48.1,61.6 46,59.8 48.8,59.5" fill="#7c4d08"/>
+                    <polygon points="62,57 63.2,59.5 66,59.8 63.9,61.6 64.5,64.2 62,62.8 59.5,64.2 60.1,61.6 58,59.8 60.8,59.5" fill="#7c4d08"/>
+                    <defs>
+                      <linearGradient id="${sealGradId}" x1="14" y1="8" x2="86" y2="80" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#f7df8b"/>
+                        <stop offset="50%" stop-color="#d4a437"/>
+                        <stop offset="100%" stop-color="#b47d19"/>
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="hc-serial-no">Số hiệu: ${escHtml(cert.MaChungNhan || '')}</div>
+                </div>
 
-            <div class="hc-diploma-footer">
-              <div style="text-align:center;">
-                <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:0.04em;">HUẤN LUYỆN VIÊN PHỤ TRÁCH</div>
-                <div style="margin-top:22px;font-size:15px;font-weight:800;color:#041b3a;">${escHtml(cert.TenHLV || 'Ban Huấn luyện Kình Ngư')}</div>
-              </div>
-
-              <div class="hc-qr-box">
-                ${qrSvg}
-                <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:800;color:#041b3a;">${escHtml(cert.MaXacThuc)}</div>
-              </div>
-
-              <div style="text-align:center;">
-                <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:0.04em;">ĐẠI DIỆN TRUNG TÂM</div>
-                <div style="margin-top:22px;font-size:15px;font-weight:800;color:#041b3a;">CLB Bơi Kình Ngư Huế</div>
+                <div class="hc-sig-box">
+                  <div class="hc-sig-date">${escHtml(formalDate)}</div>
+                  <div class="hc-sig-role">Ban Quản lý Trung tâm</div>
+                  <div class="hc-sig-space"></div>
+                  <div class="hc-sig-line"></div>
+                  <div class="hc-sig-name">Hoàng Phi Hùng</div>
+                </div>
               </div>
             </div>
           </div>
-
-          <svg class="hc-diploma-waves" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
-            <path fill="#0284c7" d="M0,32 C320,70 680,4 1060,40 C1240,56 1360,42 1440,30 L1440,70 L0,70 Z"></path>
-          </svg>
         </div>
       </div>
     `;
@@ -1049,12 +1265,12 @@
         HoTenHV: cur.HoTen,
         TenKhoaHoc: cur.TenKhoaHoc,
         LoaiLop: cur.LoaiLop,
+        MaLop: cur.MaLop || '',
         TenHLV: cur.TenHLV,
         NgayCap: cn.NgayCap,
         XepLoai: cn.XepLoai,
         SoBuoiHoanThanh: cur.SoBuoiDaHoc,
         SoBuoiChuan: cur.SoBuoiChuan,
-        kyNangDatDuoc: kyNang,
         TrangThai: cn.TrangThai,
         duongDanXacThuc: cn.duongDanXacThuc
       };
@@ -1063,6 +1279,43 @@
       mount.querySelector('#hvCopyCertCodeBtn')?.addEventListener('click', function () {
         copyCode(cn.MaXacThuc, this);
       });
+    }
+  }
+
+  async function openStudentCertByPhieu(maPhieuDK) {
+    if (!maPhieuDK) return;
+    try {
+      let list = Array.isArray(hvState.data?.hoChieu) ? hvState.data.hoChieu : null;
+      if (!list || !list.some(x => x.MaPhieuDK === maPhieuDK)) {
+        const res = await fetch('/api/hocvien/ho-chieu', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || 'Không tải được dữ liệu chứng nhận.');
+        hvState.data = data || { hoChieu: [] };
+        list = Array.isArray(hvState.data.hoChieu) ? hvState.data.hoChieu : [];
+      }
+      const cur = list.find(x => x.MaPhieuDK === maPhieuDK);
+      if (!cur || !cur.chungNhan) {
+        showToast('Chứng nhận cho phiếu này đang chờ Trung tâm cấp số hiệu.', true);
+        return;
+      }
+      const cn = cur.chungNhan;
+      openCertModal({
+        MaChungNhan: cn.MaChungNhan,
+        MaXacThuc: cn.MaXacThuc,
+        HoTenHV: cur.HoTen,
+        TenKhoaHoc: cur.TenKhoaHoc,
+        LoaiLop: cur.LoaiLop,
+        MaLop: cur.MaLop || '',
+        TenHLV: cur.TenHLV,
+        NgayCap: cn.NgayCap,
+        XepLoai: cn.XepLoai,
+        SoBuoiHoanThanh: cur.SoBuoiDaHoc,
+        SoBuoiChuan: cur.SoBuoiChuan,
+        TrangThai: cn.TrangThai,
+        duongDanXacThuc: cn.duongDanXacThuc
+      });
+    } catch (err) {
+      showToast(err.message || 'Không mở được giấy chứng nhận.', true);
     }
   }
 
@@ -1364,6 +1617,11 @@
           const r = await fetch(`/api/public/chung-nhan/${encodeURIComponent(code)}`);
           const d = await r.json();
           if (!r.ok) throw new Error(d.error || 'Không tải được chi tiết chứng nhận.');
+          const matchRow = qlCertState.daCap.find(x => x.MaXacThuc === code);
+          const hvMatch = matchRow && Array.isArray(global.hvDataCache?.hocVien)
+            ? global.hvDataCache.hocVien.find(x => x.MaPhieuDK === matchRow.MaPhieuDK)
+            : null;
+          if (hvMatch?.MaLop) d.MaLop = hvMatch.MaLop;
           openCertModal(d);
         } catch (err) {
           showToast(err.message, true);
@@ -1446,6 +1704,43 @@
         this.disabled = false;
       }
     });
+  }
+
+  async function openManagerCertByPhieu(maPhieuDK, fallbackMeta) {
+    if (!maPhieuDK) return;
+    try {
+      let certRow = qlCertState.daCap.find(x => x.MaPhieuDK === maPhieuDK);
+      if (!certRow) {
+        const res = await fetch('/api/quanly/chung-nhan', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || 'Không tải được danh sách chứng nhận.');
+        qlCertState.kpi = data.kpi || {};
+        qlCertState.daCap = Array.isArray(data.daCap) ? data.daCap : [];
+        qlCertState.chuaCap = Array.isArray(data.chuaCap) ? data.chuaCap : [];
+        certRow = qlCertState.daCap.find(x => x.MaPhieuDK === maPhieuDK);
+      }
+      if (!certRow) {
+        showToast(`Phiếu #${maPhieuDK} chưa được cấp số hiệu chứng nhận CNKN. Vui lòng cấp tại tab Chứng nhận & Hộ chiếu.`, true);
+        return;
+      }
+      openCertModal({
+        MaChungNhan: certRow.MaChungNhan,
+        MaXacThuc: certRow.MaXacThuc,
+        HoTenHV: certRow.TenHocVien || fallbackMeta?.HoTen || '',
+        TenKhoaHoc: certRow.TenKhoaHoc || fallbackMeta?.TenKhoaHoc || '',
+        LoaiLop: certRow.LoaiLop || fallbackMeta?.LoaiLop || '',
+        MaLop: fallbackMeta?.MaLop || '',
+        TenHLV: certRow.TenHLV || fallbackMeta?.TenHLV || 'Ban Huấn luyện Kình Ngư',
+        NgayCap: certRow.NgayCap,
+        XepLoai: certRow.XepLoai,
+        SoBuoiHoanThanh: certRow.SoBuoiDaHoc,
+        SoBuoiChuan: certRow.SoBuoiChuan,
+        TrangThai: certRow.TrangThai,
+        duongDanXacThuc: certRow.duongDanXacThuc
+      });
+    } catch (err) {
+      showToast(err.message || 'Không mở được giấy chứng nhận.', true);
+    }
   }
 
   async function loadQuanLyChungNhanTab() {
@@ -1613,6 +1908,8 @@
     openCertModal,
     closeCertModal,
     downloadCertificatePng,
+    openStudentCertByPhieu,
+    openManagerCertByPhieu,
     loadHocVienPassport,
     openGiaoVienDrawer,
     closeGiaoVienDrawer,
