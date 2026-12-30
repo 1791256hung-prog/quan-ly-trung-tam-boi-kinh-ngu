@@ -1258,28 +1258,35 @@ app.post('/api/login', async (req, res) => {
             return res.status(403).json({ error: 'Tài khoản của bạn hiện đang bị khóa.' });
         }
 
-        // Lấy họ tên hiển thị tương ứng theo vai trò (nếu có liên kết MaTK)
         let displayName = tk.TenDangNhap;
+        let maQL = null;
         try {
-            const tableByRole = tk.VaiTro === 'QuanLy'
-                ? 'dbo.QUAN_LY'
-                : (tk.VaiTro === 'GiaoVien' ? 'dbo.GIAO_VIEN' : 'dbo.HOC_VIEN');
-
-            const nameRes = await pool.request()
-                .input('maTK', sql.VarChar(20), tk.MaTK)
-                .query(`SELECT TOP 1 HoTen FROM ${tableByRole} WHERE MaTK = @maTK`);
-
-            if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
-                displayName = nameRes.recordset[0].HoTen;
+            if (tk.VaiTro === 'QuanLy' || tk.VaiTro === 'LeTan') {
+                const nameRes = await pool.request()
+                    .input('maTK', sql.VarChar(20), tk.MaTK)
+                    .query(`SELECT TOP 1 MaQL, HoTen FROM dbo.QUAN_LY WHERE MaTK = @maTK`);
+                if (nameRes.recordset.length > 0) {
+                    displayName = nameRes.recordset[0].HoTen || displayName;
+                    maQL = nameRes.recordset[0].MaQL;
+                }
+            } else {
+                const tableByRole = (tk.VaiTro === 'HLV' || tk.VaiTro === 'GiaoVien')
+                    ? 'dbo.GIAO_VIEN'
+                    : 'dbo.HOC_VIEN';
+                const nameRes = await pool.request()
+                    .input('maTK', sql.VarChar(20), tk.MaTK)
+                    .query(`SELECT TOP 1 HoTen FROM ${tableByRole} WHERE MaTK = @maTK`);
+                if (nameRes.recordset.length > 0 && nameRes.recordset[0].HoTen) {
+                    displayName = nameRes.recordset[0].HoTen;
+                }
             }
-        } catch {
-            // Giữ nguyên TenDangNhap nếu bảng không có liên kết MaTK
-        }
+        } catch {}
 
         res.json({
             message: 'Đăng nhập thành công!',
             user: {
                 maTK: tk.MaTK,
+                maQL: maQL,
                 username: tk.TenDangNhap,
                 role: tk.VaiTro,
                 name: displayName
@@ -1287,7 +1294,7 @@ app.post('/api/login', async (req, res) => {
         });
     } catch (err) {
         console.error('Lỗi đăng nhập:', err);
-        res.status(500).json({ error: 'Lỗi hệ thống: ' + err.message });
+        res.status(500).json({ error: err.message });
     }
 });
 
@@ -8127,6 +8134,8 @@ app.get('/api/qr/qua-tang', async (req, res) => {
     res.status(500).json({ error: 'Không thể tra cứu mã QR quà tặng.' });
   }
 });
+// Module Vé bơi tự do, Tủ đồ 80 ô, Vòng tay QR, Hạng thành viên & Ví trả trước
+require('./routes-veboi')(app, poolPromise, sql);
 app.listen(3000, () => {
     console.log('Server đang chạy tại: http://localhost:3000');
 });

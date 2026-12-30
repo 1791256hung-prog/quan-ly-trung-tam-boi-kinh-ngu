@@ -744,7 +744,7 @@
 
     function normalizeRole(rawRole) {
       const r = String(rawRole || '').trim().toLowerCase();
-      if (r === 'quanly' || r === 'admin') return 'quanly';
+      if (r === 'quanly' || r === 'admin' || r === 'letan') return 'quanly';
       if (r === 'giaovien' || r === 'hlv' || r === 'huanluyenvien') return 'hlv';
       return 'hocvien';
     }

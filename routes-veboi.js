@@ -1,0 +1,1310 @@
+// routes-veboi.js — Module API Vé bơi tự do, Tủ đồ 80 ô, Vòng tay QR, Hạng thành viên & Ví trả trước
+module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
+
+  // =========================================================================
+  // HÀM TIỆN ÍCH NGHIỆP VỤ (HẠNG THÀNH VIÊN, LÀM TRÒN GIÁ, PHÂN CA, QUÁ GIỜ)
+  // =========================================================================
+  function tinhHangTuDiem(diem) {
+    const d = Number(diem || 0);
+    if (d >= 1000) return 'VIP';
+    if (d >= 500) return 'Vang';
+    if (d >= 200) return 'Bac';
+    return 'Chuan';
+  }
+
+  function tenHangHienThi(hang) {
+    const map = { Chuan: 'Thành viên Chuẩn', Bac: 'Hạng Bạc', Vang: 'Hạng Vàng', VIP: 'Kình Ngư VIP' };
+    return map[hang] || 'Thành viên Chuẩn';
+  }
+
+  // Giảm giá theo hạng & làm tròn xuống bội số 1.000đ để dễ thối tiền mặt
+  function tinhGiaSauUuDai(donGia, hang, loaiDichVu) {
+    const gia = Number(donGia || 0);
+    let giam = 0;
+    if (hang === 'Bac' && (loaiDichVu === 'VeTuDo' || loaiDichVu === 'ThueDo')) giam = 0.05;
+    else if (hang === 'Vang' && (loaiDichVu === 'VeTuDo' || loaiDichVu === 'ThueDo' || loaiDichVu === 'MuaDo')) giam = 0.10;
+    else if (hang === 'VIP') giam = (loaiDichVu === 'KhoaNangCao') ? 0.05 : 0.15;
+    if (giam <= 0) return gia;
+    return Math.floor((gia * (1 - giam)) / 1000) * 1000;
+  }
+
+  function laHangBacTroLen(hang) {
+    return hang === 'Bac' || hang === 'Vang' || hang === 'VIP';
+  }
+
+  function fixSqlDate(d) {
+    if (!d) return null;
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return d;
+    return new Date(dt.getTime() + dt.getTimezoneOffset() * 60000);
+  }
+
+  function fixRowDates(row) {
+    if (!row) return row;
+    const copy = { ...row };
+    ['GioVao', 'GioHanTra', 'GioRaThucTe', 'ThoiGian', 'NgayMua'].forEach(k => {
+      if (copy[k]) copy[k] = fixSqlDate(copy[k]);
+    });
+    return copy;
+  }
+  let _auditColReady = false;
+  async function ensureAuditColumns(pool) {
+    if (_auditColReady) return;
+    await pool.request().query(`
+      IF COL_LENGTH('dbo.PHAT_SINH_PHIEN_BOI', 'TrangThai') IS NULL
+        ALTER TABLE dbo.PHAT_SINH_PHIEN_BOI ADD TrangThai NVARCHAR(20) NOT NULL CONSTRAINT DF_PS_TT DEFAULT N'HopLe';
+      IF COL_LENGTH('dbo.PHAT_SINH_PHIEN_BOI', 'ThoiGianHuy') IS NULL
+        ALTER TABLE dbo.PHAT_SINH_PHIEN_BOI ADD ThoiGianHuy DATETIME NULL;
+      IF COL_LENGTH('dbo.PHAT_SINH_PHIEN_BOI', 'NguoiHuy') IS NULL
+        ALTER TABLE dbo.PHAT_SINH_PHIEN_BOI ADD NguoiHuy VARCHAR(20) NULL;
+    `);
+    _auditColReady = true;
+  }
+
+  function tinhPhiQuaGio(gioHanTra) {
+    const now = Date.now();
+    const han = new Date(gioHanTra).getTime();
+    const phutTre = Math.floor((now - han) / 60000);
+    if (phutTre <= 15) return { phutTre: Math.max(0, phutTre), phiQuaGio: 0 }; // Linh động 15p tắm tráng
+    const block30 = Math.ceil((phutTre - 15) / 30);
+    return { phutTre, phiQuaGio: block30 * 10000 };
+  }
+
+  function layKhungCaHienTai() {
+    const h = new Date().getHours();
+    if (h < 12) return { start: 0, end: 12, ten: 'Ca Sáng' };
+    if (h < 17) return { start: 12, end: 17, ten: 'Ca Chiều' };
+    return { start: 17, end: 24, ten: 'Ca Tối' };
+  }
+
+  async function resolveMaQL(pool, maQL) {
+    if (!maQL) return null;
+    const r = await pool.request().input('maQL', sql.VarChar(20), String(maQL).trim())
+      .query(`SELECT TOP 1 MaQL FROM dbo.QUAN_LY WHERE MaQL = @maQL`);
+    return r.recordset.length ? r.recordset[0].MaQL : null;
+  }
+
+  // Cộng điểm tích lũy (10.000đ = 1 điểm) về Chủ hộ & tự động đồng bộ Hạng cho cả gia đình
+  async function congDiemVaNangHang(pool, maHV, soTienThucChi) {
+    if (!maHV) return null;
+    const diemCong = Math.floor(Number(soTienThucChi || 0) / 10000);
+    if (diemCong <= 0) return null;
+
+    const hvRes = await pool.request().input('maHV', sql.VarChar(20), maHV)
+      .query(`SELECT MaHV, ChuHoID FROM dbo.HOC_VIEN WHERE MaHV = @maHV`);
+    if (!hvRes.recordset.length) return null;
+
+    const chuHoID = hvRes.recordset[0].ChuHoID || hvRes.recordset[0].MaHV;
+    const chuHoRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+      .query(`SELECT DiemTichLuy, HangThanhVien FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+    if (!chuHoRes.recordset.length) return null;
+
+    const hangCu = chuHoRes.recordset[0].HangThanhVien;
+    const diemMoi = Number(chuHoRes.recordset[0].DiemTichLuy || 0) + diemCong;
+    const hangMoi = tinhHangTuDiem(diemMoi);
+
+    await pool.request()
+      .input('id', sql.VarChar(20), chuHoID)
+      .input('diem', sql.Int, diemMoi)
+      .input('hang', sql.NVarChar(20), hangMoi)
+      .query(`
+        UPDATE dbo.HOC_VIEN SET DiemTichLuy = @diem, HangThanhVien = @hang WHERE MaHV = @id;
+        UPDATE dbo.HOC_VIEN SET HangThanhVien = @hang WHERE ChuHoID = @id;
+      `);
+
+    return {
+      diemCong,
+      diemMoi,
+      hangCu,
+      hangMoi,
+      vuaThangHang: hangMoi !== hangCu
+    };
+  }
+
+  // Tự động cấp lượt bơi miễn phí hằng tháng cho Hạng Vàng (2 lượt) & VIP (4 lượt)
+  async function dongBoLuotTangThang(pool, chuHoID, hang) {
+    const luotTheoHang = hang === 'VIP' ? 4 : (hang === 'Vang' ? 2 : 0);
+    if (luotTheoHang === 0) return 0;
+    const thangNay = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const r = await pool.request().input('id', sql.VarChar(20), chuHoID)
+      .query(`SELECT LuotBoiTangConLai, ThangCongLuotTang FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+    if (!r.recordset.length) return 0;
+    if (r.recordset[0].ThangCongLuotTang !== thangNay) {
+      await pool.request()
+        .input('id', sql.VarChar(20), chuHoID)
+        .input('luot', sql.Int, luotTheoHang)
+        .input('thang', sql.VarChar(7), thangNay)
+        .query(`UPDATE dbo.HOC_VIEN SET LuotBoiTangConLai = @luot, ThangCongLuotTang = @thang WHERE MaHV = @id`);
+      return luotTheoHang;
+    }
+    return Number(r.recordset[0].LuotBoiTangConLai || 0);
+  }
+
+  // Lấy chi tiết 1 phiên đang bơi (dùng chung cho Quét vòng tay / Quét SĐT đang bơi / Click ô tủ)
+  async function layChiTietPhienDangBoi(pool, maPhien) {
+    const phRes = await pool.request().input('id', sql.Int, maPhien).query(`
+      SELECT pb.*, hv.HoTen AS HoTenHV, hv.SoDienThoai, hv.HangThanhVien, hv.ChuHoID,
+             hv.DaKichHoatVi, hv.SoDuVi, hv.HanMucChiTieuNgay,
+             ch.DaKichHoatVi AS ChuHoKichHoatVi, ch.SoDuVi AS ChuHoSoDuVi, ch.HoTen AS TenChuHo
+      FROM dbo.PHIEN_BOI pb
+      LEFT JOIN dbo.HOC_VIEN hv ON pb.MaHV = hv.MaHV
+      LEFT JOIN dbo.HOC_VIEN ch ON ISNULL(hv.ChuHoID, hv.MaHV) = ch.MaHV
+      WHERE pb.MaPhien = @id
+    `);
+    if (!phRes.recordset.length) return null;
+    await ensureAuditColumns(pool);
+    const ph = fixRowDates(phRes.recordset[0]);
+    const psRes = await pool.request().input('id', sql.Int, maPhien)
+      .query(`SELECT * FROM dbo.PHAT_SINH_PHIEN_BOI WHERE MaPhien = @id AND ISNULL(TrangThai, N'HopLe') <> N'DaHuy' ORDER BY ThoiGian ASC`);
+
+    const { phutTre, phiQuaGio } = tinhPhiQuaGio(ph.GioHanTra);
+    const phatSinhChuaTra = psRes.recordset
+      .filter(x => !x.DaThanhToanBangVi)
+      .reduce((s, x) => s + Number(x.ThanhTien || 0), 0);
+    const phatSinhDaTraVi = psRes.recordset
+      .filter(x => x.DaThanhToanBangVi)
+      .reduce((s, x) => s + Number(x.ThanhTien || 0), 0);
+
+    const tongCanThanhToan = phatSinhChuaTra + phiQuaGio;
+    const tienCoc = Number(ph.TienCoc || 0);
+    const chenhLech = tienCoc - tongCanThanhToan; // >0 hoàn khách, <0 thu thêm
+
+    return {
+      ...ph,
+      TenKhach: ph.HoTenHV || ph.TenKhachVangLai || `Khách vãng lai #${ph.MaPhien}`,
+      TenHang: ph.MaHV ? tenHangHienThi(ph.HangThanhVien) : 'Khách vãng lai',
+      CoVi: Boolean(ph.ChuHoKichHoatVi),
+      SoDuViHienTai: Number(ph.ChuHoSoDuVi || 0),
+      PhatSinh: psRes.recordset.map(fixRowDates),
+      PhatSinhChuaTra: phatSinhChuaTra,
+      PhatSinhDaTraVi: phatSinhDaTraVi,
+      PhutTre: phutTre,
+      PhiQuaGioTamTinh: phiQuaGio,
+      HoanLaiKhach: chenhLech > 0 ? chenhLech : 0,
+      CanThuThem: chenhLech < 0 ? Math.abs(chenhLech) : 0
+    };
+  }
+
+  // =========================================================================
+  // 1. DANH MỤC 7 GÓI VÉ BƠI TỰ DO
+  // =========================================================================
+  app.get('/api/veboi/goi-ve', async (req, res) => {
+    try {
+      const pool = await poolPromise;
+      const r = await pool.request().query(`SELECT * FROM dbo.GOI_VE_TU_DO WHERE TrangThai = N'DangBan' ORDER BY DonGia ASC`);
+      res.json(r.recordset);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 2. SƠ ĐỒ 80 TỦ ĐỒ + 20 VÒNG TRƠN + KÉT CA HÔM NAY
+  // =========================================================================
+  app.get('/api/veboi/so-do-tu', async (req, res) => {
+    try {
+      const pool = await poolPromise;
+      const tuRes = await pool.request().query(`
+        SELECT td.MaTu, td.KhuVuc, td.TrangThai, td.GhiChuBaoTri,
+               pb.MaPhien, pb.MaVongTayQR, pb.MaHV, pb.TenKhachVangLai,
+               pb.GioVao, pb.GioHanTra, pb.TienCoc,
+               hv.HoTen AS HoTenHV, hv.HangThanhVien
+        FROM dbo.TU_DO td
+        LEFT JOIN dbo.PHIEN_BOI pb ON td.MaTu = pb.MaTu AND pb.TrangThai = N'DangBoi'
+        LEFT JOIN dbo.HOC_VIEN hv ON pb.MaHV = hv.MaHV
+        ORDER BY td.KhuVuc ASC, td.MaTu ASC
+      `);
+
+      // Các phiên dùng vòng trơn (không thuê tủ)
+      const vtRes = await pool.request().query(`
+        SELECT pb.MaPhien, pb.MaVongTayQR, pb.MaHV, pb.TenKhachVangLai,
+               pb.GioVao, pb.GioHanTra, pb.TienCoc,
+               hv.HoTen AS HoTenHV, hv.HangThanhVien
+        FROM dbo.PHIEN_BOI pb
+        LEFT JOIN dbo.HOC_VIEN hv ON pb.MaHV = hv.MaHV
+        WHERE pb.TrangThai = N'DangBoi' AND pb.MaTu IS NULL
+      `);
+
+      // Thống kê két ca hôm nay (tách bạch Doanh thu thực & Quỹ cọc tạm giữ)
+      const ketRes = await pool.request().query(`
+        SELECT
+          ISNULL((SELECT SUM(TienCoc) FROM dbo.PHIEN_BOI WHERE TrangThai = N'DangBoi'), 0) AS QuyCocDangGiu,
+          ISNULL((SELECT COUNT(*) FROM dbo.PHIEN_BOI WHERE TrangThai = N'DangBoi'), 0) AS SoNguoiDangBoi,
+          ISNULL((SELECT SUM(TienVe + PhiThueTu) FROM dbo.PHIEN_BOI WHERE CAST(GioVao AS DATE) = CAST(GETDATE() AS DATE) AND PhuongThucTTVao = N'TienMat'), 0) AS ThuVaoTienMat,
+          ISNULL((SELECT SUM(TienVe + PhiThueTu) FROM dbo.PHIEN_BOI WHERE CAST(GioVao AS DATE) = CAST(GETDATE() AS DATE) AND PhuongThucTTVao = N'ChuyenKhoan'), 0) AS ThuVaoCK,
+          ISNULL((SELECT SUM(TienVe + PhiThueTu) FROM dbo.PHIEN_BOI WHERE CAST(GioVao AS DATE) = CAST(GETDATE() AS DATE) AND PhuongThucTTVao = N'ViTraTruoc'), 0) AS ThuVaoVi,
+          ISNULL((SELECT SUM(PhiQuaGio + PhiDenBu) FROM dbo.PHIEN_BOI WHERE CAST(GioRaThucTe AS DATE) = CAST(GETDATE() AS DATE)), 0) AS ThuPhatQuaGioDenBu,
+          ISNULL((SELECT SUM(ps.ThanhTien) FROM dbo.PHAT_SINH_PHIEN_BOI ps JOIN dbo.PHIEN_BOI pb ON ps.MaPhien = pb.MaPhien
+                  WHERE CAST(ps.ThoiGian AS DATE) = CAST(GETDATE() AS DATE) AND (ps.DaThanhToanBangVi = 1 OR pb.TrangThai IN (N'HoanTat', N'MatKhoa'))), 0) AS DoanhThuBanCheo,
+          ISNULL((SELECT SUM(TienThucThu) FROM dbo.THE_BOI_KHACH_HANG WHERE CAST(NgayMua AS DATE) = CAST(GETDATE() AS DATE) AND PhuongThucTT = N'TienMat'), 0) AS BanTheTienMat,
+          ISNULL((SELECT SUM(TienThucThu) FROM dbo.THE_BOI_KHACH_HANG WHERE CAST(NgayMua AS DATE) = CAST(GETDATE() AS DATE) AND PhuongThucTT = N'ChuyenKhoan'), 0) AS BanTheCK,
+          ISNULL((SELECT SUM(SoTien) FROM dbo.LICH_SU_GIAO_DICH_VI WHERE CAST(ThoiGian AS DATE) = CAST(GETDATE() AS DATE) AND LoaiGD = N'NapTien' AND PhuongThuc = N'TienMat'), 0) AS NapViTienMat,
+          ISNULL((SELECT SUM(SoTien) FROM dbo.LICH_SU_GIAO_DICH_VI WHERE CAST(ThoiGian AS DATE) = CAST(GETDATE() AS DATE) AND LoaiGD = N'NapTien' AND PhuongThuc = N'ChuyenKhoan'), 0) AS NapViCK
+      `);
+
+      const now = Date.now();
+      const dsTu = tuRes.recordset.map(raw => {
+        const t = fixRowDates(raw);
+        let canhBao = null;
+        if (t.TrangThai === 'DangSuDung' && t.GioHanTra) {
+          const conLaiPhut = Math.floor((new Date(t.GioHanTra).getTime() - now) / 60000);
+          if (conLaiPhut < 0) canhBao = 'QuaGio';
+          else if (conLaiPhut <= 15) canhBao = 'SapHetGio';
+        }
+        return {
+          ...t,
+          TenKhach: t.HoTenHV || t.TenKhachVangLai || (t.MaPhien ? `Khách lẻ #${t.MaPhien}` : null),
+          CanhBao: canhBao
+        };
+      });
+
+      res.json({
+        tuDo: dsTu,
+        vongTronDangDung: vtRes.recordset.map(fixRowDates),
+        ketCa: ketRes.recordset[0]
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 3. TRA CỨU THÔNG MINH (QUÉT VÒNG TAY QR HOẶC SĐT/QR HỘI VIÊN)
+  // =========================================================================
+  app.get('/api/veboi/tra-cuu', async (req, res) => {
+    try {
+      const q = String(req.query.q || '').trim();
+      if (!q) return res.status(400).json({ error: 'Vui lòng nhập SĐT, mã HV hoặc quét mã vòng tay QR.' });
+      const pool = await poolPromise;
+
+      // 3a. Kiểm tra trước xem mã quét có phải là Vòng tay QR / Mã tủ đang có phiên mở không
+      const phByVong = await pool.request().input('q', sql.VarChar(20), q.toUpperCase()).query(`
+        SELECT TOP 1 MaPhien FROM dbo.PHIEN_BOI
+        WHERE TrangThai = N'DangBoi' AND (UPPER(MaVongTayQR) = @q OR UPPER(MaTu) = @q)
+      `);
+      if (phByVong.recordset.length) {
+        const phien = await layChiTietPhienDangBoi(pool, phByVong.recordset[0].MaPhien);
+        return res.json({ mode: 'CHECKOUT', phien });
+      }
+
+      // 3b. Tìm Hội viên theo SĐT, MaHV hoặc TenDangNhap
+      const hvRes = await pool.request().input('q', sql.NVarChar(100), q).query(`
+        SELECT TOP 1 * FROM dbo.HOC_VIEN
+        WHERE SoDienThoai = @q OR MaHV = @q OR TenDangNhap = @q
+      `);
+      if (!hvRes.recordset.length) {
+        return res.status(404).json({ error: 'Không tìm thấy hội viên hoặc phiên bơi đang mở khớp với mã này.', notFound: true });
+      }
+      const hv = hvRes.recordset[0];
+
+      // 3c. Nếu hội viên NÀY đang trong 1 phiên bơi chưa trả vòng -> bật thẳng CHECKOUT (chặn trừ lượt lần 2!)
+      const phByHV = await pool.request().input('maHV', sql.VarChar(20), hv.MaHV).query(`
+        SELECT TOP 1 MaPhien FROM dbo.PHIEN_BOI
+        WHERE MaHV = @maHV AND TrangThai = N'DangBoi'
+      `);
+      if (phByHV.recordset.length) {
+        const phien = await layChiTietPhienDangBoi(pool, phByHV.recordset[0].MaPhien);
+        return res.json({
+          mode: 'CHECKOUT',
+          canhBaoDangBoi: `Khách ${hv.HoTen} đang trong phiên bơi (Vòng ${phien.MaVongTayQR}) — mở màn hình quản lý phiên & trả vòng!`,
+          phien
+        });
+      }
+
+      // 3d. Lấy thông tin Chủ hộ (nếu là Tài khoản Gia đình), Thẻ đang hoạt động, Ví, Công nợ
+      const chuHoID = hv.ChuHoID || hv.MaHV;
+      const chuHoRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+        .query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+      const chuHo = chuHoRes.recordset[0];
+
+      // Đồng bộ lượt bơi tặng hàng tháng (Vàng / VIP)
+      const luotTang = await dongBoLuotTangThang(pool, chuHoID, chuHo.HangThanhVien);
+
+      // Cập nhật trạng thái thẻ hết hạn tự động trước khi trả về
+      await pool.request().query(`
+        UPDATE dbo.THE_BOI_KHACH_HANG
+        SET TrangThai = N'HetHan'
+        WHERE TrangThai = N'DangHoatDong' AND NgayHetHan < CAST(GETDATE() AS DATE)
+      `);
+
+      // Lấy các thẻ cá nhân của hv + Thẻ Gia đình của chủ hộ
+      const theRes = await pool.request()
+        .input('maHV', sql.VarChar(20), hv.MaHV)
+        .input('chuHoID', sql.VarChar(20), chuHoID)
+        .query(`
+          SELECT tb.*, gv.TenGoi, gv.NhomVe, gv.LaTheGiaDinh
+          FROM dbo.THE_BOI_KHACH_HANG tb
+          JOIN dbo.GOI_VE_TU_DO gv ON tb.MaGoi = gv.MaGoi
+          WHERE tb.TrangThai = N'DangHoatDong'
+            AND (tb.MaHV = @maHV OR (tb.MaHV = @chuHoID AND gv.LaTheGiaDinh = 1))
+            AND (tb.SoLuotConLai IS NULL OR tb.SoLuotConLai > 0)
+          ORDER BY CASE gv.NhomVe WHEN N'DinhKy' THEN 1 WHEN N'GiaDinh' THEN 2 ELSE 3 END, tb.NgayHetHan ASC
+        `);
+
+      // Lấy danh sách thành viên trong gia đình (nếu có)
+      const gdRes = await pool.request().input('chuHoID', sql.VarChar(20), chuHoID)
+        .query(`SELECT MaHV, HoTen, NamSinh, SoDienThoai, HanMucChiTieuNgay, ChuHoID FROM dbo.HOC_VIEN WHERE MaHV = @chuHoID OR ChuHoID = @chuHoID`);
+
+      // Kiểm tra xem hôm nay có phải học viên đang theo học khóa bơi không
+      const khRes = await pool.request().input('maHV', sql.VarChar(20), hv.MaHV)
+        .query(`SELECT COUNT(*) AS DangHoc FROM dbo.PHIEU_DANG_KY WHERE MaHV = @maHV AND TrangThaiDuyet = N'DaDuyet' AND TrangThaiKhoaHoc IN (N'DangHoc', N'HocBoSung')`);
+
+      const hang = chuHo.HangThanhVien || 'Chuan';
+      const mienPhiTu = laHangBacTroLen(hang);
+      const mienCoc = laHangBacTroLen(hang) || (Boolean(chuHo.DaKichHoatVi) && Number(chuHo.SoDuVi || 0) >= 50000);
+
+      res.json({
+        mode: 'CHECKIN',
+        hocVien: {
+          ...hv,
+          HangThanhVien: hang,
+          TenHang: tenHangHienThi(hang),
+          DiemTichLuy: Number(chuHo.DiemTichLuy || 0),
+          ChuHoID: chuHoID,
+          LaChuHo: hv.MaHV === chuHoID,
+          TenChuHo: chuHo.HoTen,
+          DaKichHoatVi: Boolean(chuHo.DaKichHoatVi),
+          SoDuVi: Number(chuHo.SoDuVi || 0),
+          LuotBoiTangConLai: luotTang,
+          CongNo: Number(hv.CongNo || 0) + (hv.MaHV !== chuHoID ? Number(chuHo.CongNo || 0) : 0),
+          DangHocKhoaBoi: khRes.recordset[0].DangHoc > 0,
+          MienPhiTu: mienPhiTu,
+          MienCoc: mienCoc
+        },
+        theHoatDong: theRes.recordset,
+        thanhVienGiaDinh: gdRes.recordset
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 4. TẠO NHANH THÀNH VIÊN KIỂU WINMART (15 GIÂY TẠI QUẦY)
+  // =========================================================================
+  app.post('/api/veboi/tao-nhanh-thanh-vien', async (req, res) => {
+    try {
+      const { hoTen, soDienThoai, namSinh, chuHoID, hanMucChiTieuNgay } = req.body;
+      if (!hoTen || !soDienThoai) {
+        return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Họ tên và Số điện thoại.' });
+      }
+      const sdt = String(soDienThoai).trim();
+      const pool = await poolPromise;
+
+      const exist = await pool.request().input('sdt', sql.VarChar(50), sdt)
+        .query(`SELECT TOP 1 MaHV FROM dbo.HOC_VIEN WHERE SoDienThoai = @sdt OR TenDangNhap = @sdt`);
+      if (exist.recordset.length) {
+        return res.status(400).json({ error: `Số điện thoại ${sdt} đã có tài khoản thành viên (${exist.recordset[0].MaHV}).` });
+      }
+
+      let validNamSinh = null;
+      if (namSinh) {
+        const ns = Number(namSinh);
+        if (ns >= 1940 && ns <= 2026) validNamSinh = ns;
+      }
+
+      let hangKhoiTao = 'Chuan';
+      let validChuHo = null;
+      if (chuHoID) {
+        const ch = await pool.request().input('id', sql.VarChar(20), chuHoID)
+          .query(`SELECT MaHV, ChuHoID, HangThanhVien FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+        if (ch.recordset.length) {
+          validChuHo = ch.recordset[0].ChuHoID || ch.recordset[0].MaHV;
+          hangKhoiTao = ch.recordset[0].HangThanhVien || 'Chuan';
+        }
+      }
+
+      const suffix = String(Date.now()).slice(-7);
+      const maTK = 'TK' + suffix;
+      const maHV = 'HV' + suffix;
+
+      await pool.request()
+        .input('maTK', sql.VarChar(20), maTK)
+        .input('u', sql.VarChar(50), sdt)
+        .query(`INSERT INTO dbo.TAI_KHOAN (MaTK, TenDangNhap, MatKhau, VaiTro, TrangThai) VALUES (@maTK, @u, '123456', N'HocVien', N'HoatDong')`);
+
+      await pool.request()
+        .input('maHV', sql.VarChar(20), maHV)
+        .input('maTK', sql.VarChar(20), maTK)
+        .input('hoTen', sql.NVarChar(100), String(hoTen).trim())
+        .input('namSinh', sql.Int, validNamSinh)
+        .input('sdt', sql.VarChar(15), sdt)
+        .input('chuHo', sql.VarChar(20), validChuHo)
+        .input('hang', sql.NVarChar(20), hangKhoiTao)
+        .input('hanMuc', sql.Decimal(18, 0), hanMucChiTieuNgay ? Number(hanMucChiTieuNgay) : null)
+        .query(`
+          INSERT INTO dbo.HOC_VIEN (MaHV, MaTK, HoTen, NamSinh, SoDienThoai, TenDangNhap, ChuHoID, HangThanhVien, HanMucChiTieuNgay)
+          VALUES (@maHV, @maTK, @hoTen, @namSinh, @sdt, @sdt, @chuHo, @hang, @hanMuc)
+        `);
+
+      res.json({
+        message: `Tạo thành viên thành công! Đăng nhập web bằng SĐT ${sdt} (MK mặc định: 123456).`,
+        maHV,
+        soDienThoai: sdt,
+        hoTen: String(hoTen).trim()
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 5. BÁN THẺ BƠI (COMBO LƯỢT / ĐỊNH KỲ / GIA ĐÌNH) + TÍCH ĐIỂM NÂNG HẠNG
+  // =========================================================================
+  app.post('/api/veboi/ban-the', async (req, res) => {
+    try {
+      const { maHV, maGoi, phuongThucTT = 'TienMat', maQL } = req.body;
+      if (!maHV || !maGoi) return res.status(400).json({ error: 'Thiếu mã hội viên hoặc gói vé.' });
+      const pool = await poolPromise;
+
+      const hvRes = await pool.request().input('maHV', sql.VarChar(20), maHV)
+        .query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @maHV`);
+      if (!hvRes.recordset.length) return res.status(404).json({ error: 'Không tìm thấy hội viên.' });
+      const hv = hvRes.recordset[0];
+      const chuHoID = hv.ChuHoID || hv.MaHV;
+
+      const chRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+        .query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+      const chuHo = chRes.recordset[0];
+
+      const goiRes = await pool.request().input('maGoi', sql.VarChar(20), maGoi)
+        .query(`SELECT * FROM dbo.GOI_VE_TU_DO WHERE MaGoi = @maGoi`);
+      if (!goiRes.recordset.length) return res.status(404).json({ error: 'Không tìm thấy gói vé.' });
+      const goi = goiRes.recordset[0];
+
+      const tienThucThu = tinhGiaSauUuDai(goi.DonGia, chuHo.HangThanhVien, 'VeTuDo');
+      const validMaQL = await resolveMaQL(pool, maQL);
+
+      if (phuongThucTT === 'ViTraTruoc') {
+        if (!chuHo.DaKichHoatVi || Number(chuHo.SoDuVi || 0) < tienThucThu) {
+          return res.status(400).json({ error: 'Ví trả trước chưa kích hoạt hoặc không đủ số dư để mua thẻ.' });
+        }
+        const soDuMoi = Number(chuHo.SoDuVi) - tienThucThu;
+        await pool.request().input('id', sql.VarChar(20), chuHoID).input('sd', sql.Decimal(18, 0), soDuMoi)
+          .query(`UPDATE dbo.HOC_VIEN SET SoDuVi = @sd WHERE MaHV = @id`);
+        await pool.request()
+          .input('id', sql.VarChar(20), chuHoID).input('nguoiTieu', sql.VarChar(20), maHV)
+          .input('soTien', sql.Decimal(18, 0), tienThucThu).input('sd', sql.Decimal(18, 0), soDuMoi)
+          .input('moTa', sql.NVarChar(255), `Mua thẻ ${goi.TenGoi}`)
+          .input('maQL', sql.VarChar(20), validMaQL)
+          .query(`INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, MaHVNguoiTieu, LoaiGD, SoTien, SoDuSauGD, MoTa, MaQL)
+                  VALUES (@id, @nguoiTieu, N'ChiTieu', @soTien, @sd, @moTa, @maQL)`);
+      }
+
+      const maThe = 'TB' + String(Date.now()).slice(-10);
+      const chuTheID = goi.LaTheGiaDinh ? chuHoID : maHV;
+
+      await pool.request()
+        .input('maThe', sql.VarChar(20), maThe)
+        .input('maHV', sql.VarChar(20), chuTheID)
+        .input('maGoi', sql.VarChar(20), maGoi)
+        .input('ngayHan', sql.Int, goi.ThoiHanNgay)
+        .input('soLuot', sql.Int, goi.SoLuot)
+        .input('tien', sql.Decimal(18, 0), tienThucThu)
+        .input('pt', sql.NVarChar(20), phuongThucTT)
+        .input('maQL', sql.VarChar(20), validMaQL)
+        .query(`
+          INSERT INTO dbo.THE_BOI_KHACH_HANG (MaThe, MaHV, MaGoi, NgayHetHan, SoLuotBanDau, SoLuotConLai, TienThucThu, PhuongThucTT, TrangThai, MaQL)
+          VALUES (@maThe, @maHV, @maGoi, DATEADD(DAY, @ngayHan, CAST(GETDATE() AS DATE)), @soLuot, @soLuot, @tien, @pt, N'DangHoatDong', @maQL)
+        `);
+
+      const kqDiem = await congDiemVaNangHang(pool, maHV, tienThucThu);
+
+      res.json({
+        message: `Đã bán ${goi.TenGoi} thành công (${tienThucThu.toLocaleString('vi-VN')}đ).`,
+        maThe,
+        tienThucThu,
+        tichDiem: kqDiem
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 6. KÍCH HOẠT & NẠP VÍ TRẢ TRƯỚC + CÀI ĐẶT HẠN MỨC CHO CON
+  // =========================================================================
+  app.post('/api/veboi/vi/nap-tien', async (req, res) => {
+    try {
+      const { maHV, soTien, phuongThuc = 'TienMat', maQL } = req.body;
+      const tien = Number(soTien || 0);
+      if (!maHV || tien < 50000) {
+        return res.status(400).json({ error: 'Vui lòng chọn hội viên và nhập số tiền nạp tối thiểu 50.000đ.' });
+      }
+      const pool = await poolPromise;
+      const hvRes = await pool.request().input('maHV', sql.VarChar(20), maHV)
+        .query(`SELECT MaHV, ChuHoID FROM dbo.HOC_VIEN WHERE MaHV = @maHV`);
+      if (!hvRes.recordset.length) return res.status(404).json({ error: 'Không tìm thấy hội viên.' });
+
+      // Ví luôn thuộc về Chủ hộ (nếu là Gia đình)
+      const chuHoID = hvRes.recordset[0].ChuHoID || hvRes.recordset[0].MaHV;
+      const chRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+        .query(`SELECT HoTen, SoDuVi FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+      const soDuMoi = Number(chRes.recordset[0].SoDuVi || 0) + tien;
+      const validMaQL = await resolveMaQL(pool, maQL);
+
+      await pool.request()
+        .input('id', sql.VarChar(20), chuHoID)
+        .input('sd', sql.Decimal(18, 0), soDuMoi)
+        .query(`UPDATE dbo.HOC_VIEN SET DaKichHoatVi = 1, SoDuVi = @sd WHERE MaHV = @id`);
+
+      await pool.request()
+        .input('id', sql.VarChar(20), chuHoID)
+        .input('soTien', sql.Decimal(18, 0), tien)
+        .input('sd', sql.Decimal(18, 0), soDuMoi)
+        .input('pt', sql.NVarChar(20), phuongThuc)
+        .input('moTa', sql.NVarChar(255), `Nạp Ví trả trước tại quầy (${phuongThuc === 'ChuyenKhoan' ? 'Chuyển khoản' : 'Tiền mặt'})`)
+        .input('maQL', sql.VarChar(20), validMaQL)
+        .query(`
+          INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, LoaiGD, SoTien, SoDuSauGD, PhuongThuc, MoTa, MaQL)
+          VALUES (@id, N'NapTien', @soTien, @sd, @pt, @moTa, @maQL)
+        `);
+
+      res.json({
+        message: `Đã kích hoạt & nạp ${tien.toLocaleString('vi-VN')}đ vào ví của ${chRes.recordset[0].HoTen}. Số dư mới: ${soDuMoi.toLocaleString('vi-VN')}đ.`,
+        soDuMoi
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/veboi/vi/han-muc', async (req, res) => {
+    try {
+      const { maHV, hanMucChiTieuNgay } = req.body;
+      if (!maHV) return res.status(400).json({ error: 'Thiếu mã thành viên.' });
+      const pool = await poolPromise;
+      const hm = hanMucChiTieuNgay ? Number(hanMucChiTieuNgay) : null;
+      await pool.request()
+        .input('maHV', sql.VarChar(20), maHV)
+        .input('hm', sql.Decimal(18, 0), hm)
+        .query(`UPDATE dbo.HOC_VIEN SET HanMucChiTieuNgay = @hm WHERE MaHV = @maHV`);
+      res.json({ message: 'Đã cập nhật hạn mức chi tiêu/ngày thành công!' });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 7. CHECK-IN VÀO BỂ (DUYỆT TRỪ LƯỢT THẺ / VÉ NGÀY + TỦ ĐỒ + VÒNG TAY QR)
+  // =========================================================================
+  app.post('/api/veboi/checkin', async (req, res) => {
+    try {
+      const {
+        maHV = null,
+        tenKhachVangLai = null,
+        maTu = null,              // 'M01'..'F40' hoặc null nếu dùng vòng trơn
+        maVongTayQR,              
+        cheDoVao = 'VE_LE',       // 'THE_BOI' | 'LUOT_TANG' | 'VE_LE' | 'HOC_VIEN_LOP'
+        maThe = null,
+        maGoiVeLe = 'VE_NGUOILON',
+        phuongThucTT = 'TienMat',
+        maQL = null
+      } = req.body;
+
+     const vong = String(maVongTayQR || maTu || ('KHONG-TU-' + String(Date.now()).slice(-6))).trim().toUpperCase();
+      if (!vong) return res.status(400).json({ error: 'Vui lòng chọn tủ đồ hoặc nhập mã vòng tay QR.' });
+
+      const pool = await poolPromise;
+
+      // Chặn vòng tay đang được sử dụng
+      const vongBusy = await pool.request().input('v', sql.VarChar(20), vong)
+        .query(`SELECT TOP 1 MaPhien FROM dbo.PHIEN_BOI WHERE MaVongTayQR = @v AND TrangThai = N'DangBoi'`);
+      if (vongBusy.recordset.length) {
+        return res.status(400).json({ error: `Vòng tay ${vong} hiện đang có khách sử dụng.` });
+      }
+
+      if (maTu) {
+        const tuCheck = await pool.request().input('t', sql.VarChar(10), maTu)
+          .query(`SELECT TrangThai FROM dbo.TU_DO WHERE MaTu = @t`);
+        if (!tuCheck.recordset.length || tuCheck.recordset[0].TrangThai !== 'Trong') {
+          return res.status(400).json({ error: `Tủ ${maTu} không ở trạng thái Trống.` });
+        }
+      }
+
+      let hang = 'VangLai';
+      let chuHo = null;
+      let hv = null;
+      if (maHV) {
+        const hvRes = await pool.request().input('id', sql.VarChar(20), maHV)
+          .query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+        if (!hvRes.recordset.length) return res.status(404).json({ error: 'Không tìm thấy hội viên.' });
+        hv = hvRes.recordset[0];
+
+        // Chặn check-in 2 lần
+        const đangBoi = await pool.request().input('id', sql.VarChar(20), maHV)
+          .query(`SELECT TOP 1 MaVongTayQR FROM dbo.PHIEN_BOI WHERE MaHV = @id AND TrangThai = N'DangBoi'`);
+        if (đangBoi.recordset.length) {
+          return res.status(400).json({ error: `${hv.HoTen} đang trong bể (vòng ${đangBoi.recordset[0].MaVongTayQR}), không thể Check-in trùng!` });
+        }
+
+        const chuHoID = hv.ChuHoID || hv.MaHV;
+        const chRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+          .query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+        chuHo = chRes.recordset[0];
+        hang = chuHo.HangThanhVien || 'Chuan';
+      }
+
+      // Tính tiền vé & trừ lượt thẻ
+      let tienVe = 0;
+      let maTheSuDung = null;
+      let maGoiLeSuDung = null;
+      let dungLuotTang = 0;
+      let canhBaoThe = null;
+
+      if (cheDoVao === 'THE_BOI') {
+        if (!maThe) return res.status(400).json({ error: 'Vui lòng chọn thẻ bơi cần duyệt.' });
+        const tRes = await pool.request().input('mt', sql.VarChar(20), maThe).query(`
+          SELECT tb.*, gv.NhomVe, gv.TenGoi FROM dbo.THE_BOI_KHACH_HANG tb
+          JOIN dbo.GOI_VE_TU_DO gv ON tb.MaGoi = gv.MaGoi
+          WHERE tb.MaThe = @mt AND tb.TrangThai = N'DangHoatDong'
+        `);
+        if (!tRes.recordset.length) return res.status(400).json({ error: 'Thẻ bơi không tồn tại hoặc đã hết hạn/hết lượt.' });
+        const the = tRes.recordset[0];
+
+        // Chặn quét trùng trong cùng 1 ca đối với Thẻ định kỳ
+        if (the.NhomVe === 'DinhKy') {
+          const ca = layKhungCaHienTai();
+          const trungCa = await pool.request()
+            .input('mt', sql.VarChar(20), maThe)
+            .input('h1', sql.Int, ca.start).input('h2', sql.Int, ca.end)
+            .query(`
+              SELECT COUNT(*) AS Cnt FROM dbo.PHIEN_BOI
+              WHERE MaThe = @mt AND CAST(GioVao AS DATE) = CAST(GETDATE() AS DATE)
+                AND DATEPART(HOUR, GioVao) >= @h1 AND DATEPART(HOUR, GioVao) < @h2
+            `);
+          if (trungCa.recordset[0].Cnt > 0) {
+            return res.status(400).json({ error: `Thẻ định kỳ này đã quét vào trong ${ca.ten} hôm nay — chặn quét trùng cùng ca!` });
+          }
+        } else {
+          // Thẻ combo / Gia đình -> trừ 1 lượt
+          const conLai = Number(the.SoLuotConLai || 0) - 1;
+          if (conLai < 0) return res.status(400).json({ error: 'Thẻ đã hết lượt bơi.' });
+          await pool.request().input('mt', sql.VarChar(20), maThe).input('cl', sql.Int, conLai)
+            .query(`UPDATE dbo.THE_BOI_KHACH_HANG SET SoLuotConLai = @cl, TrangThai = CASE WHEN @cl <= 0 THEN N'HetLuot' ELSE N'DangHoatDong' END WHERE MaThe = @mt`);
+          if (conLai <= 2) canhBaoThe = `Lưu ý: ${the.TenGoi} chỉ còn ${conLai} lượt!`;
+        }
+        maTheSuDung = maThe;
+      } else if (cheDoVao === 'LUOT_TANG') {
+        if (!chuHo || Number(chuHo.LuotBoiTangConLai || 0) <= 0) {
+          return res.status(400).json({ error: 'Tài khoản không còn lượt bơi tặng trong tháng.' });
+        }
+        await pool.request().input('id', sql.VarChar(20), chuHo.MaHV)
+          .query(`UPDATE dbo.HOC_VIEN SET LuotBoiTangConLai = LuotBoiTangConLai - 1 WHERE MaHV = @id`);
+        dungLuotTang = 1;
+      } else if (cheDoVao === 'HOC_VIEN_LOP') {
+        tienVe = 0;
+      } else {
+        // Mua Vé lượt ngày
+        const gRes = await pool.request().input('g', sql.VarChar(20), maGoiVeLe)
+          .query(`SELECT DonGia FROM dbo.GOI_VE_TU_DO WHERE MaGoi = @g`);
+        const donGia = gRes.recordset.length ? Number(gRes.recordset[0].DonGia) : 50000;
+        tienVe = maHV ? tinhGiaSauUuDai(donGia, hang, 'VeTuDo') : donGia;
+        maGoiLeSuDung = maGoiVeLe;
+      }
+
+      // Phí tủ & Tiền cọc tự động theo quy định
+      const phiThueTu = (!maTu || cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang)) ? 0 : 10000;
+      const coViDuCoc = chuHo && Boolean(chuHo.DaKichHoatVi) && Number(chuHo.SoDuVi || 0) >= 50000;
+      const tienCoc = (cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang) || coViDuCoc) ? 0 : 50000;
+      const tongPhiVao = tienVe + phiThueTu;
+
+      const validMaQL = await resolveMaQL(pool, maQL);
+
+      // Nếu khách thanh toán vé lẻ/phí tủ bằng Ví trả trước
+      if (phuongThucTT === 'ViTraTruoc' && tongPhiVao > 0) {
+        if (!chuHo || !chuHo.DaKichHoatVi || Number(chuHo.SoDuVi || 0) < tongPhiVao) {
+          return res.status(400).json({ error: 'Ví trả trước chưa kích hoạt hoặc không đủ số dư thanh toán.' });
+        }
+        const soDuMoi = Number(chuHo.SoDuVi) - tongPhiVao;
+        await pool.request().input('id', sql.VarChar(20), chuHo.MaHV).input('sd', sql.Decimal(18, 0), soDuMoi)
+          .query(`UPDATE dbo.HOC_VIEN SET SoDuVi = @sd WHERE MaHV = @id`);
+        await pool.request()
+          .input('id', sql.VarChar(20), chuHo.MaHV).input('nt', sql.VarChar(20), maHV)
+          .input('st', sql.Decimal(18, 0), tongPhiVao).input('sd', sql.Decimal(18, 0), soDuMoi)
+          .input('mt', sql.NVarChar(255), `Thanh toán Check-in vòng ${vong}`)
+          .input('ql', sql.VarChar(20), validMaQL)
+          .query(`INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, MaHVNguoiTieu, LoaiGD, SoTien, SoDuSauGD, MoTa, MaQL)
+                  VALUES (@id, @nt, N'ChiTieu', @st, @sd, @mt, @ql)`);
+      }
+
+      const phutHanTra = laHangBacTroLen(hang) ? 150 : 120; // Hạng Bạc trở lên 2h30p, thường 2h
+
+      const ins = await pool.request()
+        .input('vong', sql.VarChar(20), vong)
+        .input('maTu', sql.VarChar(10), maTu || null)
+        .input('maHV', sql.VarChar(20), maHV || null)
+        .input('tenVL', sql.NVarChar(100), tenKhachVangLai ? String(tenKhachVangLai).trim() : null)
+        .input('maThe', sql.VarChar(20), maTheSuDung)
+        .input('maGoi', sql.VarChar(20), maGoiLeSuDung)
+        .input('luotTang', sql.Bit, dungLuotTang)
+        .input('phut', sql.Int, phutHanTra)
+        .input('tienVe', sql.Decimal(18, 0), tienVe)
+        .input('phiTu', sql.Decimal(18, 0), phiThueTu)
+        .input('coc', sql.Decimal(18, 0), tienCoc)
+        .input('pt', sql.NVarChar(20), phuongThucTT)
+        .input('ql', sql.VarChar(20), validMaQL)
+        .query(`
+          INSERT INTO dbo.PHIEN_BOI
+            (MaVongTayQR, MaTu, MaHV, TenKhachVangLai, MaThe, MaGoiVeLe, DungLuotTang,
+             GioHanTra, TienVe, PhiThueTu, TienCoc, PhuongThucTTVao, TrangThai, MaQLVao)
+          OUTPUT INSERTED.MaPhien
+          VALUES
+            (@vong, @maTu, @maHV, @tenVL, @maThe, @maGoi, @luotTang,
+             DATEADD(MINUTE, @phut, GETDATE()), @tienVe, @phiTu, @coc, @pt, N'DangBoi', @ql)
+        `);
+
+      if (maTu) {
+        await pool.request().input('t', sql.VarChar(10), maTu)
+          .query(`UPDATE dbo.TU_DO SET TrangThai = N'DangSuDung' WHERE MaTu = @t`);
+      }
+
+      // Chỉ cộng điểm cho phần Doanh thu thực (Tiền vé + Phí tủ), KHÔNG cộng điểm cho tiền cọc 50k
+      const kqDiem = maHV ? await congDiemVaNangHang(pool, maHV, tongPhiVao) : null;
+
+      res.json({
+        message: `Check-in thành công! Giao vòng tay ${vong}${maTu ? ` (Tủ ${maTu})` : ' (Vòng trơn)'}.`,
+        maPhien: ins.recordset[0].MaPhien,
+        tienVe,
+        phiThueTu,
+        tienCoc,
+        tongThuTaiQuay: (phuongThucTT === 'ViTraTruoc' ? 0 : tongPhiVao) + tienCoc,
+        canhBaoThe,
+        tichDiem: kqDiem
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 8. QUÉT VÒNG TAY BÁN CHÉO TRONG BỂ (NƯỚC, THUÊ KÍNH, MUA ĐỒ)
+  // =========================================================================
+  app.post('/api/veboi/phien/:maPhien/ban-cheo', async (req, res) => {
+    try {
+      const maPhien = Number(req.params.maPhien);
+      const { tenDichVu, loaiDichVu = 'NuocUong', donGia, soLuong = 1, maDungCu = null, maQL = null } = req.body;
+      const pool = await poolPromise;
+
+      const phien = await layChiTietPhienDangBoi(pool, maPhien);
+      if (!phien || phien.TrangThai !== 'DangBoi') {
+        return res.status(400).json({ error: 'Phiên bơi không tồn tại hoặc đã kết thúc.' });
+      }
+
+      const sl = Math.max(1, Number(soLuong || 1));
+      const giaSauUuDai = phien.MaHV ? tinhGiaSauUuDai(donGia, phien.HangThanhVien, loaiDichVu) : Number(donGia || 0);
+      const thanhTien = giaSauUuDai * sl;
+      const validMaQL = await resolveMaQL(pool, maQL);
+
+      let daTruVi = 0;
+      let ghiChuTT = 'Ghi sổ phiên tủ (chốt khi Check-out)';
+
+      // Kiểm tra ưu tiên trừ Ví trả trước nếu chủ hộ có kích hoạt Ví
+      if (phien.MaHV && phien.CoVi && phien.SoDuViHienTai >= thanhTien) {
+        // Kiểm tra hạn mức chi tiêu/ngày của bé (nếu phụ huynh có cài đặt)
+        let vuotHanMuc = false;
+        if (phien.HanMucChiTieuNgay) {
+          const spentRes = await pool.request().input('hv', sql.VarChar(20), phien.MaHV).query(`
+            SELECT ISNULL(SUM(SoTien), 0) AS DaTieuHomNay
+            FROM dbo.LICH_SU_GIAO_DICH_VI
+            WHERE MaHVNguoiTieu = @hv AND LoaiGD = N'ChiTieu' AND CAST(ThoiGian AS DATE) = CAST(GETDATE() AS DATE)
+          `);
+          const daTieu = Number(spentRes.recordset[0].DaTieuHomNay || 0);
+          if (daTieu + thanhTien > Number(phien.HanMucChiTieuNgay)) {
+            vuotHanMuc = true;
+            return res.status(400).json({
+              error: `Vượt hạn mức chi tiêu ngày phụ huynh cài đặt (${Number(phien.HanMucChiTieuNgay).toLocaleString('vi-VN')}đ/ngày; bé đã tiêu ${daTieu.toLocaleString('vi-VN')}đ hôm nay)!`
+            });
+          }
+        }
+
+        if (!vuotHanMuc) {
+          const chuHoID = phien.ChuHoID || phien.MaHV;
+          const soDuMoi = phien.SoDuViHienTai - thanhTien;
+          await pool.request().input('id', sql.VarChar(20), chuHoID).input('sd', sql.Decimal(18, 0), soDuMoi)
+            .query(`UPDATE dbo.HOC_VIEN SET SoDuVi = @sd WHERE MaHV = @id`);
+          await pool.request()
+            .input('id', sql.VarChar(20), chuHoID).input('nt', sql.VarChar(20), phien.MaHV)
+            .input('st', sql.Decimal(18, 0), thanhTien).input('sd', sql.Decimal(18, 0), soDuMoi)
+            .input('mt', sql.NVarChar(255), `${tenDichVu} x${sl} (Vòng ${phien.MaVongTayQR})`)
+            .input('ql', sql.VarChar(20), validMaQL)
+            .query(`INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, MaHVNguoiTieu, LoaiGD, SoTien, SoDuSauGD, MoTa, MaQL)
+                    VALUES (@id, @nt, N'ChiTieu', @st, @sd, @mt, @ql)`);
+          daTruVi = 1;
+          ghiChuTT = `Đã trừ thẳng vào Ví trả trước (còn ${soDuMoi.toLocaleString('vi-VN')}đ)`;
+          await congDiemVaNangHang(pool, phien.MaHV, thanhTien);
+        }
+      }
+
+      await pool.request()
+        .input('mp', sql.Int, maPhien)
+        .input('mdc', sql.VarChar(20), maDungCu || null)
+        .input('ten', sql.NVarChar(100), tenDichVu)
+        .input('loai', sql.NVarChar(20), loaiDichVu)
+        .input('sl', sql.Int, sl)
+        .input('dg', sql.Decimal(18, 0), giaSauUuDai)
+        .input('tt', sql.Decimal(18, 0), thanhTien)
+        .input('vi', sql.Bit, daTruVi)
+        .query(`
+          INSERT INTO dbo.PHAT_SINH_PHIEN_BOI (MaPhien, MaDungCu, TenDichVu, LoaiDichVu, SoLuong, DonGia, ThanhTien, DaThanhToanBangVi)
+          VALUES (@mp, @mdc, @ten, @loai, @sl, @dg, @tt, @vi)
+        `);
+
+      const phienMoi = await layChiTietPhienDangBoi(pool, maPhien);
+      res.json({ message: `${tenDichVu}: ${ghiChuTT}`, phien: phienMoi });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 8b. THU HỒI / XÓA MÓN BÁN CHÉO BẤM NHẦM (TỰ HOÀN VÍ NẾU ĐÃ TRỪ VÍ)
+  // =========================================================================
+  app.delete('/api/veboi/phien/:maPhien/ban-cheo/:maPhatSinh', async (req, res) => {
+    try {
+      const maPhien = Number(req.params.maPhien);
+      const maPhatSinh = Number(req.params.maPhatSinh);
+      const maQL = req.body?.maQL || req.query?.maQL || null;
+      const pool = await poolPromise;
+      await ensureAuditColumns(pool);
+
+      const phien = await layChiTietPhienDangBoi(pool, maPhien);
+      if (!phien || phien.TrangThai !== 'DangBoi') {
+        return res.status(400).json({ error: 'Phiên bơi đã đóng, không thể thu hồi món.' });
+      }
+
+      const psRes = await pool.request()
+        .input('mp', sql.Int, maPhien)
+        .input('mps', sql.Int, maPhatSinh)
+        .query(`SELECT TOP 1 * FROM dbo.PHAT_SINH_PHIEN_BOI WHERE MaPhien = @mp AND MaPhatSinh = @mps`);
+      if (!psRes.recordset.length) {
+        return res.status(404).json({ error: 'Không tìm thấy món cần thu hồi.' });
+      }
+
+      const item = psRes.recordset[0];
+      const tienHoan = Number(item.ThanhTien || 0);
+      const validMaQL = await resolveMaQL(pool, maQL);
+      let thongBao = `Đã thu hồi "${item.TenDichVu}" (Ghi sổ).`;
+
+      // Nếu món đã trừ thẳng Ví -> hoàn tiền về Ví Chủ hộ & ghi vết HoanTien + trừ lại điểm
+      if (item.DaThanhToanBangVi && phien.MaHV && tienHoan > 0) {
+        const chuHoID = phien.ChuHoID || phien.MaHV;
+        const soDuMoi = Number(phien.SoDuViHienTai || 0) + tienHoan;
+
+        await pool.request()
+          .input('id', sql.VarChar(20), chuHoID)
+          .input('sd', sql.Decimal(18, 0), soDuMoi)
+          .query(`UPDATE dbo.HOC_VIEN SET SoDuVi = @sd WHERE MaHV = @id`);
+
+        await pool.request()
+          .input('id', sql.VarChar(20), chuHoID)
+          .input('nt', sql.VarChar(20), phien.MaHV)
+          .input('st', sql.Decimal(18, 0), tienHoan)
+          .input('sd', sql.Decimal(18, 0), soDuMoi)
+          .input('mt', sql.NVarChar(255), `Hoàn tiền hủy món bấm nhầm: ${item.TenDichVu} (Vòng ${phien.MaVongTayQR})`)
+          .input('ql', sql.VarChar(20), validMaQL)
+          .query(`
+            INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, MaHVNguoiTieu, LoaiGD, SoTien, SoDuSauGD, MoTa, MaQL)
+            VALUES (@id, @nt, N'HoanTien', @st, @sd, @mt, @ql)
+          `);
+
+        // Trừ lại điểm đã cộng cho món bị hủy
+        const diemTru = Math.floor(tienHoan / 10000);
+        if (diemTru > 0) {
+          const dRes = await pool.request().input('id', sql.VarChar(20), chuHoID)
+            .query(`SELECT DiemTichLuy FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+          const diemMoi = Math.max(0, Number(dRes.recordset[0]?.DiemTichLuy || 0) - diemTru);
+          const hangMoi = tinhHangTuDiem(diemMoi);
+          await pool.request()
+            .input('id', sql.VarChar(20), chuHoID)
+            .input('d', sql.Int, diemMoi)
+            .input('h', sql.NVarChar(20), hangMoi)
+            .query(`
+              UPDATE dbo.HOC_VIEN SET DiemTichLuy = @d, HangThanhVien = @h WHERE MaHV = @id;
+              UPDATE dbo.HOC_VIEN SET HangThanhVien = @h WHERE ChuHoID = @id;
+            `);
+        }
+
+        thongBao = `Đã thu hồi "${item.TenDichVu}" và hoàn ${tienHoan.toLocaleString('vi-VN')}đ vào Ví trả trước.`;
+      }
+
+      await pool.request()
+      .input('mp', sql.Int, maPhien)
+      .input('mps', sql.Int, maPhatSinh)
+      .input('ql', sql.VarChar(20), validMaQL)
+      .query(`
+        UPDATE dbo.PHAT_SINH_PHIEN_BOI
+        SET TrangThai = N'DaHuy', ThoiGianHuy = GETDATE(), NguoiHuy = @ql
+        WHERE MaPhien = @mp AND MaPhatSinh = @mps
+      `);
+
+      const phienMoi = await layChiTietPhienDangBoi(pool, maPhien);
+      res.json({ message: thongBao, phien: phienMoi });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  // =========================================================================
+  // 9. CHECK-OUT (TRẢ VÒNG / CẤN TRỪ CỌC 50K / BÁO MẤT KHÓA / CHỐT NỢ)
+  // =========================================================================
+  app.post('/api/veboi/phien/:maPhien/checkout', async (req, res) => {
+    try {
+      const maPhien = Number(req.params.maPhien);
+      const { loaiKetThuc = 'HOAN_TAT', phuongThucTT = 'TienMat', maQL = null } = req.body; // HOAN_TAT | MAT_KHOA | CHOT_NO
+      const pool = await poolPromise;
+
+      const phien = await layChiTietPhienDangBoi(pool, maPhien);
+      if (!phien || phien.TrangThai !== 'DangBoi') {
+        return res.status(400).json({ error: 'Phiên bơi đã đóng trước đó.' });
+      }
+
+      const validMaQL = await resolveMaQL(pool, maQL);
+      const phiQuaGio = phien.PhiQuaGioTamTinh;
+      const phiDenBu = (loaiKetThuc === 'MAT_KHOA') ? 50000 : 0;
+      const tongPhatSinhChuaTra = phien.PhatSinhChuaTra + phiQuaGio + phiDenBu;
+      const tienCoc = Number(phien.TienCoc || 0);
+
+      let trangThaiMoi = 'HoanTat';
+      let thongBao = '';
+
+      if (loaiKetThuc === 'CHOT_NO') {
+        if (!phien.MaHV) return res.status(400).json({ error: 'Khách vãng lai không có tài khoản để ghi nợ.' });
+        const noThem = Math.max(0, tongPhatSinhChuaTra + 50000 - tienCoc);
+        await pool.request().input('id', sql.VarChar(20), phien.MaHV).input('no', sql.Decimal(18, 0), noThem)
+          .query(`UPDATE dbo.HOC_VIEN SET CongNo = CongNo + @no WHERE MaHV = @id`);
+        trangThaiMoi = 'ChotNo';
+        thongBao = `Đã chốt nợ ${noThem.toLocaleString('vi-VN')}đ vào tài khoản ${phien.TenKhach}.`;
+      } else if (loaiKetThuc === 'MAT_KHOA') {
+        trangThaiMoi = 'MatKhoa';
+        const chenh = tienCoc - tongPhatSinhChuaTra;
+        if (chenh < 0 && phien.MaHV && phien.CoVi && phien.SoDuViHienTai >= Math.abs(chenh)) {
+          // Trừ phần thiếu từ Ví
+          const chuHoID = phien.ChuHoID || phien.MaHV;
+          const tru = Math.abs(chenh);
+          const sdMoi = phien.SoDuViHienTai - tru;
+          await pool.request().input('id', sql.VarChar(20), chuHoID).input('sd', sql.Decimal(18, 0), sdMoi)
+            .query(`UPDATE dbo.HOC_VIEN SET SoDuVi = @sd WHERE MaHV = @id`);
+          await pool.request()
+            .input('id', sql.VarChar(20), chuHoID).input('nt', sql.VarChar(20), phien.MaHV)
+            .input('st', sql.Decimal(18, 0), tru).input('sd', sql.Decimal(18, 0), sdMoi)
+            .input('mt', sql.NVarChar(255), `Phí mất khóa & phát sinh phiên #${maPhien}`)
+            .input('ql', sql.VarChar(20), validMaQL)
+            .query(`INSERT INTO dbo.LICH_SU_GIAO_DICH_VI (MaHV, MaHVNguoiTieu, LoaiGD, SoTien, SoDuSauGD, MoTa, MaQL)
+                    VALUES (@id, @nt, N'PhatMatKhoa', @st, @sd, @mt, @ql)`);
+        }
+        thongBao = `Đã báo mất khóa vòng ${phien.MaVongTayQR} (phạt 50.000đ)${phien.MaTu ? ` và chuyển tủ ${phien.MaTu} sang Bảo trì chờ thay ổ!` : '.'}`;
+      } else {
+        const chenh = tienCoc - tongPhatSinhChuaTra;
+        thongBao = chenh >= 0
+          ? `Hoàn tất Check-out! Hoàn lại tiền cọc cho khách: ${chenh.toLocaleString('vi-VN')}đ.`
+          : `Hoàn tất Check-out! Đã thu thêm từ khách: ${Math.abs(chenh).toLocaleString('vi-VN')}đ.`;
+      }
+
+      await pool.request()
+        .input('mp', sql.Int, maPhien)
+        .input('pqg', sql.Decimal(18, 0), phiQuaGio)
+        .input('pdb', sql.Decimal(18, 0), phiDenBu)
+        .input('pt', sql.NVarChar(20), phuongThucTT)
+        .input('tt', sql.NVarChar(20), trangThaiMoi)
+        .input('ql', sql.VarChar(20), validMaQL)
+        .query(`
+          UPDATE dbo.PHIEN_BOI
+          SET GioRaThucTe = GETDATE(), PhiQuaGio = @pqg, PhiDenBu = @pdb,
+              PhuongThucTTRa = @pt, TrangThai = @tt, MaQLRa = @ql
+          WHERE MaPhien = @mp
+        `);
+
+      // Cập nhật trạng thái tủ đồ
+      if (phien.MaTu) {
+        if (loaiKetThuc === 'MAT_KHOA' || loaiKetThuc === 'CHOT_NO') {
+          await pool.request().input('t', sql.VarChar(10), phien.MaTu)
+            .query(`UPDATE dbo.TU_DO SET TrangThai = N'BaoTri', GhiChuBaoTri = N'Mất chìa / chưa trả khóa - chờ thay ổ' WHERE MaTu = @t`);
+        } else {
+          await pool.request().input('t', sql.VarChar(10), phien.MaTu)
+            .query(`UPDATE dbo.TU_DO SET TrangThai = N'Trong' WHERE MaTu = @t`);
+        }
+      }
+
+      // Cộng điểm cho phần phát sinh ghi sổ + quá giờ vừa thanh toán
+      const kqDiem = (phien.MaHV && loaiKetThuc !== 'CHOT_NO')
+        ? await congDiemVaNangHang(pool, phien.MaHV, phien.PhatSinhChuaTra + phiQuaGio)
+        : null;
+
+      res.json({ message: thongBao, tichDiem: kqDiem });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 10. ĐỔI TỦ (KẸT KHÓA) & MỞ LẠI TỦ BẢO TRÌ
+  // =========================================================================
+  app.post('/api/veboi/phien/:maPhien/doi-tu', async (req, res) => {
+    try {
+      const maPhien = Number(req.params.maPhien);
+      const { maTuMoi, lyDo = 'Kẹt khóa / cần vệ sinh' } = req.body;
+      if (!maTuMoi) return res.status(400).json({ error: 'Vui lòng chọn tủ mới còn trống.' });
+      const pool = await poolPromise;
+
+      const ph = await pool.request().input('mp', sql.Int, maPhien)
+        .query(`SELECT MaTu, MaVongTayQR FROM dbo.PHIEN_BOI WHERE MaPhien = @mp AND TrangThai = N'DangBoi'`);
+      if (!ph.recordset.length) return res.status(404).json({ error: 'Không tìm thấy phiên đang mở.' });
+      const maTuCu = ph.recordset[0].MaTu;
+
+      const tuMoi = await pool.request().input('t', sql.VarChar(10), maTuMoi)
+        .query(`SELECT TrangThai FROM dbo.TU_DO WHERE MaTu = @t`);
+      if (!tuMoi.recordset.length || tuMoi.recordset[0].TrangThai !== 'Trong') {
+        return res.status(400).json({ error: `Tủ ${maTuMoi} hiện không trống.` });
+      }
+
+      if (maTuCu) {
+        await pool.request().input('t', sql.VarChar(10), maTuCu).input('gc', sql.NVarChar(255), lyDo)
+          .query(`UPDATE dbo.TU_DO SET TrangThai = N'BaoTri', GhiChuBaoTri = @gc WHERE MaTu = @t`);
+      }
+      await pool.request().input('t', sql.VarChar(10), maTuMoi)
+        .query(`UPDATE dbo.TU_DO SET TrangThai = N'DangSuDung' WHERE MaTu = @t`);
+      await pool.request().input('mp', sql.Int, maPhien).input('t', sql.VarChar(10), maTuMoi)
+        .query(`UPDATE dbo.PHIEN_BOI SET MaTu = @t, MaVongTayQR = @t WHERE MaPhien = @mp`);
+
+      res.json({ message: `Đã đổi từ tủ ${maTuCu || 'Vòng trơn'} sang tủ ${maTuMoi}${maTuCu ? ` (Tủ ${maTuCu} chuyển sang Bảo trì)` : ''}.` });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/veboi/tu-do/:maTu/mo-bao-tri', async (req, res) => {
+    try {
+      const pool = await poolPromise;
+      await pool.request().input('t', sql.VarChar(10), req.params.maTu)
+        .query(`UPDATE dbo.TU_DO SET TrangThai = N'Trong', GhiChuBaoTri = NULL WHERE MaTu = @t AND TrangThai = N'BaoTri'`);
+      res.json({ message: `Đã mở lại tủ ${req.params.maTu} về trạng thái Trống.` });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // 11. CỔNG KHÁCH HÀNG & HỘI VIÊN (NÂNG CẤP HOCVIEN.HTML)
+  // =========================================================================
+  app.get('/api/hoivien/tong-quan-hoivien', async (req, res) => {
+    try {
+      const maHV = String(req.query.maHV || '').trim();
+      const username = String(req.query.username || '').trim();
+      if (!maHV && !username) return res.status(400).json({ error: 'Thiếu thông tin định danh hội viên.' });
+      const pool = await poolPromise;
+
+      const hvRes = await pool.request()
+        .input('maHV', sql.VarChar(20), maHV)
+        .input('u', sql.VarChar(50), username)
+        .query(`SELECT TOP 1 * FROM dbo.HOC_VIEN WHERE (@maHV <> '' AND MaHV = @maHV) OR (@u <> '' AND (TenDangNhap = @u OR SoDienThoai = @u))`);
+      if (!hvRes.recordset.length) return res.status(404).json({ error: 'Không tìm thấy hồ sơ hội viên.' });
+
+      const hv = hvRes.recordset[0];
+      const chuHoID = hv.ChuHoID || hv.MaHV;
+      const chRes = await pool.request().input('id', sql.VarChar(20), chuHoID).query(`SELECT * FROM dbo.HOC_VIEN WHERE MaHV = @id`);
+      const chuHo = chRes.recordset[0];
+
+      const hang = chuHo.HangThanhVien || 'Chuan';
+      const diem = Number(chuHo.DiemTichLuy || 0);
+      const luotTang = await dongBoLuotTangThang(pool, chuHoID, hang);
+
+      // Tính mốc thăng hạng tiếp theo
+      let hangTiepTheo = null, diemCanThem = 0, phanTramTienTrinh = 100;
+      if (hang === 'Chuan') { hangTiepTheo = 'Hạng Bạc'; diemCanThem = Math.max(0, 200 - diem); phanTramTienTrinh = Math.min(100, Math.round((diem / 200) * 100)); }
+      else if (hang === 'Bac') { hangTiepTheo = 'Hạng Vàng'; diemCanThem = Math.max(0, 500 - diem); phanTramTienTrinh = Math.min(100, Math.round(((diem - 200) / 300) * 100)); }
+      else if (hang === 'Vang') { hangTiepTheo = 'Kình Ngư VIP'; diemCanThem = Math.max(0, 1000 - diem); phanTramTienTrinh = Math.min(100, Math.round(((diem - 500) / 500) * 100)); }
+
+      const theRes = await pool.request().input('hv', sql.VarChar(20), hv.MaHV).input('ch', sql.VarChar(20), chuHoID).query(`
+        SELECT tb.*, gv.TenGoi, gv.NhomVe, gv.LaTheGiaDinh
+        FROM dbo.THE_BOI_KHACH_HANG tb
+        JOIN dbo.GOI_VE_TU_DO gv ON tb.MaGoi = gv.MaGoi
+        WHERE tb.MaHV = @hv OR (tb.MaHV = @ch AND gv.LaTheGiaDinh = 1)
+        ORDER BY tb.NgayMua DESC
+      `);
+
+      const lichSuBoi = await pool.request().input('hv', sql.VarChar(20), hv.MaHV).query(`
+        SELECT TOP 20 pb.MaPhien, pb.MaVongTayQR, pb.MaTu, pb.GioVao, pb.GioRaThucTe, pb.TienVe, pb.PhiThueTu, pb.TrangThai, gv.TenGoi
+        FROM dbo.PHIEN_BOI pb
+        LEFT JOIN dbo.THE_BOI_KHACH_HANG tb ON pb.MaThe = tb.MaThe
+        LEFT JOIN dbo.GOI_VE_TU_DO gv ON ISNULL(tb.MaGoi, pb.MaGoiVeLe) = gv.MaGoi
+        WHERE pb.MaHV = @hv
+        ORDER BY pb.GioVao DESC
+      `);
+
+      const lichSuVi = await pool.request().input('ch', sql.VarChar(20), chuHoID).query(`
+        SELECT TOP 20 ls.*, hv.HoTen AS TenNguoiTieu
+        FROM dbo.LICH_SU_GIAO_DICH_VI ls
+        LEFT JOIN dbo.HOC_VIEN hv ON ls.MaHVNguoiTieu = hv.MaHV
+        WHERE ls.MaHV = @ch
+        ORDER BY ls.ThoiGian DESC
+      `);
+
+      const giaDinh = await pool.request().input('ch', sql.VarChar(20), chuHoID)
+        .query(`SELECT MaHV, HoTen, NamSinh, SoDienThoai, HanMucChiTieuNgay, ChuHoID FROM dbo.HOC_VIEN WHERE MaHV = @ch OR ChuHoID = @ch`);
+
+      const khoaHocRes = await pool.request().input('hv', sql.VarChar(20), hv.MaHV)
+        .query(`SELECT COUNT(*) AS SoKhoa FROM dbo.PHIEU_DANG_KY WHERE MaHV = @hv`);
+
+      res.json({
+        hoSo: {
+          MaHV: hv.MaHV,
+          HoTen: hv.HoTen,
+          SoDienThoai: hv.SoDienThoai,
+          MaQRDinhDanh: hv.SoDienThoai || hv.MaHV,
+          LaChuHo: hv.MaHV === chuHoID,
+          TenChuHo: chuHo.HoTen,
+          HangThanhVien: hang,
+          TenHang: tenHangHienThi(hang),
+          DiemTichLuy: diem,
+          HangTiepTheo: hangTiepTheo,
+          DiemCanThem: diemCanThem,
+          PhanTramTienTrinh: phanTramTienTrinh,
+          DaKichHoatVi: Boolean(chuHo.DaKichHoatVi),
+          SoDuVi: Number(chuHo.SoDuVi || 0),
+          LuotBoiTangConLai: luotTang,
+          CongNo: Number(hv.CongNo || 0),
+          SoKhoaHocDaDangKy: khoaHocRes.recordset[0].SoKhoa
+        },
+        danhSachThe: theRes.recordset,
+        lichSuBoi: lichSuBoi.recordset.map(fixRowDates),
+        lichSuVi: lichSuVi.recordset.map(fixRowDates),
+        giaDinh: giaDinh.recordset
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+// =========================================================================
+  // 12. SỔ NHẬT KÝ GIAO DỊCH & VẬN HÀNH TỔNG HỢP (AUDIT TRAIL)
+  // =========================================================================
+  app.get('/api/veboi/nhat-ky-tong-hop', async (req, res) => {
+    try {
+      const pool = await poolPromise;
+      await ensureAuditColumns(pool);
+
+      const [theRes, psRes, viRes, phRes] = await Promise.all([
+        // 1. Lịch sử bán thẻ bơi
+        pool.request().query(`
+          SELECT TOP 40 tb.MaThe, tb.NgayMua AS ThoiGian, ISNULL(gv.DonGia, 0) AS SoTien, tb.TrangThai,
+                 gv.TenGoi, hv.HoTen, hv.SoDienThoai
+          FROM dbo.THE_BOI_KHACH_HANG tb
+          LEFT JOIN dbo.GOI_VE_TU_DO gv ON gv.MaGoi = tb.MaGoi
+          LEFT JOIN dbo.HOC_VIEN hv ON hv.MaHV = tb.MaHV
+          ORDER BY tb.NgayMua DESC
+        `),
+        // 2. Lịch sử mua nước / thuê đồ (gồm cả món đã hủy để đối soát)
+        pool.request().query(`
+          SELECT TOP 60 ps.MaPhatSinh, ps.ThoiGian, ps.TenDichVu, ps.SoLuong, ps.ThanhTien AS SoTien,
+                 ps.DaThanhToanBangVi, ISNULL(ps.TrangThai, N'HopLe') AS TrangThai,
+                 ps.ThoiGianHuy, ps.NguoiHuy,
+                 p.MaTu, p.MaVongTayQR, p.TenKhachVangLai, hv.HoTen, hv.SoDienThoai
+          FROM dbo.PHAT_SINH_PHIEN_BOI ps
+          JOIN dbo.PHIEN_BOI p ON p.MaPhien = ps.MaPhien
+          LEFT JOIN dbo.HOC_VIEN hv ON hv.MaHV = p.MaHV
+          ORDER BY ps.ThoiGian DESC
+        `),
+        // 3. Lịch sử Nạp / Hoàn Ví trả trước
+        pool.request().query(`
+          SELECT TOP 40 ls.MaGD, ls.ThoiGian, ls.LoaiGD, ls.SoTien, ls.SoDuSauGD, ls.MoTa, ls.MaQL,
+                 hv.HoTen, hv.SoDienThoai
+          FROM dbo.LICH_SU_GIAO_DICH_VI ls
+          LEFT JOIN dbo.HOC_VIEN hv ON hv.MaHV = ls.MaHV
+          WHERE ls.LoaiGD IN (N'NapTien', N'HoanTien')
+          ORDER BY ls.ThoiGian DESC
+        `),
+        // 4. Lịch sử phiên bơi (Check-out, mất khóa, quá giờ)
+        pool.request().query(`
+          SELECT TOP 50 p.MaPhien, ISNULL(p.GioRaThucTe, p.GioVao) AS ThoiGian, p.GioVao, p.GioRaThucTe,
+                 p.MaTu, p.MaVongTayQR, p.TrangThai, p.TenKhachVangLai,
+                 ISNULL(p.PhiQuaGio, 0) AS PhiQuaGio, ISNULL(p.PhiDenBu, 0) AS PhiDenBu,
+                 hv.HoTen, hv.SoDienThoai
+          FROM dbo.PHIEN_BOI p
+          LEFT JOIN dbo.HOC_VIEN hv ON hv.MaHV = p.MaHV
+          WHERE p.TrangThai <> N'DangBoi'
+          ORDER BY ISNULL(p.GioRaThucTe, p.GioVao) DESC
+        `)
+      ]);
+
+      const logs = [];
+
+      theRes.recordset.forEach(r => {
+        const d = fixRowDates(r);
+        logs.push({
+          id: 'THE-' + d.MaThe,
+          nhom: 'THE_VE',
+          nhan: 'Bán thẻ bơi',
+          thoiGian: d.ThoiGian,
+          khach: d.HoTen || 'Hội viên',
+          sdt: d.SoDienThoai || '',
+          viTri: d.MaThe,
+          noiDung: d.TenGoi || 'Gói thẻ bơi',
+          phuongThuc: 'Tại quầy',
+          soTien: Number(d.SoTien || 0),
+          trangThai: 'HopLe'
+        });
+      });
+
+      psRes.recordset.forEach(r => {
+        const d = fixRowDates(r);
+        const isHuy = d.TrangThai === 'DaHuy';
+        logs.push({
+          id: 'PS-' + d.MaPhatSinh,
+          nhom: isHuy ? 'SU_CO' : 'BAN_CHEO',
+          nhan: isHuy ? 'Hủy món bấm nhầm' : 'Mua nước / Thuê đồ',
+          thoiGian: d.ThoiGian,
+          khach: d.HoTen || d.TenKhachVangLai || 'Khách vãng lai',
+          sdt: d.SoDienThoai || '',
+          viTri: d.MaTu || d.MaVongTayQR || '',
+          noiDung: `${d.TenDichVu} ×${d.SoLuong}${isHuy && d.NguoiHuy ? ` (NV ${d.NguoiHuy} thu hồi)` : ''}`,
+          phuongThuc: d.DaThanhToanBangVi ? 'Ví trả trước' : 'Ghi sổ',
+          soTien: Number(d.SoTien || 0),
+          trangThai: isHuy ? 'DaHuy' : 'HopLe'
+        });
+      });
+
+      viRes.recordset.forEach(r => {
+        const d = fixRowDates(r);
+        const isHoan = d.LoaiGD === 'HoanTien';
+        logs.push({
+          id: 'VI-' + d.MaGD,
+          nhom: 'VI',
+          nhan: isHoan ? 'Hoàn tiền Ví' : 'Nạp Ví trả trước',
+          thoiGian: d.ThoiGian,
+          khach: d.HoTen || 'Hội viên',
+          sdt: d.SoDienThoai || '',
+          viTri: d.MaQL ? `NV ${d.MaQL}` : 'Hệ thống',
+          noiDung: d.MoTa || (isHoan ? 'Hoàn tiền vào ví' : 'Nạp tiền vào ví'),
+          phuongThuc: 'Ví trả trước',
+          soTien: Number(d.SoTien || 0),
+          trangThai: isHoan ? 'HoanTien' : 'HopLe'
+        });
+      });
+
+      phRes.recordset.forEach(r => {
+        const d = fixRowDates(r);
+        const phat = Number(d.PhiQuaGio || 0) + Number(d.PhiDenBu || 0);
+        const isSuCo = d.TrangThai === 'MatKhoa' || phat > 0;
+        logs.push({
+          id: 'PH-' + d.MaPhien,
+          nhom: isSuCo ? 'SU_CO' : 'THE_VE',
+          nhan: d.TrangThai === 'MatKhoa' ? 'Mất khóa tủ' : (d.PhiQuaGio > 0 ? 'Phụ thu quá giờ' : 'Check-out tủ'),
+          thoiGian: d.ThoiGian,
+          khach: d.HoTen || d.TenKhachVangLai || 'Khách vãng lai',
+          sdt: d.SoDienThoai || '',
+          viTri: d.MaTu || d.MaVongTayQR || '',
+          noiDung: d.TrangThai === 'MatKhoa'
+            ? `Báo mất khóa vòng ${d.MaTu || d.MaVongTayQR} — chuyển tủ sang Bảo trì`
+            : (d.PhiQuaGio > 0 ? `Quá giờ bơi tiêu chuẩn (Phụ thu ${d.PhiQuaGio.toLocaleString('vi-VN')}đ)` : 'Trả vòng & hoàn tất phiên bơi'),
+          phuongThuc: isSuCo ? 'Cấn trừ cọc / Thu thêm' : 'Hoàn tất',
+          soTien: phat,
+          trangThai: isSuCo ? 'SuCo' : 'HopLe'
+        });
+      });
+
+      logs.sort((a, b) => new Date(b.thoiGian || 0) - new Date(a.thoiGian || 0));
+      res.json(logs.slice(0, 100));
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+};
