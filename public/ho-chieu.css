@@ -1,0 +1,1086 @@
+/* ==========================================================================
+   KÌNH NGƯ HUẾ — HỘ CHIẾU KÌNH NGƯ & CHỨNG NHẬN TỐT NGHIỆP QR (ĐỢT 6C)
+   Swimmer 5-Skill Track + Vector Badge Shelf + Luxury Diploma Modal + Print
+   Pure CSS + SVG, zero external dependencies, honors prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --hc-font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hc-navy: #041b3a;
+  --hc-blue: #0284c7;
+  --hc-teal: #0d9488;
+  --hc-gold: #d97706;
+  --hc-champagne: #c89b3c;
+  --hc-cream: #fffdf7;
+}
+
+.hc-ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+}
+
+@keyframes hcAmberPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  65% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+}
+
+@keyframes hcSwimBob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+
+@keyframes hcModalPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hcDrawerIn {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.hc-root {
+  font-family: var(--hc-font);
+  color: #0f172a;
+}
+
+/* ==================== 1. CHILD / REGISTRATION SELECTOR PILLS ==================== */
+.hc-selector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.hc-sel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hc-sel-pill:hover {
+  border-color: #38bdf8;
+  background: #f0f9ff;
+}
+
+.hc-sel-pill.active {
+  background: linear-gradient(135deg, #04254d 0%, #0284c7 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25);
+}
+
+/* ==================== 2. PASSPORT HEADER CARD ==================== */
+.hc-hero-card {
+  border-radius: 20px;
+  background: linear-gradient(130deg, #041b3a 0%, #034e7b 55%, #0891b2 100%);
+  color: #ffffff;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 14px 32px rgba(4, 27, 58, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.hc-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: rgba(224, 242, 254, 0.92);
+}
+
+.hc-hero-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 14px;
+  padding: 10px 16px;
+  backdrop-filter: blur(8px);
+}
+
+/* ==================== 3. SWIMMER 5-SKILL PROGRESS TRACK ==================== */
+.hc-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.hc-panel-title {
+  margin: 0 0 14px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hc-track-stage {
+  position: relative;
+  border-radius: 16px;
+  padding: 46px 18px 22px;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+  overflow: hidden;
+}
+
+.hc-track-line-bg {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(14, 165, 233, 0.22);
+  margin: 0 8% 24px;
+}
+
+.hc-track-line-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #0d9488 0%, #0284c7 65%, #f59e0b 100%);
+  transition: width 0.5s ease;
+}
+
+.hc-swimmer-marker {
+  position: absolute;
+  top: -34px;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0284c7, #0d9488);
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: left 0.5s ease;
+  animation: hcSwimBob 2.6s ease-in-out infinite;
+  z-index: 3;
+}
+
+.hc-stations-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.hc-station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 9px;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.hc-station:hover,
+.hc-station.is-selected {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.14);
+}
+
+.hc-station.st-dadat {
+  background: linear-gradient(160deg, #ecfdf5 0%, #ffffff 100%);
+  border-color: #10b981;
+}
+
+.hc-station.st-dangluyen {
+  background: linear-gradient(160deg, #fffbeb 0%, #ffffff 100%);
+  border-color: #f59e0b;
+}
+
+.hc-station.st-chuadat {
+  background: rgba(255, 255, 255, 0.62);
+  border-style: dashed;
+  border-color: #94a3b8;
+  opacity: 0.85;
+}
+
+.hc-station-node {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: 8px;
+  position: relative;
+}
+
+.st-dadat .hc-station-node {
+  background: linear-gradient(135deg, #0d9488, #10b981);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+}
+
+.st-dangluyen .hc-station-node {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #ffffff;
+  animation: hcAmberPulse 2.3s ease-out infinite;
+}
+
+.st-chuadat .hc-station-node {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1.5px solid #cbd5e1;
+}
+
+.hc-station-check {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #047857;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.hc-station-code {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #64748b;
+  letter-spacing: 0.05em;
+}
+
+.hc-station-name {
+  margin-top: 3px;
+  font-size: 12.2px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.32;
+}
+
+.hc-station-status {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hc-station-detail {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.55;
+}
+
+/* ==================== 4. VECTOR BADGE SHELF (4 HUY HIỆU) ==================== */
+.hc-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hc-medal-card {
+  border-radius: 16px;
+  padding: 14px 12px;
+  text-align: center;
+  border: 1.5px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.hc-medal-card.is-earned {
+  background: linear-gradient(155deg, #fffbeb 0%, #f0f9ff 100%);
+  border-color: #fbbf24;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.14);
+}
+
+.hc-medal-card.is-locked {
+  background: #f8fafc;
+  border-style: dashed;
+  border-color: #cbd5e1;
+  opacity: 0.72;
+}
+
+.hc-medal-disc {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.is-earned .hc-medal-disc {
+  background: linear-gradient(140deg, #fde047 0%, #f59e0b 55%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(245, 158, 11, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.is-locked .hc-medal-disc {
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.hc-medal-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.hc-medal-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* ==================== 5. SKILL NOTES TIMELINE ==================== */
+.hc-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border-left: 2px solid #bae6fd;
+  padding-left: 14px;
+  margin-left: 6px;
+}
+
+.hc-tl-item {
+  position: relative;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.hc-tl-item::before {
+  content: '';
+  position: absolute;
+  left: -21px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0284c7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px #bae6fd;
+}
+
+/* ==================== 6. CERTIFICATE BANNER CARD (HOCVIEN) ==================== */
+.hc-cert-banner {
+  border-radius: 18px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #041b3a 0%, #0b3960 55%, #1e3a5f 100%);
+  border: 2px solid #d4a23c;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 14px 32px rgba(4, 27, 58, 0.22);
+}
+
+.hc-cert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hc-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.hc-btn-gold:hover { filter: brightness(1.06); }
+
+.hc-btn-outline-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.hc-btn-outline-light:hover { background: rgba(255, 255, 255, 0.24); }
+
+/* ==================== 7. UNIFIED FORMAL A4-LANDSCAPE CERTIFICATE MODAL ==================== */
+.hc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  background: rgba(4, 16, 36, 0.74);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font-family: var(--hc-font);
+}
+
+.hc-cert-modal-wrap {
+  width: 100%;
+  max-width: 940px;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  border-radius: 18px;
+  background: #0b192c;
+  padding: 10px 12px 12px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
+  animation: hcModalPop 0.24s ease;
+}
+
+.hc-cert-modal-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.hc-cert-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 4px 10px;
+  color: #e2e8f0;
+}
+
+/* Single Unified Formal Diploma (A4 Landscape Proportion) */
+.hc-diploma {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 297 / 206;
+  max-height: calc(100vh - 96px);
+  min-height: 490px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fffef9 0%, #ffffff 55%, #f0f9ff 100%);
+  color: #0f172a;
+  padding: 14px;
+  box-shadow: 0 18px 46px rgba(11, 37, 69, 0.26);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.hc-frame-outer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 3.5px solid #0b2545;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.hc-frame-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1.8px solid #c89b3c;
+  padding: 14px 36px 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hc-frame-inner > *:not(.hc-diploma-waves):not(.hc-corner) {
+  position: relative;
+  z-index: 2;
+}
+
+.hc-diploma-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 116px;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hc-diploma-waves svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hc-corner {
+  position: absolute;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid #c89b3c;
+  pointer-events: none;
+}
+
+.hc-corner.tl { top: 7px; left: 7px; border-right: none; border-bottom: none; }
+.hc-corner.tr { top: 7px; right: 7px; border-left: none; border-bottom: none; }
+.hc-corner.bl { bottom: 7px; left: 7px; border-right: none; border-top: none; }
+.hc-corner.br { bottom: 7px; right: 7px; border-left: none; border-top: none; }
+
+.hc-cert-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.hc-cert-emblem {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.hc-org-name {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #0b2545;
+  text-transform: uppercase;
+}
+
+.hc-org-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.hc-title-block {
+  margin-top: 2px;
+}
+
+.hc-diploma-h1 {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: clamp(26px, 3.4vw, 35px);
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  color: #0b2545;
+  line-height: 1.08;
+}
+
+.hc-diploma-subtitle {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #b48327;
+  text-transform: uppercase;
+}
+
+.hc-gold-divider {
+  width: 220px;
+  height: 2px;
+  margin: 7px auto 0;
+  background: linear-gradient(90deg, transparent, #c89b3c, transparent);
+}
+
+.hc-recipient-block {
+  margin: 2px 0;
+}
+
+.hc-presented-to {
+  font-size: 13px;
+  font-style: italic;
+  color: #475569;
+  margin-bottom: 3px;
+}
+
+.hc-diploma-student {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: clamp(24px, 3.2vw, 33px);
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  line-height: 1.16;
+}
+
+.hc-course-box {
+  margin: 4px auto 2px;
+  padding: 10px 22px;
+  width: 90%;
+  background: rgba(240, 249, 255, 0.88);
+  border: 1px solid #bae6fd;
+  border-left: 4px solid #0284c7;
+  border-right: 4px solid #0284c7;
+  border-radius: 10px;
+}
+
+.hc-course-lead {
+  font-size: 12.5px;
+  color: #334155;
+  margin-bottom: 3px;
+}
+
+.hc-course-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0b2545;
+  margin-bottom: 6px;
+}
+
+.hc-course-details {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.hc-result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d4a437, #b47d19);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.hc-diploma-footer {
+  display: grid;
+  grid-template-columns: 1fr 158px 1fr;
+  align-items: end;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 0 12px;
+}
+
+.hc-sig-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hc-sig-date {
+  font-size: 11.5px;
+  font-style: italic;
+  color: #475569;
+  margin-bottom: 2px;
+  min-height: 16px;
+}
+
+.hc-sig-role {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b2545;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hc-sig-space {
+  height: 36px;
+}
+
+.hc-sig-line {
+  width: 156px;
+  border-top: 1px dashed #94a3b8;
+  margin-bottom: 5px;
+}
+
+.hc-sig-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.hc-seal-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hc-seal-svg {
+  width: 80px;
+  height: 88px;
+}
+
+.hc-serial-no {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.hc-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.hc-revoked-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  padding: 10px 30px;
+  border: 4px solid rgba(220, 38, 38, 0.88);
+  border-radius: 12px;
+  color: rgba(220, 38, 38, 0.9);
+  background: rgba(254, 242, 242, 0.84);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* ==================== 8. COACH SKILL GRADING DRAWER (GIAOVIEN.HTML) ==================== */
+.hc-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10055;
+  background: rgba(4, 18, 40, 0.56);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: flex-end;
+  font-family: var(--hc-font);
+}
+
+.hc-drawer {
+  width: 520px;
+  max-width: 96vw;
+  height: 100vh;
+  background: #ffffff;
+  box-shadow: -16px 0 42px rgba(4, 18, 40, 0.28);
+  display: flex;
+  flex-direction: column;
+  animation: hcDrawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hc-drawer-head {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #041b3a 0%, #026e98 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hc-drawer-body {
+  padding: 16px 20px 22px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hc-drawer-foot {
+  padding: 14px 20px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hc-skill-grade-row {
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 12px 13px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hc-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hc-seg-btn {
+  padding: 7px 6px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.hc-seg-btn.active-chuadat { background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+.hc-seg-btn.active-dangluyen { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+.hc-seg-btn.active-dadat { background: #dcfce7; border-color: #10b981; color: #065f46; }
+
+/* ==================== 9. MANAGER CERTIFICATES TAB (QUANLY.HTML) ==================== */
+.hc-ql-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.hc-ql-kpi {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.hc-ql-kpi-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.hc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hc-badge-valid { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.hc-badge-revoked { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.hc-badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+
+.hc-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10095;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #0f766e;
+  color: #ffffff;
+  font-family: var(--hc-font);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hc-toast.is-err { background: #b91c1c; }
+
+/* ==================== 10. RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  .hc-stations-grid { grid-template-columns: 1fr; gap: 8px; }
+  .hc-station { flex-direction: row; text-align: left; align-items: center; gap: 12px; }
+  .hc-station-node { margin-bottom: 0; flex-shrink: 0; }
+  .hc-track-stage { padding: 16px 14px; }
+  .hc-track-line-bg { display: none; }
+  .hc-badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-ql-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-diploma { aspect-ratio: auto; max-height: none; min-height: 0; }
+  .hc-frame-inner { padding: 16px 18px 14px; gap: 10px; }
+  .hc-course-box { width: 100%; padding: 10px 14px; }
+  .hc-diploma-footer { grid-template-columns: 1fr; text-align: center; justify-items: center; gap: 14px; }
+  .hc-sig-space { height: 22px; }
+}
+
+@media (max-width: 560px) {
+  .hc-badges-grid { grid-template-columns: 1fr; }
+  .hc-ql-kpi-grid { grid-template-columns: 1fr; }
+  .hc-frame-inner { padding: 14px 12px; }
+}
+
+/* ==================== 11. PRINT ONLY DIPLOMA (STRICT 1 PAGE A4 LANDSCAPE) ==================== */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  html,
+  body.hc-printing {
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+  body.hc-printing > *:not(#hcCertModalBackdrop) {
+    display: none !important;
+  }
+  body.hc-printing #hcCertModalBackdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    backdrop-filter: none !important;
+  }
+  body.hc-printing .hc-cert-modal-wrap {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    animation: none !important;
+  }
+  body.hc-printing .hc-cert-toolbar {
+    display: none !important;
+  }
+  body.hc-printing .hc-diploma {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    padding: 10mm !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.hc-printing .hc-frame-inner {
+    padding: 9mm 18mm 8mm !important;
+  }
+  body.hc-printing .hc-cert-emblem {
+    width: 52px !important;
+    height: 52px !important;
+  }
+  body.hc-printing .hc-diploma-h1 {
+    font-size: 38px !important;
+  }
+  body.hc-printing .hc-diploma-student {
+    font-size: 36px !important;
+  }
+  body.hc-printing .hc-course-name {
+    font-size: 19px !important;
+  }
+  body.hc-printing .hc-sig-space {
+    height: 46px !important;
+  }
+  body.hc-printing .hc-seal-svg {
+    width: 92px !important;
+    height: 102px !important;
+  }
+}
+
+/* ==================== 12. REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .hc-swimmer-marker,
+  .st-dangluyen .hc-station-node,
+  .hc-cert-modal-wrap,
+  .hc-drawer,
+  .hc-track-line-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}

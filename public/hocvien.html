@@ -1348,6 +1348,8 @@ body { background: #f8fafc; }
   box-shadow: 0 6px 14px rgba(0, 104, 255, 0.25);
 }
  </style>
+  <link rel="stylesheet" href="su-kien.css" />
+  <link rel="stylesheet" href="ho-chieu.css" />
 </head>
 <body>
     <header class="navbar">
@@ -1405,6 +1407,10 @@ body { background: #f8fafc; }
     🏊 Khóa học khác <span class="hv-nav-badge" id="navCntOther">0</span>
   </button>
   <button type="button" class="hv-nav-btn" data-view="schedule" onclick="openMySchedule()">📅 Thời khóa biểu</button>
+  <button type="button" class="hv-nav-btn" data-view="gifts" onclick="switchHvView('gifts')">
+    Quà tặng của tôi <span class="hv-nav-badge" id="navCntGifts">0</span>
+  </button>
+  <button type="button" class="hv-nav-btn" data-view="passport" onclick="switchHvView('passport')">Hộ chiếu Kình Ngư</button>
   <button type="button" class="hv-nav-btn" data-view="shop" onclick="openHvGianHang()">🛍️ Gian hàng dụng cụ</button>
   <button type="button" class="hv-nav-btn" data-view="profile" onclick="switchHvView('profile')">👤 Thông tin cá nhân</button>
 </div>
@@ -1458,6 +1464,9 @@ body { background: #f8fafc; }
       <div>
                 <!-- LỜI CHÀO & 3 THẺ KPI -->
         <div class="hv-welcome-box">
+          <!-- BANNER SỰ KIỆN ƯU ĐÃI MINI (TỰ ẨN KHI KHÔNG CÓ SỰ KIỆN) -->
+          <div id="hvEventMiniBanner" style="display:none;"></div>
+
           <div class="hv-welcome-top">
             <h2 style="margin:0;font-size:21px;color:#0f172a;">
   Xin chào <span id="hvWelcomeName" style="color:#0284c7;">Học viên</span>!
@@ -1488,6 +1497,7 @@ body { background: #f8fafc; }
     </div>
   </div>
 </div>
+        </div>
 
 
         <!-- KHÓA HỌC CỦA TÔI -->
@@ -1574,6 +1584,7 @@ body { background: #f8fafc; }
                 <h4 style="margin:0;color:#0f172a;font-size:16.5px;">🔄 Lịch học bù của tôi</h4>
                 <div style="font-size:12.5px;color:#64748b;margin-top:2px;">Theo dõi ngày bù, ca bơi, lớp ghép và trạng thái duyệt từ trung tâm.</div>
               </div>
+              <select id="hvMakeupChildFilter" onchange="loadHvMakeupSchedule()" style="display:none;padding:7px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600;color:#0f172a;background:#fff;"></select>
               <button type="button" onclick="loadHvMakeupSchedule()" style="padding:6px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12.5px;font-weight:600;cursor:pointer;">
                 🔄 Làm mới
               </button>
@@ -1582,6 +1593,37 @@ body { background: #f8fafc; }
           </div>
         </section>
 
+        <!-- QUÀ TẶNG CỦA TÔI (TICKET CARD SỰ KIỆN & QUÀ ƯU ĐÃI NHÓM) -->
+        <section id="secMyGifts" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:18px;">🎁 Quà tặng của tôi</h3>
+              <div style="font-size:13px;color:#64748b;margin-top:3px;">Theo dõi vé nhận quà Sự kiện ưu đãi và quà tặng ưu đãi nhóm tại quầy lễ tân Park View.</div>
+            </div>
+            <button type="button" onclick="window.KNSuKien && window.KNSuKien.loadHocVienMyGifts()" style="padding:7px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">
+              🔄 Làm mới
+            </button>
+          </div>
+          <div id="hvMyGiftsContent" style="font-size:13.5px;color:#64748b;">Đang tải danh sách quà tặng...</div>
+        </section>
+
+        <!-- HỘ CHIẾU KÌNH NGƯ (5 MỐC KỸ NĂNG + HUY HIỆU + CHỨNG NHẬN QR) -->
+        <section id="secPassport" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3 style="margin:0;color:#0f172a;font-size:18px;display:flex;align-items:center;gap:8px;">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+                Hộ chiếu Kình Ngư &amp; Chứng nhận tốt nghiệp
+              </h3>
+              <div style="font-size:13px;color:#64748b;margin-top:3px;">Theo dõi đường bơi 5 mốc kỹ năng, kệ huy hiệu thành tích và tải/in Giấy chứng nhận tốt nghiệp chính thức.</div>
+            </div>
+            <button type="button" onclick="window.KNHoChieu && window.KNHoChieu.loadHocVienPassport()" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Làm mới
+            </button>
+          </div>
+          <div id="hvPassportContent" style="font-size:13.5px;color:#64748b;">Đang tải Hộ chiếu Kình Ngư...</div>
+        </section>
 
         <!-- MỞ BỌC PHẦN KHÓA HỌC CHƯA ĐĂNG KÝ -->
         <section id="secOtherCourses">
@@ -1635,17 +1677,44 @@ body { background: #f8fafc; }
           <form id="formStudentReg">
             <div class="reg-grid-2">
               <input type="text" id="regHoTen" class="reg-input" placeholder="* Họ và tên" required />
-              <input type="tel" id="regSDT" class="reg-input" placeholder="* Số điện thoại" required />
+              <input type="tel" id="regSDT" class="reg-input" placeholder="* Số điện thoại (VD: 0912345678)" required />
             </div>
 
             <div class="reg-grid-2">
-              <input type="number" id="regNamSinh" class="reg-input" placeholder="* Năm sinh (vd: 2016)" min="1945" max="2023" required />
-              <input type="text" id="regSucKhoe" class="reg-input" placeholder="Tình trạng sức khỏe" value="Bình thường" />
+              <input type="number" id="regNamSinh" class="reg-input" placeholder="* Năm sinh (từ 1940)" min="1940" max="2026" required />
+              <input type="text" id="regSucKhoe" class="reg-input" placeholder="Tình trạng sức khỏe" value="Bình thường" maxlength="255" />
             </div>
 
-            <textarea id="regGhiChu" class="reg-input" rows="3" placeholder="Ghi chú thêm (vd: đăng ký nhóm 2 bé, mong muốn học buổi chiều...)"></textarea>
+            <div class="reg-grid-2">
+              <input type="number" id="regSoLuongNhom" class="reg-input" placeholder="Số lượng học viên nhóm" min="1" max="10" value="1" oninput="updateRegGroupPromo()" required />
+              <select id="regNhomNgay" class="reg-input">
+                <option value="">Lịch học: Theo lớp đã chọn</option>
+                <option value="2-4-6">Lịch Thứ 2 - 4 - 6</option>
+                <option value="3-5-7">Lịch Thứ 3 - 5 - 7</option>
+                <option value="LinhHoat">Lịch linh hoạt</option>
+              </select>
+            </div>
 
-            <button type="submit" class="btn-submit-reg">Gửi đăng ký</button>
+            <!-- CHỌN ƯU ĐÃI SỰ KIỆN -->
+            <div id="hvRegEventWrap" class="sk-reg-event-wrap" style="display:none;">
+              <div class="sk-reg-event-head">
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg class="sk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                  Ưu đãi sự kiện đang chạy
+                </span>
+                <span style="font-size:11.5px;font-weight:600;color:#64748b;">Tùy chọn</span>
+              </div>
+              <select id="regSuKienSelect" class="sk-reg-event-select" onchange="this.dataset.userTouched='1'; updateRegGroupPromo();">
+                <option value="">-- Không áp dụng sự kiện ưu đãi --</option>
+              </select>
+              <div id="regEventFeedback" class="sk-reg-event-feedback" style="display:none;"></div>
+            </div>
+
+            <div id="regGroupPromoBox" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;"></div>
+
+            <textarea id="regGhiChu" class="reg-input" rows="3" maxlength="255" placeholder="Ghi chú thêm (vd: mong muốn học buổi chiều...)"></textarea>
+
+            <button type="submit" id="btnSubmitStudentReg" class="btn-submit-reg">Gửi đăng ký</button>
           </form>
 
           <!-- Hiện thay cho form khi khóa học chưa có lớp mở / đã đầy hết chỗ -->
@@ -1778,6 +1847,38 @@ body { background: #f8fafc; }
   <script>
     const API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin) + '/api';
 
+    function escHvHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Tự động xử lý hết phiên (HTTP 401) gọn gàng trên toàn bộ các lệnh fetch /api/
+    (function installSessionGuardHV() {
+      if (window.__knFetchGuardInstalled) return;
+      window.__knFetchGuardInstalled = true;
+      let handled401 = false;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (...args) {
+        const res = await origFetch(...args);
+        try {
+          const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+          const isApi = rawUrl.includes('/api/') && !/\/api\/(login|logout|register|public\/|khoahoc$|cahoc$)/.test(rawUrl);
+          if (isApi && res.status === 401 && !handled401) {
+            handled401 = true;
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('user');
+            alert('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+            window.location.replace('login.html');
+          }
+        } catch (_) {}
+        return res;
+      };
+    })();
+
 
     // 4 danh mục chính theo yêu cầu + Tất cả + Người lớn (tương thích CSDL)
     const CATEGORIES = [
@@ -1848,8 +1949,10 @@ body { background: #f8fafc; }
     }
 
     function logout() {
-      localStorage.clear();
-      window.location.href = 'login.html';
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+      });
     }
 
 
@@ -2168,15 +2271,75 @@ body { background: #f8fafc; }
 
       const lopObj = dsLopHoc.find(l => l.MaLop === selectedClassId);
       const lopText = lopObj
-        ? `${lopObj.MaLop} (${lopObj.NhomNgayHoc} • HLV ${lopObj.TenHLV})`
+        ? `${escHvHtml(lopObj.MaLop)} (${escHvHtml(lopObj.NhomNgayHoc)} • HLV ${escHvHtml(lopObj.TenHLV)})`
         : '<span style="color:#c2410c;font-weight:700;">Chưa có lớp đang mở</span>';
 
+      const slInput = document.getElementById('regSoLuongNhom');
+      if (slInput && selectedCourse) {
+        const maxSiSo = Number(selectedCourse.SiSoToiDa || 10);
+        slInput.max = String(maxSiSo);
+        if (Number(slInput.value || 1) > maxSiSo) slInput.value = String(maxSiSo);
+      }
+
       document.getElementById('regSummary').innerHTML = `
-        <strong>Khóa học:</strong> ${selectedCourse.TenKhoaHoc}<br />
-        <strong>${isCourseCoBan(selectedCourse) ? 'Nội dung học:' : 'Kiểu bơi mong muốn:'}</strong> <span style="color:#0284c7; font-weight:700;">${selectedSwimStyle}</span><br />
+        <strong>Khóa học:</strong> ${escHvHtml(selectedCourse.TenKhoaHoc)} <span style="color:#64748b;">(${escHvHtml(selectedCourse.LoaiLop || 'Chuẩn')} • tối đa ${Number(selectedCourse.SiSoToiDa || 0)} HV)</span><br />
+        <strong>${isCourseCoBan(selectedCourse) ? 'Nội dung học:' : 'Kiểu bơi mong muốn:'}</strong> <span style="color:#0284c7; font-weight:700;">${escHvHtml(selectedSwimStyle)}</span><br />
         <strong>Lớp / Lịch học:</strong> ${lopText}<br />
         <strong>Học phí niêm yết:</strong> <strong>${formatVND(selectedCourse.HocPhiNiemyet)}</strong>
       `;
+      updateRegGroupPromo();
+    }
+
+    function updateRegGroupPromo() {
+      const box = document.getElementById('regGroupPromoBox');
+      const slInput = document.getElementById('regSoLuongNhom');
+      const btn = document.getElementById('btnSubmitStudentReg');
+      if (!box || !slInput || !selectedCourse) return;
+
+      const sl = parseInt(slInput.value || '1', 10) || 1;
+      const maxSiSo = Number(selectedCourse.SiSoToiDa || 0);
+      const laTreEm = ['Trẻ em', 'TreEm'].includes(String(selectedCourse.LoaiLop || '').trim());
+      const giaGoc = Number(selectedCourse.HocPhiNiemyet || 0);
+
+      if (maxSiSo > 0 && sl > maxSiSo) {
+        box.style.display = 'block';
+        box.style.background = '#fef2f2';
+        box.style.color = '#b91c1c';
+        box.style.border = '1px solid #fecaca';
+        box.textContent = `⚠️ Khóa "${selectedCourse.TenKhoaHoc}" có sĩ số tối đa ${maxSiSo} học viên, không thể đăng ký nhóm ${sl} học viên.`;
+        if (btn) btn.disabled = true;
+        return;
+      }
+
+      if (btn) btn.disabled = false;
+
+      if (laTreEm && sl >= 3) {
+        const giaSauGiam = Math.max(0, giaGoc - 100000);
+        box.style.display = 'block';
+        box.style.background = '#f0fdf4';
+        box.style.color = '#15803d';
+        box.style.border = '1px solid #86efac';
+        box.textContent = `🎁 Ưu đãi nhóm ${sl} bé (khóa Trẻ em): Tặng quà bơi ưu đãi + Giảm 100.000đ/HV (tạm tính ${formatVND(giaSauGiam)}/HV).`;
+      } else if (laTreEm && sl >= 2) {
+        box.style.display = 'block';
+        box.style.background = '#eff6ff';
+        box.style.color = '#0369a1';
+        box.style.border = '1px solid #bae6fd';
+        box.textContent = `🎁 Ưu đãi nhóm ${sl} bé (khóa Trẻ em): Tặng quà bơi ưu đãi tại quầy (học phí ${formatVND(giaGoc)}/HV).`;
+      } else if (!laTreEm && sl >= 2) {
+        box.style.display = 'block';
+        box.style.background = '#f8fafc';
+        box.style.color = '#475569';
+        box.style.border = '1px solid #cbd5e1';
+        box.textContent = `ℹ️ Khóa ${selectedCourse.LoaiLop || 'này'} áp dụng học phí niêm yết ${formatVND(giaGoc)}/HV (ưu đãi nhóm chỉ áp dụng cho khóa Trẻ em).`;
+      } else {
+        box.style.display = 'none';
+        box.textContent = '';
+      }
+
+      if (window.KNSuKien && typeof window.KNSuKien.syncHocVienRegEventForCourse === 'function') {
+        window.KNSuKien.syncHocVienRegEventForCourse(selectedCourse, sl);
+      }
     }
 
 
@@ -2212,16 +2375,46 @@ body { background: #f8fafc; }
         return;
       }
 
+      const hoTen = document.getElementById('regHoTen').value.trim();
+      const soDienThoai = document.getElementById('regSDT').value.trim();
+      const namSinh = Number(document.getElementById('regNamSinh').value);
+      const soLuongNhom = Math.max(1, parseInt(document.getElementById('regSoLuongNhom')?.value || '1', 10) || 1);
+      const nhomNgayMongMuon = (document.getElementById('regNhomNgay')?.value || '').trim();
+      const maxSiSo = Number(selectedCourse.SiSoToiDa || 0);
+
+      if (!/^0\d{8,10}$/.test(soDienThoai)) {
+        alert('Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 9–11 chữ số).');
+        return;
+      }
+      if (!Number.isInteger(namSinh) || namSinh < 1940 || namSinh > new Date().getFullYear()) {
+        alert(`Năm sinh không hợp lệ (từ 1940 đến ${new Date().getFullYear()}).`);
+        return;
+      }
+      if (maxSiSo > 0 && soLuongNhom > maxSiSo) {
+        alert(`Khóa học "${selectedCourse.TenKhoaHoc}" có sĩ số tối đa ${maxSiSo} học viên, không thể đăng ký nhóm ${soLuongNhom} học viên.`);
+        return;
+      }
+
+      const evSync = (window.KNSuKien && typeof window.KNSuKien.syncHocVienRegEventForCourse === 'function')
+        ? window.KNSuKien.syncHocVienRegEventForCourse(selectedCourse, soLuongNhom)
+        : { maSuKien: '', eligible: false };
+
       const payload = {
-        hoTen: document.getElementById('regHoTen').value.trim(),
-        soDienThoai: document.getElementById('regSDT').value.trim(),
-        namSinh: Number(document.getElementById('regNamSinh').value),
+        hoTen,
+        soDienThoai,
+        namSinh,
         tinhTrangSucKhoe: document.getElementById('regSucKhoe').value.trim() || 'Bình thường',
         maKhoaHoc: selectedCourse.MaKhoaHoc,
         kieuBoi: selectedSwimStyle,
         maLopDeXuat: selectedClassId,
+        soLuongNhom,
+        ngayMongMuon: nhomNgayMongMuon,
+        nhomNgayMongMuon,
         ghiChu: document.getElementById('regGhiChu').value.trim()
       };
+      if (evSync.eligible && evSync.maSuKien) {
+        payload.maSuKien = evSync.maSuKien;
+      }
 
       try {
         const res = await fetch(`${API_BASE}/hocvien/dangky`, {
@@ -2232,11 +2425,30 @@ body { background: #f8fafc; }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Đăng ký thất bại.');
 
-        alert(data.message);
+        const regEvSel = document.getElementById('regSuKienSelect');
+        if (regEvSel) delete regEvSel.dataset.userTouched;
+
         this.reset();
         document.getElementById('regSucKhoe').value = 'Bình thường';
+        if (document.getElementById('regSoLuongNhom')) document.getElementById('regSoLuongNhom').value = '1';
         await loadStudentDashboard();
+        if (window.KNSuKien && typeof window.KNSuKien.loadHocVienMyGifts === 'function') {
+          window.KNSuKien.loadHocVienMyGifts();
+        }
         backToCatalog();
+
+        if ((data.quaSuKien || data.maSuKien) && window.KNSuKien && typeof window.KNSuKien.showCelebratePopup === 'function') {
+          window.KNSuKien.showCelebratePopup({
+            maPhieuDK: data.maPhieuDK,
+            maNhanQua: data.quaSuKien?.maNhanQua || '',
+            tenDungCu: evSync.suKien?.TenQua || 'Kính bơi ưu đãi',
+            tenSuKien: evSync.suKien?.TenSuKien || 'Sự kiện ưu đãi Kình Ngư',
+            message: data.message,
+            onOpenGifts: () => { switchHvView('gifts'); }
+          });
+        } else {
+          alert(data.message);
+        }
       } catch (err) {
         alert('Lỗi gửi đăng ký: ' + err.message);
       }
@@ -2246,6 +2458,10 @@ body { background: #f8fafc; }
     loadData();
         let hvDashboardData = { khoaHocCuaToi: [], khoaHocChuaDangKy: [], hocVien: null, maHV: null };
     async function loadStudentDashboard() {
+      try {
+        const skUrl = new URLSearchParams(window.location.search).get('suKien');
+        if (skUrl && skUrl.trim()) sessionStorage.setItem('kn_selected_event_id', skUrl.trim());
+      } catch (_) {}
       const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
       if (!raw) {
         window.location.replace('login.html');
@@ -2406,7 +2622,16 @@ body { background: #f8fafc; }
                💳 Thanh toán ngay
              </button>`;
         } else if (isTotNghiep) {
-          actionHtml = `<span style="font-size:13px;font-weight:700;color:#15803d;">✅ Đã hoàn thành${ngayTN ? ' (' + ngayTN + ')' : ''}</span>`;
+          actionHtml = `
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <span style="font-size:12.5px;font-weight:700;color:#15803d;">Đã hoàn thành${ngayTN ? ' (' + ngayTN + ')' : ''}</span>
+              <button type="button"
+                onclick="window.KNHoChieu && window.KNHoChieu.openStudentCertByPhieu('${item.MaPhieuDK}')"
+                style="display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid #d4a437;border-radius:8px;background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#92400e;font-size:12.5px;font-weight:800;cursor:pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg>
+                Xem chứng nhận
+              </button>
+            </div>`;
         } else if (isDaDuyet) {
           actionHtml = `<a href="javascript:void(0)" onclick="openMySchedule()" style="font-size:13px;font-weight:700;color:#0369a1;text-decoration:none;">Lịch học ›</a>`;
         } else if (isTuChoi) {
@@ -2451,37 +2676,126 @@ body { background: #f8fafc; }
 
 
     function renderHvProfile(hv, username, maHV) {
-      const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const maVaTk = maHV ? `${maHV} (${username || 'chưa có TK'})` : (username || 'Chưa cấp');
-      const hoTen = hv?.HoTen || 'Chưa cập nhật';
-      const sdt = hv?.SoDienThoai || hv?.SDT || 'Chưa cập nhật';
-      const namSinh = hv?.NamSinh || hv?.NgaySinh || 'Chưa cập nhật';
-      const sucKhoe = hv?.TinhTrangSucKhoe || 'Bình thường';
+      const dsCon = Array.isArray(hvDashboardData?.dsHocVien) ? hvDashboardData.dsHocVien : [];
+      const activeHv = hv || dsCon[0] || {};
+      const activeMaHV = activeHv.MaHV || maHV || '';
+      const maVaTk = activeMaHV ? `${activeMaHV} (${username || 'chưa có TK'})` : (username || 'Chưa cấp');
+      const hoTen = activeHv.HoTen || '';
+      const sdt = activeHv.SoDienThoai || activeHv.SDT || '';
+      const namSinh = activeHv.NamSinh || '';
+      const sucKhoe = activeHv.TinhTrangSucKhoe || 'Bình thường';
+
+      const childSwitchHtml = dsCon.length > 1
+        ? `<div class="hv-pf-field">
+            <label for="hvPfSelectChild">Chọn hồ sơ học viên thuộc tài khoản (${dsCon.length} bé)</label>
+            <select id="hvPfSelectChild" class="hv-pf-input" onchange="selectHvProfileChild(this.value)">
+              ${dsCon.map(c => `<option value="${escHvHtml(c.MaHV)}" ${c.MaHV === activeMaHV ? 'selected' : ''}>${escHvHtml(c.HoTen)} (${escHvHtml(c.MaHV)})</option>`).join('')}
+            </select>
+          </div>`
+        : '';
 
       document.getElementById('hvProfileDetail').innerHTML = `
-        <div class="hv-pf-field">
-          <label>Mã học viên / Tên đăng nhập</label>
-          <input type="text" class="hv-pf-input is-muted" value="${esc(maVaTk)}" readonly />
-        </div>
-        <div class="hv-pf-field">
-          <label>Họ và tên</label>
-          <input type="text" class="hv-pf-input is-readonly" value="${esc(hoTen)}" readonly />
-        </div>
-        <div class="hv-pf-row-2">
+        <form id="formHvProfile" onsubmit="submitHvProfile(event)" class="hv-pf-fields">
+          ${childSwitchHtml}
+          <input type="hidden" id="hvPfMaHV" value="${escHvHtml(activeMaHV)}" />
           <div class="hv-pf-field">
-            <label>Số điện thoại</label>
-            <input type="text" class="hv-pf-input is-readonly" value="${esc(sdt)}" readonly />
+            <label>Mã học viên / Tên đăng nhập</label>
+            <input type="text" class="hv-pf-input is-muted" value="${escHvHtml(maVaTk)}" readonly />
           </div>
           <div class="hv-pf-field">
-            <label>Năm sinh / Ngày sinh</label>
-            <input type="text" class="hv-pf-input is-readonly" value="${esc(namSinh)}" readonly />
+            <label for="hvPfHoTen">Họ và tên *</label>
+            <input type="text" id="hvPfHoTen" class="hv-pf-input" value="${escHvHtml(hoTen)}" required minlength="2" maxlength="100" placeholder="Nhập họ và tên học viên" />
           </div>
-        </div>
-        <div class="hv-pf-field">
-          <label>Tình trạng sức khỏe</label>
-          <input type="text" class="hv-pf-input is-readonly" value="${esc(sucKhoe)}" readonly />
-        </div>
+          <div class="hv-pf-row-2">
+            <div class="hv-pf-field">
+              <label for="hvPfSDT">Số điện thoại *</label>
+              <input type="tel" id="hvPfSDT" class="hv-pf-input" value="${escHvHtml(sdt)}" required placeholder="Bắt đầu bằng 0 (9–11 số)" />
+            </div>
+            <div class="hv-pf-field">
+              <label for="hvPfNamSinh">Năm sinh *</label>
+              <input type="number" id="hvPfNamSinh" class="hv-pf-input" value="${escHvHtml(namSinh)}" required min="1940" max="${new Date().getFullYear()}" placeholder="VD: 2016" />
+            </div>
+          </div>
+          <div class="hv-pf-field">
+            <label for="hvPfSucKhoe">Tình trạng sức khỏe</label>
+            <input type="text" id="hvPfSucKhoe" class="hv-pf-input" value="${escHvHtml(sucKhoe)}" maxlength="255" placeholder="VD: Bình thường, sợ nước, dị ứng clo..." />
+          </div>
+          <div id="hvPfMsg" style="font-size:13px;font-weight:600;display:none;"></div>
+          <div class="hv-pwd-actions">
+            <button type="submit" id="btnSaveHvProfile" class="hv-pwd-btn-save">💾 Lưu thay đổi hồ sơ</button>
+          </div>
+        </form>
       `;
+    }
+
+    function selectHvProfileChild(maHVSelected) {
+      const dsCon = Array.isArray(hvDashboardData?.dsHocVien) ? hvDashboardData.dsHocVien : [];
+      const found = dsCon.find(c => c.MaHV === maHVSelected);
+      const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
+      const user = raw ? JSON.parse(raw) : {};
+      if (found) {
+        renderHvProfile(found, user.username || user.TenDangNhap || '', found.MaHV);
+      }
+    }
+
+    async function submitHvProfile(e) {
+      e.preventDefault();
+      const maHV = document.getElementById('hvPfMaHV')?.value.trim() || '';
+      const hoTen = document.getElementById('hvPfHoTen')?.value.trim() || '';
+      const soDienThoai = document.getElementById('hvPfSDT')?.value.trim() || '';
+      const namSinh = Number(document.getElementById('hvPfNamSinh')?.value);
+      const tinhTrangSucKhoe = document.getElementById('hvPfSucKhoe')?.value.trim() || 'Bình thường';
+      const msgEl = document.getElementById('hvPfMsg');
+      const btn = document.getElementById('btnSaveHvProfile');
+
+      const showPfMsg = (text, ok) => {
+        if (!msgEl) return;
+        msgEl.textContent = text;
+        msgEl.style.color = ok ? '#15803d' : '#dc2626';
+        msgEl.style.display = 'block';
+      };
+
+      if (!hoTen || hoTen.length < 2) return showPfMsg('Vui lòng nhập đầy đủ họ và tên (tối thiểu 2 ký tự).', false);
+      if (!/^0\d{8,10}$/.test(soDienThoai)) return showPfMsg('Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 9–11 chữ số).', false);
+      const maxYear = new Date().getFullYear();
+      if (!Number.isInteger(namSinh) || namSinh < 1940 || namSinh > maxYear) {
+        return showPfMsg(`Năm sinh không hợp lệ (từ 1940 đến ${maxYear}).`, false);
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu...'; }
+      try {
+        const res = await fetch(`${API_BASE}/hocvien/ho-so`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ maHV, hoTen, soDienThoai, namSinh, tinhTrangSucKhoe })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Cập nhật hồ sơ thất bại.');
+
+        if (hvDashboardData?.hocVien && hvDashboardData.hocVien.MaHV === maHV) {
+          hvDashboardData.hocVien.HoTen = hoTen;
+          hvDashboardData.hocVien.SoDienThoai = soDienThoai;
+          hvDashboardData.hocVien.NamSinh = namSinh;
+          hvDashboardData.hocVien.TinhTrangSucKhoe = tinhTrangSucKhoe;
+          document.getElementById('hvWelcomeName').textContent = hoTen;
+          document.getElementById('hvProfileName').textContent = hoTen;
+          document.getElementById('hvAvatarChar').textContent = hoTen.charAt(0).toUpperCase();
+        }
+        if (Array.isArray(hvDashboardData?.dsHocVien)) {
+          const item = hvDashboardData.dsHocVien.find(c => c.MaHV === maHV);
+          if (item) {
+            item.HoTen = hoTen;
+            item.SoDienThoai = soDienThoai;
+            item.NamSinh = namSinh;
+            item.TinhTrangSucKhoe = tinhTrangSucKhoe;
+          }
+        }
+        showPfMsg(data.message || 'Cập nhật hồ sơ học viên thành công!', true);
+      } catch (err) {
+        showPfMsg(err.message, false);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Lưu thay đổi hồ sơ'; }
+      }
     }
 
        function openCourseCatalog() {
@@ -2514,11 +2828,28 @@ body { background: #f8fafc; }
       const secOther = document.getElementById('secOtherCourses');
       const secProfile = document.getElementById('secProfile');
       const secSchedule = document.getElementById('secSchedule');
+      const secGifts = document.getElementById('secMyGifts');
+      const secPassport = document.getElementById('secPassport');
+      const secShop = document.getElementById('hvShopSection');
+
+      document.getElementById('detailView')?.classList.add('hidden');
+      document.getElementById('catalogView')?.classList.remove('hidden');
+
+      if (secShop) secShop.style.display = 'none';
+      document.querySelectorAll('.hv-shop-hidden').forEach(el => el.classList.remove('hv-shop-hidden'));
 
       if (secMine) secMine.style.display = (view === 'all' || view === 'mine') ? 'block' : 'none';
       if (secOther) secOther.style.display = (view === 'all' || view === 'other') ? 'block' : 'none';
       if (secProfile) secProfile.style.display = (view === 'profile') ? 'block' : 'none';
       if (secSchedule) secSchedule.style.display = isSchedule ? 'block' : 'none';
+      if (secGifts) {
+        secGifts.classList.remove('hidden');
+        secGifts.style.display = (view === 'gifts') ? 'block' : 'none';
+      }
+      if (secPassport) {
+        secPassport.classList.remove('hidden');
+        secPassport.style.display = (view === 'passport') ? 'block' : 'none';
+      }
       const welcomeBox = document.querySelector('.hv-welcome-box');
       if (welcomeBox) welcomeBox.style.display = (view === 'all') ? 'block' : 'none';
 
@@ -2527,6 +2858,8 @@ body { background: #f8fafc; }
         mine: 'Khóa học của tôi',
         other: 'Khóa học khác',
         schedule: 'Thời khóa biểu',
+        gifts: 'Quà tặng của tôi',
+        passport: 'Hộ chiếu Kình Ngư',
         profile: 'Thông tin cá nhân'
       };
       const bc = document.getElementById('breadcrumb');
@@ -2541,6 +2874,12 @@ body { background: #f8fafc; }
       }
 
       if (isSchedule) renderMySchedule();
+      if (view === 'gifts' && window.KNSuKien && typeof window.KNSuKien.loadHocVienMyGifts === 'function') {
+        window.KNSuKien.loadHocVienMyGifts();
+      }
+      if (view === 'passport' && window.KNHoChieu && typeof window.KNHoChieu.loadHocVienPassport === 'function') {
+        window.KNHoChieu.loadHocVienPassport();
+      }
     }
 
 
@@ -2561,9 +2900,15 @@ body { background: #f8fafc; }
       if (!approved.length && !waitingPay.length && !pending.length && graduated.length > 0) {
         box.innerHTML = `
           <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:14px;padding:24px;text-align:center;color:#15803d;">
-            <div style="font-size:32px;margin-bottom:8px;">🎓</div>
+            <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg>
+            </div>
             <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Chúc mừng bạn đã tốt nghiệp!</div>
-            <div style="font-size:13.5px;color:#166534;">Khóa học của bạn đã hoàn thành nên lịch học cũ đã được đóng. Nếu muốn học lên nâng cao, bạn có thể đăng ký khóa mới nhé!</div>
+            <div style="font-size:13.5px;color:#166534;margin-bottom:14px;">Khóa học của bạn đã hoàn thành nên lịch học cũ đã được đóng. Nếu muốn học lên nâng cao, bạn có thể đăng ký khóa mới nhé!</div>
+            <button type="button" onclick="window.KNHoChieu && window.KNHoChieu.openStudentCertByPhieu('${graduated[0].MaPhieuDK}')" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,#0b2545,#0284c7);color:#fff;font-size:13px;font-weight:800;cursor:pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg>
+              Xem giấy chứng nhận
+            </button>
           </div>`;
         return;
       }
@@ -3607,10 +3952,14 @@ body { background: #f8fafc; }
 
       const grid = box.querySelector('.hv-shop-grid');
       list.forEach((it) => {
-        const ton = Number(it.SoLuongTon || 0);
+        const ton = Number(it.TonKho ?? it.SoLuongTon ?? 0);
+        const conHang = it.TinhTrang ? it.TinhTrang === 'ConHang' : ton > 0;
+        const donVi = it.DonViTinh ? ` / ${escHvHtml(it.DonViTinh)}` : '';
         const giaText = z.key === 'KinhDoanh'
-          ? `${Number(it.GiaBan || 0).toLocaleString('vi-VN')} đ`
+          ? `${Number(it.GiaBan || 0).toLocaleString('vi-VN')} đ${donVi}`
           : (z.key === 'HoTroHocBoi' ? 'Trang bị miễn phí tại lớp' : 'Miễn phí (Quà tặng)');
+        const imgPrimary = it.HinhAnh ? escHvHtml(it.HinhAnh) : `images/${escHvHtml(it.MaDungCu)}.jpg`;
+        const imgFallback = `images/${escHvHtml(it.MaDungCu)}.png`;
 
         const card = document.createElement('div');
         card.className = 'hv-prod-card';
@@ -3618,14 +3967,14 @@ body { background: #f8fafc; }
           <div>
             <div class="hv-prod-top">
               <span class="hv-prod-tag">${z.tag}</span>
-              <span class="hv-prod-status ${ton <= 0 ? 'out' : ''}">${ton > 0 ? 'Còn hàng' : 'Tạm hết'}</span>
+              <span class="hv-prod-status ${!conHang ? 'out' : ''}">${conHang ? `Còn hàng (${ton})` : 'Tạm hết'}</span>
             </div>
             <div class="hv-prod-img">
-              <img src="images/${it.MaDungCu}.jpg" alt="${it.TenDungCu}"
-                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.MaDungCu}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
+              <img src="${imgPrimary}" alt="${escHvHtml(it.TenDungCu)}"
+                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='${imgFallback}';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
               <span style="display:none; font-size:40px;">🏊</span>
             </div>
-            <div class="hv-prod-name">${it.TenDungCu}</div>
+            <div class="hv-prod-name">${escHvHtml(it.TenDungCu)}</div>
             <div class="hv-prod-price">${giaText}</div>
           </div>
           <div class="hv-prod-note">${z.note}</div>
@@ -3653,7 +4002,7 @@ body { background: #f8fafc; }
     });
 
     try {
-      const res = await fetch('/api/kho/tonghop');
+      const res = await fetch('/api/public/gianhang');
       const data = await res.json();
       hvShopItems = Array.isArray(data.dungCu) ? data.dungCu : [];
       renderHvShop();
@@ -4264,6 +4613,8 @@ body { background: #f8fafc; }
     book: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
     grid: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
     calendar: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    gift: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg>',
+    passport: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 16h8"/></svg>',
     bag: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
     user: '<svg class="kn-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
     search: '<svg class="kn-svg-ico" viewBox="0 0 24 24" style="color:#64748b"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
@@ -4277,10 +4628,10 @@ body { background: #f8fafc; }
   }
 
   function applyFixes() {
-    // 1. Tự động sửa lỗi thiếu thẻ đóng </div> của .hv-welcome-box
+    // 1. Tự động sửa lỗi thiếu thẻ đóng </div> của .hv-welcome-box (bảo vệ mọi section con)
     const welcomeBox = document.querySelector('.hv-welcome-box');
     if (welcomeBox && welcomeBox.parentElement) {
-      ['secMyCourses', 'secProfile', 'secSchedule', 'secOtherCourses'].forEach((id) => {
+      ['secMyCourses', 'secProfile', 'secSchedule', 'secMyGifts', 'secPassport', 'secOtherCourses'].forEach((id) => {
         const sec = document.getElementById(id);
         if (sec && welcomeBox.contains(sec)) {
           welcomeBox.parentElement.appendChild(sec);
@@ -4299,12 +4650,14 @@ body { background: #f8fafc; }
       el.innerHTML = `${topIcons[idx] || ''}<span>${text}</span>`;
     });
 
-    // 3. Thay emoji trong Sidebar Menu (giữ nguyên badge số đếm)
+    // 3. Thay emoji trong Sidebar Menu (giữ nguyên badge số đếm & hỗ trợ đủ Quà tặng + Hộ chiếu)
     const navMap = {
       all: ICONS.home,
       mine: ICONS.book,
       other: ICONS.grid,
       schedule: ICONS.calendar,
+      gifts: ICONS.gift,
+      passport: ICONS.passport,
       shop: ICONS.bag,
       profile: ICONS.user
     };
@@ -4312,11 +4665,13 @@ body { background: #f8fafc; }
       const view = btn.dataset.view;
       const badge = btn.querySelector('.hv-nav-badge');
       const badgeHtml = badge ? badge.outerHTML : '';
-      const rawText = Array.from(btn.childNodes)
+      const directText = Array.from(btn.childNodes)
         .filter((n) => n.nodeType === 3)
         .map((n) => n.textContent)
-        .join(' ');
-      const cleanText = stripEmoji(rawText);
+        .join(' ')
+        .trim();
+      const spanText = (btn.querySelector('span:not(.hv-nav-badge)')?.textContent || '').trim();
+      const cleanText = stripEmoji(directText || spanText);
       btn.innerHTML = `${navMap[view] || ''}<span>${cleanText}</span>${badgeHtml}`;
     });
 
@@ -4580,7 +4935,7 @@ function openStudentQrModal() {
       showMsg(err.message, false);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Xác nhận đổi mật khẩu';
+      btn.textContent = 'Lưu mật khẩu mới';
     }
   }
 </script>
@@ -5098,27 +5453,33 @@ function openStudentQrModal() {
     const list = [...(data.lichSu || [])].reverse();
 
     const noteHtml = data.nhanXetHLV
-      ? `<div class="kn-hlv-note"><b>💬 Nhận xét của HLV:</b> ${data.nhanXetHLV}</div>`
+      ? `<div class="kn-hlv-note"><b>💬 Nhận xét của HLV:</b> ${escHvHtml(data.nhanXetHLV)}</div>`
       : '';
 
     const timelineHtml = list.length
       ? `<div class="kn-timeline">
           ${list.map(item => {
-            const cls = item.loai === 'HocBu' ? 'is-makeup' : (item.loai === 'HocBoSung' ? 'is-extra' : '');
-            const tag = item.loai === 'HocBu'
+            const isBoSung = item.loai === 'HocBoSung' || item.loai === 'BoSung' || item.loaiBuoi === 'BoSung';
+            const isHocBu = !isBoSung && (item.loai === 'HocBu' || item.loaiBuoi === 'HocBu');
+            const cls = isHocBu ? 'is-makeup' : (isBoSung ? 'is-extra' : '');
+            const tag = isHocBu
               ? '<span class="kn-tl-tag bu">🔄 Học bù</span>'
-              : (item.loai === 'HocBoSung'
+              : (isBoSung
                 ? '<span class="kn-tl-tag ext">✨ Bổ sung 16+</span>'
                 : '<span class="kn-tl-tag reg">🏊 Chính khóa</span>');
+            const skillNoteHtml = item.ghiChuKyNang
+              ? `<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#f0f9ff;border-left:3px solid #0284c7;font-size:12px;color:#0f172a;"><b>📝 Ghi chú kỹ năng:</b> ${escHvHtml(item.ghiChuKyNang)}</div>`
+              : '';
             return `
               <div class="kn-tl-item ${cls}">
-                <div>
+                <div style="flex:1;min-width:0;">
                   <div style="font-size:13.5px;font-weight:800;color:#0f172a;">
-                    Buổi ${item.buoiThu} • ${fmtNgayVN(item.ngay)}
+                    Buổi ${Number(item.buoiThu || 0)} • ${escHvHtml(fmtNgayVN(item.ngay))}
                   </div>
                   <div style="font-size:12px;color:#64748b;margin-top:2px;">
-                    ⏰ ${item.tenCa}${item.khungGio ? ' (' + item.khungGio + ')' : ''} • 👨‍🏫 ${item.tenGV}
+                    ⏰ ${escHvHtml(item.tenCa)}${item.khungGio ? ' (' + escHvHtml(item.khungGio) + ')' : ''} • 👨‍🏫 ${escHvHtml(item.tenGV)}
                   </div>
+                  ${skillNoteHtml}
                 </div>
                 ${tag}
               </div>
@@ -5247,25 +5608,51 @@ function openStudentQrModal() {
         const q = byPdk.get(pdk);
         if (!q) return;
 
-        const isChoNhan = q.TrangThai === 'ChoNhan';
-        const ngay = q.NgayPhat ? new Date(q.NgayPhat).toLocaleDateString('vi-VN') : '';
         const box = document.createElement('div');
         box.className = 'kn-hv-gift-box';
-        box.style.cssText = isChoNhan
-          ? 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'
-          : 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
 
-        box.innerHTML = `
-          <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
-            <div style="font-weight:800;color:${isChoNhan ? '#b45309' : '#15803d'};">
-              ${isChoNhan ? '🎁 Quà ưu đãi • Chờ nhận' : '✅ Quà ưu đãi • Đã nhận'}
+        if (q.NguonQua === 'SuKien') {
+          const st = window.KNSuKien ? window.KNSuKien.getGiftStatusMeta(q.TrangThaiNhan || q.TrangThai) : { label: q.TrangThaiNhan, cls: 'sk-badge-ready', iconName: 'gift' };
+          const icoTicket = window.KNSuKien ? window.KNSuKien.icon('ticket') : '';
+          const icoSt = window.KNSuKien ? window.KNSuKien.icon(st.iconName) : '';
+          const icoCopy = window.KNSuKien ? window.KNSuKien.icon('copy') : '';
+          box.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#f0f9ff,#fffbeb);border:1.5px solid #7dd3fc;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
+          box.innerHTML = `
+            <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;color:#0369a1;display:inline-flex;align-items:center;gap:5px;">${icoTicket} ${escHtml(q.TenSuKien || 'Quà sự kiện')}</span>
+                <span class="sk-badge ${st.cls}" style="font-size:10.5px;padding:2px 8px;">${icoSt} ${escHtml(st.label)}</span>
+              </div>
+              <div><b>${escHtml(q.TenDungCu)}</b> × ${Number(q.SoLuong || 1)} • Mã: <strong style="font-family:ui-monospace,Consolas,monospace;">${escHtml(q.MaNhanQua || '')}</strong></div>
             </div>
-            <div><b>${escHtml(q.TenDungCu)}</b> × ${q.SoLuongPhat} (Phiếu #PQ${q.MaPhatQua}${!isChoNhan && ngay ? ' • ' + ngay : ''})</div>
-          </div>
-          ${isChoNhan
-            ? `<button type="button" onclick="moModalQrQuaTang(${q.MaPhatQua})" style="padding:7px 11px;border:none;border-radius:9px;background:#d97706;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">📱 Mã QR nhận quà</button>`
-            : `<button type="button" onclick="moModalQrQuaTang(${q.MaPhatQua})" style="padding:6px 10px;border:1px solid #86efac;border-radius:9px;background:#fff;color:#15803d;font-size:12px;font-weight:700;cursor:pointer;">Xem phiếu quà</button>`
-          }`;
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="sk-copy-btn" data-card-copy="${escHtml(q.MaNhanQua || '')}">${icoCopy} Sao chép mã</button>
+              <button type="button" onclick="switchHvView('gifts')" style="padding:6px 10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Xem vé quà</button>
+            </div>`;
+          const copyBtn = box.querySelector('[data-card-copy]');
+          if (copyBtn && window.KNSuKien) {
+            copyBtn.addEventListener('click', () => window.KNSuKien.copyText(copyBtn.getAttribute('data-card-copy'), copyBtn));
+          }
+        } else {
+          const isChoNhan = q.TrangThai === 'ChoNhan';
+          const ngay = q.NgayPhat ? new Date(q.NgayPhat).toLocaleDateString('vi-VN') : '';
+          const safeId = escHtml(String(q.MaPhatQua));
+          box.style.cssText = isChoNhan
+            ? 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'
+            : 'margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;';
+
+          box.innerHTML = `
+            <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
+              <div style="font-weight:800;color:${isChoNhan ? '#b45309' : '#15803d'};">
+                ${isChoNhan ? '🎁 Quà ưu đãi • Chờ nhận' : '✅ Quà ưu đãi • Đã nhận'}
+              </div>
+              <div><b>${escHtml(q.TenDungCu)}</b> × ${q.SoLuongPhat} (Phiếu #PQ${safeId}${!isChoNhan && ngay ? ' • ' + ngay : ''})</div>
+            </div>
+            ${isChoNhan
+              ? `<button type="button" onclick="moModalQrQuaTang('${safeId}')" style="padding:7px 11px;border:none;border-radius:9px;background:#d97706;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">📱 Mã QR nhận quà</button>`
+              : `<button type="button" onclick="moModalQrQuaTang('${safeId}')" style="padding:6px 10px;border:1px solid #86efac;border-radius:9px;background:#fff;color:#15803d;font-size:12px;font-weight:700;cursor:pointer;">Xem phiếu quà</button>`
+            }`;
+        }
         card.appendChild(box);
       });
     } catch (_) {}
@@ -5359,13 +5746,43 @@ function openStudentQrModal() {
     });
   }
 
+  function syncMakeupChildFilter() {
+    const sel = document.getElementById('hvMakeupChildFilter');
+    if (!sel) return '';
+    const dsCon = Array.isArray(window.hvDashboardData?.dsHocVien)
+      ? window.hvDashboardData.dsHocVien
+      : (typeof hvDashboardData !== 'undefined' && Array.isArray(hvDashboardData?.dsHocVien) ? hvDashboardData.dsHocVien : []);
+    if (dsCon.length <= 1) {
+      sel.style.display = 'none';
+      return '';
+    }
+    const prev = sel.value || 'ALL';
+    if (!sel.dataset.populated || sel.options.length !== dsCon.length + 1) {
+      sel.innerHTML = `<option value="ALL">👨‍👩‍👧‍👦 Tất cả các bé (${dsCon.length})</option>` +
+        dsCon.map(c => `<option value="${escHB(c.MaHV)}">👶 ${escHB(c.HoTen)} (${escHB(c.MaHV)})</option>`).join('');
+      sel.value = dsCon.some(c => c.MaHV === prev) ? prev : 'ALL';
+      sel.dataset.populated = '1';
+    }
+    sel.style.display = 'inline-block';
+    return sel.value || 'ALL';
+  }
+
   window.loadHvMakeupSchedule = async function () {
     const body = document.getElementById('hvMakeupScheduleBody');
     const iden = getHvIdentity();
     if (!iden.maHV && !iden.username) return;
 
+    const selectedChild = syncMakeupChildFilter();
+    const queryObj = {};
+    if (selectedChild) {
+      queryObj.maHV = selectedChild;
+    } else if (iden.maHV) {
+      queryObj.maHV = iden.maHV;
+    }
+    if (iden.username) queryObj.username = iden.username;
+
     try {
-      const qs = new URLSearchParams(iden).toString();
+      const qs = new URLSearchParams(queryObj).toString();
       const res = await fetch(`${window.location.origin}/api/hocvien/lich-hoc-bu?${qs}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Lỗi tải lịch học bù');
@@ -5385,18 +5802,28 @@ function openStudentQrModal() {
         const borderCol = isActive ? '#86efac' : (item.TrangThaiCode === 'CHO' ? '#fcd34d' : '#e2e8f0');
         const bgCol = isActive ? '#f0fdf4' : (item.TrangThaiCode === 'CHO' ? '#fffbeb' : '#ffffff');
         const caText = [item.TenCaBu || item.MaCaBu || 'Chưa xếp ca', item.KhungGio ? `(${item.KhungGio})` : ''].filter(Boolean).join(' ');
+        const maPhieuDKClean = Array.isArray(item.MaPhieuDK) ? (item.MaPhieuDK[0] || '') : (item.MaPhieuDK || '');
+        const lyDoText = String(item.LyDo || item.GhiChu || '').trim();
+        const childLine = (selectedChild === 'ALL' && item.TenHocVien)
+          ? `<div>👶 <b>Học viên:</b> ${escHB(item.TenHocVien)}${item.MaHV ? ` (${escHB(item.MaHV)})` : ''}</div>`
+          : '';
 
         return `
           <div style="background:${bgCol};border:1.5px solid ${borderCol};border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-              <div style="font-weight:800;color:#0f172a;font-size:14.5px;">📅 ${escHB(fmtDateWithDay(item.NgayHocBu))}</div>
+              <div>
+                <div style="font-weight:800;color:#0f172a;font-size:14.5px;">📅 ${escHB(fmtDateWithDay(item.NgayHocBu))}</div>
+                <div style="font-size:11.5px;color:#64748b;margin-top:2px;">Mã phiếu bù: <b>${escHB(item.MaPhieuHB || '')}</b>${maPhieuDKClean ? ` • Phiếu ĐK: <b>${escHB(maPhieuDKClean)}</b>` : ''}</div>
+              </div>
               ${renderStatusPill(item.TrangThaiCode)}
             </div>
             <div style="font-size:13px;color:#334155;line-height:1.55;">
+              ${childLine}
               <div>⏰ <b>Ca bơi:</b> ${escHB(caText)}</div>
               <div>🏊 <b>Lớp ghép bù:</b> ${escHB(item.MaLopBu || 'Chờ phân lớp')} • ${escHB(item.TenKhoaHoc)}</div>
               <div>👨‍🏫 <b>Huấn luyện viên:</b> ${escHB(item.TenHLVBu)}</div>
-              ${item.NgayNghi ? `<div style="color:#64748b;font-size:12.5px;">📌 Bù cho buổi nghỉ ngày ${escHB(fmtDateWithDay(item.NgayNghi))}${item.LyDo ? ' • ' + escHB(item.LyDo) : ''}</div>` : ''}
+              ${item.NgayNghi ? `<div style="color:#64748b;font-size:12.5px;">📌 Bù cho buổi nghỉ ngày ${escHB(fmtDateWithDay(item.NgayNghi))}</div>` : ''}
+              ${lyDoText ? `<div style="color:#475569;font-size:12.5px;margin-top:2px;">💬 <b>Lý do / Ghi chú:</b> ${escHB(lyDoText)}</div>` : ''}
             </div>
             ${isActive ? '<div style="font-size:12px;color:#166534;background:#dcfce7;padding:7px 10px;border-radius:8px;">💡 Vui lòng đến bể sớm 10 phút và quét mã QR điểm danh khi vào buổi học bù.</div>' : ''}
           </div>`;
@@ -5428,6 +5855,32 @@ function openStudentQrModal() {
   }, 400);
 })();
 </script>
+<<<<<<< HEAD
 <script src="hoivien-portal.js"></script>
+=======
+<script src="su-kien.js"></script>
+<script src="ho-chieu.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.KNSuKien) return;
+    window.KNSuKien.initHocVienEvents({
+      onClickRegister: function (ev) {
+        if (typeof openCourseCatalog === 'function') openCourseCatalog();
+        if (typeof switchHvView === 'function') switchHvView('other');
+        // Tự chọn pill lọc Trẻ em nếu sự kiện chỉ áp dụng cho lớp Trẻ em
+        if (ev && ev.LoaiLopApDung) {
+          const targetKey = window.KNSuKien.normalizeLoaiLop(ev.LoaiLopApDung);
+          const pills = Array.from(document.querySelectorAll('#pillCategories button, #pillCategories .pill-btn'));
+          const matchPill = pills.find(p => window.KNSuKien.normalizeLoaiLop(p.textContent) === targetKey);
+          if (matchPill) matchPill.click();
+        }
+        const secOther = document.getElementById('secOtherCourses');
+        if (secOther) secOther.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    window.KNSuKien.loadHocVienMyGifts();
+  });
+</script>
+>>>>>>> a74d9432a8f7455dd48af082c77d2db5407d18d3
 </body>
 </html>

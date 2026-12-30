@@ -138,22 +138,55 @@
       try {
         const raw = localStorage.getItem('currentUser') || localStorage.getItem('user');
         if (!raw) {
+          window.__tkbBlocked = true;
           window.location.replace('login.html');
           return;
         }
         const u = JSON.parse(raw);
         const role = String(u.role || u.VaiTro || u.vaiTro || '').trim().toLowerCase();
         if (role !== 'quanly' && role !== 'admin') {
+          window.__tkbBlocked = true;
           alert('Trang Thời khóa biểu toàn trung tâm chỉ dành cho Quản lý!');
           window.location.replace(role === 'giaovien' || role === 'hlv' ? 'giaovien.html' : 'hocvien.html');
         }
       } catch {
+        window.__tkbBlocked = true;
         window.location.replace('login.html');
       }
     })();
 
+        function escTkb(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
-        const API_BASE = 'http://localhost:3000/api';
+        (function installSessionGuardTKB() {
+            if (window.__knFetchGuardInstalled) return;
+            window.__knFetchGuardInstalled = true;
+            let handled401 = false;
+            const origFetch = window.fetch.bind(window);
+            window.fetch = async function (...args) {
+                const res = await origFetch(...args);
+                try {
+                    const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+                    if (rawUrl.includes('/api/') && res.status === 401 && !handled401) {
+                        handled401 = true;
+                        localStorage.removeItem('currentUser');
+                        localStorage.removeItem('user');
+                        alert('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+                        window.location.replace('login.html');
+                    }
+                } catch (_) {}
+                return res;
+            };
+        })();
+
+
+        const API_BASE = (window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin) + '/api';
         let cacheCoDinh = null;
 
         // Dữ liệu mẫu dự phòng (chỉ dùng khi chưa bật server.js)
@@ -192,10 +225,10 @@
             const isFlex = lop.NhomNgayHoc === 'LinhHoat';
             return `
                 <div class="class-box ${isFlex ? 'linh-hoat' : ''}">
-                    <div class="class-title">LOP${String(lop.MaLop).padStart(2, '0')} - ${lop.TenKhoaHoc}</div>
+                    <div class="class-title">${escTkb(String(lop.MaLop).startsWith('LOP') ? lop.MaLop : 'LOP' + String(lop.MaLop).padStart(2, '0'))} - ${escTkb(lop.TenKhoaHoc)}</div>
                     <div class="class-meta">
-                        <span>HLV ${lop.TenHLV}</span> |
-                        <span>Sĩ số: <b>${lop.SiSoHienTai}/${lop.SiSoToiDa}</b></span>
+                        <span>HLV ${escTkb(lop.TenHLV)}</span> |
+                        <span>Sĩ số: <b>${Number(lop.SiSoHienTai || 0)}/${Number(lop.SiSoToiDa || 0)}</b></span>
                         <span class="badge ${isFull ? 'badge-full' : 'badge-open'}">${isFull ? 'Đã đầy' : 'Đang mở'}</span>
                         ${isFlex ? '<span class="badge badge-flex">Linh hoạt</span>' : ''}
                     </div>
@@ -307,7 +340,7 @@
                 const buHtml = bus.length
                     ? `<div class="bu-list">
                             <span class="badge badge-bu">+${bus.length} học viên học bù</span>
-                            ${bus.map(b => `<div class="bu-item">• <b>${b.TenHocVien}</b> (từ LOP${String(b.MaLopGoc || 0).padStart(2, '0')}) — ${b.GhiChu || 'Học bù'}</div>`).join('')}
+                            ${bus.map(b => `<div class="bu-item">• <b>${escTkb(b.TenHocVien)}</b> (từ ${escTkb(String(b.MaLopGoc || '').startsWith('LOP') ? b.MaLopGoc : 'LOP' + String(b.MaLopGoc || 0).padStart(2, '0'))}) — ${escTkb(b.GhiChu || 'Học bù')}</div>`).join('')}
                        </div>`
                     : `<span class="empty-text">Không có học bù</span>`;
 
@@ -324,10 +357,12 @@
             document.getElementById('tbodyTheoNgay').innerHTML = html;
         }
 
-        // Khởi chạy mặc định
+        // Khởi chạy mặc định (chỉ tải API khi đã xác thực đúng quyền Quản lý)
         const todayIso = new Date().toISOString().slice(0, 10);
         document.getElementById('datePicker').value = todayIso;
-        loadCoDinh();
+        if (!window.__tkbBlocked) {
+            loadCoDinh();
+        }
     </script>
 </body>
 </html>
