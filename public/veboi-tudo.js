@@ -404,85 +404,185 @@
 
       ${hv.CongNo > 0 ? `<div style="background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;padding:8px 10px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:10px;">⚠️ Tài khoản đang có công nợ: ${fmt(hv.CongNo)}</div>` : ''}
 
+            ${(() => {
+        const defCheDo = theList.length ? ('THE_BOI|' + theList[0].MaThe) : (hv.LuotBoiTangConLai > 0 ? 'LUOT_TANG|' : (hv.DangHocKhoaBoi ? 'HOC_VIEN_LOP|' : 'VE_LE|'));
+        const defNL = defCheDo === 'VE_LE|' ? 1 : 0;
+        ensureCheckinState('HV:' + hv.MaHV, defCheDo, defNL);
+        const [cdCur, subCur] = (state.ckCheDo || defCheDo).split('|');
+        const theCur = cdCur === 'THE_BOI' ? theList.find(t => String(t.MaThe) === String(subCur)) : null;
+        const maxLuotThe = (theCur && theCur.SoLuotConLai !== null) ? Number(theCur.SoLuotConLai) : 1;
+        if (state.ckLuotThe > maxLuotThe) state.ckLuotThe = Math.max(1, maxLuotThe);
+        const slNL = Number(state.ckNL || 0);
+        const slTE = Number(state.ckTE || 0);
+        const hangCode = hv.HangThanhVien || 'Chuan';
+        const pctGiam = ({ Bac: 5, Vang: 10, KimCuong: 15 }[hangCode] || 0);
+        const tienVeGoc = slNL * 50000 + slTE * 35000;
+        const tienVeEst = Math.round(tienVeGoc * (100 - pctGiam) / 100);
+        const phiTuThuc = (coThueTu && cdCur !== 'HOC_VIEN_LOP') ? phiTu : 0;
+        const cocThuc = (coThueTu && cdCur !== 'HOC_VIEN_LOP') ? tienCoc : 0;
+        const tongThuEst = tienVeEst + phiTuThuc + cocThuc;
+        const moTaArr = [];
+        if (slNL > 0) moTaArr.push(slNL + ' NL');
+        if (slTE > 0) moTaArr.push(slTE + ' TE');
+        const moTaStr = moTaArr.join(' + ');
+        return `
       <div style="margin-bottom:10px;">
         <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">1. Chọn hình thức vào bể:</label>
-        <select id="vbCheDoVao" class="vb-input" style="width:100%;" onchange="VB.updateCheckinPreview()">
-          ${theList.map(t => `<option value="THE_BOI|${esc(t.MaThe)}">✅ Duyệt ${esc(t.TenGoi)} (${t.SoLuotConLai === null ? 'Không giới hạn' : 'Còn ' + t.SoLuotConLai + ' lượt'})</option>`).join('')}
-          ${hv.LuotBoiTangConLai > 0 ? `<option value="LUOT_TANG|">🎁 Dùng lượt bơi tặng hạng (${hv.LuotBoiTangConLai} lượt)</option>` : ''}
-          ${hv.DangHocKhoaBoi ? `<option value="HOC_VIEN_LOP|">🎓 Học viên đi học đúng ca (Miễn phí vé & tủ)</option>` : ''}
-          <option value="VE_LE|VE_NGUOILON">🎟️ Mua Vé lượt Người lớn (50.000đ - tự giảm theo hạng)</option>
-          <option value="VE_LE|VE_TREEM">🧒 Mua Vé lượt Trẻ em < 1m3 (35.000đ - tự giảm theo hạng)</option>
+        <select id="vbCheDoVao" class="vb-input" style="width:100%;" onchange="VB.onChangeCheDo(this.value)">
+          ${theList.map(t => `<option value="THE_BOI|${esc(t.MaThe)}" ${state.ckCheDo === ('THE_BOI|' + t.MaThe) ? 'selected' : ''}>✅ Duyệt ${esc(t.TenGoi)} (${t.SoLuotConLai === null ? 'Không giới hạn' : 'Còn ' + t.SoLuotConLai + ' lượt'})</option>`).join('')}
+          ${hv.LuotBoiTangConLai > 0 ? `<option value="LUOT_TANG|" ${state.ckCheDo === 'LUOT_TANG|' ? 'selected' : ''}>🎁 Dùng lượt bơi tặng hạng (${hv.LuotBoiTangConLai} lượt)</option>` : ''}
+          ${hv.DangHocKhoaBoi ? `<option value="HOC_VIEN_LOP|" ${state.ckCheDo === 'HOC_VIEN_LOP|' ? 'selected' : ''}>🎓 Học viên đi học đúng ca (Miễn phí vé & tủ)</option>` : ''}
+          <option value="VE_LE|" ${cdCur === 'VE_LE' ? 'selected' : ''}>🎟️ Mua Vé lượt ngày (chọn số lượng bên dưới — tự giảm theo hạng)</option>
         </select>
+      </div>
+
+      ${(theCur && theCur.SoLuotConLai !== null && theCur.SoLuotConLai > 1) ? `
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 11px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12.5px;font-weight:700;color:#166534;">Số lượt trừ từ thẻ (tối đa ${maxLuotThe}):</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckLuotThe', -1, 1, ${maxLuotThe})">-</button>
+          <b style="min-width:22px;text-align:center;">${state.ckLuotThe}</b>
+          <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckLuotThe', 1, 1, ${maxLuotThe})">+</button>
+        </div>
+      </div>` : ''}
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">${cdCur === 'VE_LE' ? 'Chọn số lượng vé (ghép nhiều loại):' : 'Mua thêm vé lẻ cho người đi cùng (tùy chọn):'}</div>
+        <div class="vb-row-between" style="margin-bottom:6px;">
+          <span style="font-size:12.5px;">🎟️ Vé lượt Người lớn <small style="color:#64748b;">(50.000đ)</small></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckNL', -1, 0, 20)">-</button>
+            <b style="min-width:22px;text-align:center;">${slNL}</b>
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckNL', 1, 0, 20)">+</button>
+          </div>
+        </div>
+        <div class="vb-row-between">
+          <span style="font-size:12.5px;">🧒 Vé lượt Trẻ em &lt; 1m3 <small style="color:#64748b;">(35.000đ)</small></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckTE', -1, 0, 20)">-</button>
+            <b style="min-width:22px;text-align:center;">${slTE}</b>
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckTE', 1, 0, 20)">+</button>
+          </div>
+        </div>
       </div>
 
       <div style="margin-bottom:10px;">
         <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click ô màu xanh bên trái):</label>
-        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:${targetVong ? '#0369a1' : '#dc2626'};">
-          ${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu}` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}
+        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;">
+          <span>${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu}` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}</span>
+          ${state.selectedTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ tủ</button>` : ''}
         </div>
       </div>
 
       <div style="margin-bottom:10px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">3. Phương thức thanh toán (nếu phát sinh phí vào):</label>
-        <select id="vbPhuongThucVao" class="vb-input" style="width:100%;">
-          <option value="TienMat">💵 Tiền mặt</option>
-          <option value="ChuyenKhoan">🏦 Chuyển khoản VietQR</option>
-          ${hv.DaKichHoatVi ? `<option value="ViTraTruoc">💳 Trừ Ví trả trước (${fmt(hv.SoDuVi)})</option>` : ''}
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">3. Phương thức thanh toán:</label>
+        <select id="vbPhuongThucVao" class="vb-input" style="width:100%;" onchange="state.ckPT=this.value">
+          <option value="TienMat" ${state.ckPT === 'TienMat' ? 'selected' : ''}>💵 Tiền mặt</option>
+          <option value="ChuyenKhoan" ${state.ckPT === 'ChuyenKhoan' ? 'selected' : ''}>🏦 Chuyển khoản VietQR</option>
+          ${hv.DaKichHoatVi ? `<option value="ViTraTruoc" ${state.ckPT === 'ViTraTruoc' ? 'selected' : ''}>💳 Trừ Ví trả trước (${fmt(hv.SoDuVi)})</option>` : ''}
         </select>
       </div>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">
-        <div class="vb-row-between"><span>Phí thuê tủ (${coThueTu ? state.selectedTu : 'Không thuê'}):</span><b>${phiTu === 0 ? '0 đ (Miễn phí)' : fmt(phiTu)}</b></div>
-        <div class="vb-row-between"><span>Tiền cọc khóa & vòng:</span><b>${tienCoc === 0 ? '0 đ (Miễn cọc)' : fmt(tienCoc)}</b></div>
-        <div style="font-size:11.5px;color:#64748b;margin-top:4px;">* Phí vé + phí tủ + cọc thu ngay lúc giao vòng tay. Nước uống phát sinh chốt lúc trả vòng.</div>
+        <div class="vb-row-between"><span>Tiền vé vào bể${moTaStr ? ` (${moTaStr})` : ''}${pctGiam > 0 && tienVeGoc > 0 ? ` <small style="color:#059669;">(-${pctGiam}%)</small>` : ''}:</span><b>${fmt(tienVeEst)}</b></div>
+        <div class="vb-row-between"><span>Phí thuê tủ (${coThueTu ? state.selectedTu : 'Không thuê'}):</span><b>${phiTuThuc === 0 ? '0 đ (Miễn phí)' : fmt(phiTuThuc)}</b></div>
+        <div class="vb-row-between"><span>Tiền cọc khóa & vòng:</span><b>${cocThuc === 0 ? '0 đ (Miễn cọc)' : fmt(cocThuc)}</b></div>
+        <div class="vb-row-between" style="border-top:1px dashed #cbd5e1;padding-top:6px;margin-top:6px;font-size:15px;color:#0f766e;">
+          <b>Tổng thu tạm tính:</b><b>${fmt(tongThuEst)}</b>
+        </div>
       </div>
 
       <div style="display:flex;gap:8px;">
-        <button class="vb-btn vb-btn-green" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinHV()">✅ Xác nhận Check-in & Giao vòng</button>
+        <button class="vb-btn vb-btn-green" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinHV()">✅ Xác nhận Check-in${coThueTu ? ' & Giao vòng' : ''}</button>
         <button class="vb-btn vb-btn-soft" onclick="VB.resetRight()">Hủy</button>
-      </div>
+      </div>`;
+      })()}
     `;
   }
 
+    function ensureCheckinState(key, defCheDo, defNL) {
+    if (state._ckKey !== key) {
+      state._ckKey = key;
+      state.ckCheDo = defCheDo;
+      state.ckNL = defNL;
+      state.ckTE = 0;
+      state.ckLuotThe = 1;
+      state.ckPT = 'TienMat';
+      state.ckTenVL = '';
+    }
+  }
+
   function renderCheckinVangLaiPanel() {
-    const targetVong = state.selectedTu || 'KHONG-TU';
+    ensureCheckinState('VL', 'VE_LE|', 1);
     const coThueTu = Boolean(state.selectedTu);
+    const slNL = Number(state.ckNL || 0);
+    const slTE = Number(state.ckTE || 0);
+    const tienVe = slNL * 50000 + slTE * 35000;
+    const phiTu = coThueTu ? 10000 : 0;
+    const tienCoc = coThueTu ? 50000 : 0;
+    const tongThu = tienVe + phiTu + tienCoc;
+    const moTaArr = [];
+    if (slNL > 0) moTaArr.push(slNL + ' NL');
+    if (slTE > 0) moTaArr.push(slTE + ' TE');
+    const moTaStr = moTaArr.join(' + ') || 'Chưa chọn';
     return `
       <div style="background:#b45309;color:#fff;padding:12px 15px;border-radius:12px;margin-bottom:12px;">
         <div style="font-weight:800;font-size:15.5px;">🚶 Check-in Khách vãng lai (Bơi buổi lẻ)</div>
-        <div style="font-size:12px;opacity:0.92;margin-top:2px;">Thu vé + phí tủ + cọc 50.000đ ngay lúc giao vòng tay QR</div>
+        <div style="font-size:12px;opacity:0.92;margin-top:2px;">Mua nhiều vé / ghép Người lớn & Trẻ em trong 1 lượt</div>
       </div>
 
       <div style="margin-bottom:10px;">
         <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Tên ghi chú (tùy chọn):</label>
-        <input id="vbTenVL" class="vb-input" style="width:100%;" placeholder="VD: Anh khách áo xanh / Nhóm 2 người" />
+        <input id="vbTenVL" class="vb-input" style="width:100%;" value="${esc(state.ckTenVL || '')}" oninput="state.ckTenVL=this.value" placeholder="VD: Gia đình anh Hùng / Nhóm 3 người" />
       </div>
 
-      <div style="margin-bottom:10px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Chọn loại vé lượt ngày:</label>
-        <select id="vbGoiVL" class="vb-input" style="width:100%;" onchange="VB.updateVLTotal()">
-          <option value="VE_NGUOILON" data-gia="50000">Vé lượt Người lớn — 50.000 đ</option>
-          <option value="VE_TREEM" data-gia="35000">Vé lượt Trẻ em (< 1m3) — 35.000 đ</option>
-        </select>
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Tủ đồ / Vòng tay QR (click ô màu xanh bên trái):</label>
-        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:${targetVong ? '#0369a1' : '#dc2626'};">
-          ${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu} (+10.000đ tủ)` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:7px;">1. Chọn số lượng vé lượt ngày:</div>
+        <div class="vb-row-between" style="margin-bottom:7px;">
+          <span style="font-size:13px;">🎟️ Vé lượt Người lớn <small style="color:#64748b;">(50.000 đ)</small></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckNL', -1, 0, 20)">-</button>
+            <b style="min-width:22px;text-align:center;">${slNL}</b>
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckNL', 1, 0, 20)">+</button>
+          </div>
+        </div>
+        <div class="vb-row-between">
+          <span style="font-size:13px;">🧒 Vé lượt Trẻ em &lt; 1m3 <small style="color:#64748b;">(35.000 đ)</small></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckTE', -1, 0, 20)">-</button>
+            <b style="min-width:22px;text-align:center;">${slTE}</b>
+            <button type="button" class="vb-btn vb-btn-soft" style="padding:2px 10px;" onclick="VB.adjQty('ckTE', 1, 0, 20)">+</button>
+          </div>
         </div>
       </div>
 
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">2. Tủ đồ / Vòng tay QR (click ô màu xanh bên trái):</label>
+        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;font-weight:700;color:#0369a1;display:flex;justify-content:space-between;align-items:center;">
+          <span>${state.selectedTu ? `🔑 Tủ đồ & Vòng QR: ${state.selectedTu} (+10.000đ tủ)` : '🏊 Không thuê tủ (0đ tủ • Không cần vòng tay)'}</span>
+          ${state.selectedTu ? `<button type="button" onclick="VB.clearTu()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕ Bỏ tủ</button>` : ''}
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">3. Phương thức thanh toán:</label>
+        <select id="vbPhuongThucVL" class="vb-input" style="width:100%;" onchange="state.ckPT=this.value">
+          <option value="TienMat" ${state.ckPT === 'TienMat' ? 'selected' : ''}>💵 Tiền mặt</option>
+          <option value="ChuyenKhoan" ${state.ckPT === 'ChuyenKhoan' ? 'selected' : ''}>🏦 Chuyển khoản VietQR</option>
+        </select>
+      </div>
+
       <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:12px;">
-        <div class="vb-row-between"><span>Phí thuê tủ:</span><b>${coThueTu ? '10.000 đ' : '0 đ'}</b></div>
-        <div class="vb-row-between"><span>Tiền cọc vòng/khóa (hoàn lúc về):</span><b>50.000 đ</b></div>
+        <div class="vb-row-between"><span>Tiền vé (${moTaStr}):</span><b>${fmt(tienVe)}</b></div>
+        <div class="vb-row-between"><span>Phí thuê tủ:</span><b>${fmt(phiTu)}</b></div>
+        <div class="vb-row-between"><span>Tiền cọc vòng/khóa:</span><b>${tienCoc === 0 ? '0 đ (Không cọc)' : fmt(tienCoc)}</b></div>
         <div class="vb-row-between" style="border-top:1px dashed #f59e0b;padding-top:6px;margin-top:6px;font-size:15px;color:#b45309;">
-          <b>Tổng thu ngay lúc vào:</b><b id="vbVLTong">${fmt(50000 + (coThueTu ? 10000 : 0) + 50000)}</b>
+          <b>Tổng thu ngay lúc vào:</b><b id="vbVLTong">${fmt(tongThu)}</b>
         </div>
       </div>
 
       <div style="display:flex;gap:8px;">
-        <button class="vb-btn vb-btn-amber" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinVL()">✅ Thu tiền & Giao vòng tay</button>
+        <button class="vb-btn vb-btn-amber" style="flex:1;justify-content:center;padding:11px;" onclick="VB.submitCheckinVL()">✅ Thu tiền & Check-in</button>
         <button class="vb-btn vb-btn-soft" onclick="VB.resetRight()">Hủy</button>
       </div>
     `;
@@ -819,22 +919,32 @@
       render();
     },
 
-    updateVLTotal() {
-      const sel = document.getElementById('vbGoiVL');
-      const gia = Number(sel?.selectedOptions[0]?.dataset.gia || 50000);
-      const phiTu = state.selectedTu ? 10000 : 0;
-      const el = document.getElementById('vbVLTong');
-      if (el) el.textContent = fmt(gia + phiTu + 50000);
+        updateVLTotal() { render(); },
+    updateCheckinPreview() { render(); },
+
+    onChangeCheDo(val) {
+      state.ckCheDo = val;
+      if (val === 'VE_LE|' && Number(state.ckNL || 0) + Number(state.ckTE || 0) === 0) {
+        state.ckNL = 1;
+      }
+      render();
     },
 
-    updateCheckinPreview() {},
+    adjQty(field, delta, minVal, maxVal) {
+      const cur = Number(state[field] || 0);
+      state[field] = Math.min(maxVal, Math.max(minVal, cur + delta));
+      render();
+    },
+
+    clearTu() {
+      state.selectedTu = null;
+      render();
+    },
 
     async clickTu(maTu) {
       const tu = state.tuDo.find(t => t.MaTu === maTu);
       if (!tu) return;
-      if (tu.TrangThai === 'DangSuDung') {
-        return this.traCuu(maTu);
-      }
+      if (tu.TrangThai === 'DangSuDung') return this.traCuu(maTu);
       if (tu.TrangThai === 'BaoTri') {
         if (confirm(`Tủ ${maTu} đang bảo trì (${tu.GhiChuBaoTri || 'chờ sửa'}). Bạn muốn mở lại về trạng thái Trống?`)) {
           const r = await fetch(`/api/veboi/tu-do/${maTu}/mo-bao-tri`, { method: 'POST' });
@@ -844,22 +954,29 @@
         }
         return;
       }
-      state.selectedTu = maTu;
+      state.selectedTu = (state.selectedTu === maTu) ? null : maTu;
       if (state.mode === 'IDLE' || state.mode === 'CHECKOUT') state.mode = 'VANGLAI';
       render();
     },
 
     async submitCheckinHV() {
-      const vong = state.selectedTu || '';      const [cheDoVao, subVal] = (document.getElementById('vbCheDoVao')?.value || 'VE_LE|VE_NGUOILON').split('|');
-      const phuongThucTT = document.getElementById('vbPhuongThucVao')?.value || 'TienMat';
-
+      const [cheDoVao, subVal] = (state.ckCheDo || document.getElementById('vbCheDoVao')?.value || 'VE_LE|').split('|');
+      const slNL = Number(state.ckNL || 0);
+      const slTE = Number(state.ckTE || 0);
+      if (cheDoVao === 'VE_LE' && slNL + slTE <= 0) {
+        return toast('Vui lòng chọn ít nhất 1 vé bơi!', true);
+      }
+      const phuongThucTT = document.getElementById('vbPhuongThucVao')?.value || state.ckPT || 'TienMat';
       const body = {
         maHV: state.currentHV.MaHV,
         maTu: state.selectedTu,
-        maVongTayQR: vong,
+        maVongTayQR: state.selectedTu || '',
         cheDoVao,
         maThe: cheDoVao === 'THE_BOI' ? subVal : null,
-        maGoiVeLe: cheDoVao === 'VE_LE' ? subVal : null,
+        maGoiVeLe: slNL > 0 ? 'VE_NGUOILON' : (slTE > 0 ? 'VE_TREEM' : null),
+        soLuongNL: slNL,
+        soLuongTE: slTE,
+        soLuotTruThe: Number(state.ckLuotThe || 1),
         phuongThucTT,
         maQL: getMaQL()
       };
@@ -870,24 +987,33 @@
       if (data.canhBaoThe) msg += ' | ' + data.canhBaoThe;
       if (data.tichDiem?.vuaThangHang) msg += ` 🎉 THĂNG HẠNG ${data.tichDiem.hangMoi}!`;
       toast(msg);
+      state._ckKey = null;
       this.resetRight();
       loadAllDataAndRender();
     },
 
     async submitCheckinVL() {
-      const vong = state.selectedTu || '';      const body = {
-        tenKhachVangLai: document.getElementById('vbTenVL')?.value || null,
+      const slNL = Number(state.ckNL || 0);
+      const slTE = Number(state.ckTE || 0);
+      if (slNL + slTE <= 0) {
+        return toast('Vui lòng chọn ít nhất 1 vé bơi!', true);
+      }
+      const body = {
+        tenKhachVangLai: document.getElementById('vbTenVL')?.value || state.ckTenVL || null,
         maTu: state.selectedTu,
-        maVongTayQR: vong,
+        maVongTayQR: state.selectedTu || '',
         cheDoVao: 'VE_LE',
-        maGoiVeLe: document.getElementById('vbGoiVL')?.value || 'VE_NGUOILON',
-        phuongThucTT: 'TienMat',
+        maGoiVeLe: slNL > 0 ? 'VE_NGUOILON' : 'VE_TREEM',
+        soLuongNL: slNL,
+        soLuongTE: slTE,
+        phuongThucTT: document.getElementById('vbPhuongThucVL')?.value || state.ckPT || 'TienMat',
         maQL: getMaQL()
       };
       const res = await fetch('/api/veboi/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json();
       if (!res.ok) return toast(data.error || 'Lỗi Check-in', true);
       toast(`${data.message} (Thu tại quầy: ${fmt(data.tongThuTaiQuay)})`);
+      state._ckKey = null;
       this.resetRight();
       loadAllDataAndRender();
     },

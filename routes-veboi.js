@@ -590,14 +590,17 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
   // =========================================================================
   app.post('/api/veboi/checkin', async (req, res) => {
     try {
-      const {
+            let {
         maHV = null,
         tenKhachVangLai = null,
-        maTu = null,              // 'M01'..'F40' hoặc null nếu dùng vòng trơn
-        maVongTayQR,              
-        cheDoVao = 'VE_LE',       // 'THE_BOI' | 'LUOT_TANG' | 'VE_LE' | 'HOC_VIEN_LOP'
+        maTu = null,
+        maVongTayQR,
+        cheDoVao = 'VE_LE',
         maThe = null,
         maGoiVeLe = 'VE_NGUOILON',
+        soLuongNL = null,
+        soLuongTE = null,
+        soLuotTruThe = 1,
         phuongThucTT = 'TienMat',
         maQL = null
       } = req.body;
@@ -646,11 +649,25 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       }
 
       // Tính tiền vé & trừ lượt thẻ
-      let tienVe = 0;
+            let tienVe = 0;
       let maTheSuDung = null;
       let maGoiLeSuDung = null;
       let dungLuotTang = 0;
       let canhBaoThe = null;
+
+      let slNL = soLuongNL !== null && soLuongNL !== undefined ? Math.max(0, parseInt(soLuongNL, 10) || 0) : null;
+      let slTE = soLuongTE !== null && soLuongTE !== undefined ? Math.max(0, parseInt(soLuongTE, 10) || 0) : null;
+      if (slNL === null && slTE === null) {
+        if (cheDoVao === 'VE_LE') {
+          slNL = maGoiVeLe === 'VE_TREEM' ? 0 : 1;
+          slTE = maGoiVeLe === 'VE_TREEM' ? 1 : 0;
+        } else {
+          slNL = 0; slTE = 0;
+        }
+      } else {
+        slNL = slNL || 0; slTE = slTE || 0;
+      }
+      const luotTru = Math.max(1, parseInt(soLuotTruThe, 10) || 1);
 
       if (cheDoVao === 'THE_BOI') {
         if (!maThe) return res.status(400).json({ error: 'Vui lòng chọn thẻ bơi cần duyệt.' });
@@ -662,7 +679,6 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
         if (!tRes.recordset.length) return res.status(400).json({ error: 'Thẻ bơi không tồn tại hoặc đã hết hạn/hết lượt.' });
         const the = tRes.recordset[0];
 
-        // Chặn quét trùng trong cùng 1 ca đối với Thẻ định kỳ
         if (the.NhomVe === 'DinhKy') {
           const ca = layKhungCaHienTai();
           const trungCa = await pool.request()
@@ -677,9 +693,8 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
             return res.status(400).json({ error: `Thẻ định kỳ này đã quét vào trong ${ca.ten} hôm nay — chặn quét trùng cùng ca!` });
           }
         } else {
-          // Thẻ combo / Gia đình -> trừ 1 lượt
-          const conLai = Number(the.SoLuotConLai || 0) - 1;
-          if (conLai < 0) return res.status(400).json({ error: 'Thẻ đã hết lượt bơi.' });
+          const conLai = Number(the.SoLuotConLai || 0) - luotTru;
+          if (conLai < 0) return res.status(400).json({ error: `Thẻ chỉ còn ${Number(the.SoLuotConLai || 0)} lượt, không đủ trừ ${luotTru} lượt.` });
           await pool.request().input('mt', sql.VarChar(20), maThe).input('cl', sql.Int, conLai)
             .query(`UPDATE dbo.THE_BOI_KHACH_HANG SET SoLuotConLai = @cl, TrangThai = CASE WHEN @cl <= 0 THEN N'HetLuot' ELSE N'DangHoatDong' END WHERE MaThe = @mt`);
           if (conLai <= 2) canhBaoThe = `Lưu ý: ${the.TenGoi} chỉ còn ${conLai} lượt!`;
@@ -695,18 +710,36 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       } else if (cheDoVao === 'HOC_VIEN_LOP') {
         tienVe = 0;
       } else {
-        // Mua Vé lượt ngày
-        const gRes = await pool.request().input('g', sql.VarChar(20), maGoiVeLe)
-          .query(`SELECT DonGia FROM dbo.GOI_VE_TU_DO WHERE MaGoi = @g`);
-        const donGia = gRes.recordset.length ? Number(gRes.recordset[0].DonGia) : 50000;
-        tienVe = maHV ? tinhGiaSauUuDai(donGia, hang, 'VeTuDo') : donGia;
-        maGoiLeSuDung = maGoiVeLe;
+        if (slNL + slTE <= 0) {
+          return res.status(400).json({ error: 'Vui lòng chọn ít nhất 1 vé bơi (Người lớn hoặc Trẻ em).' });
+        }
       }
 
-      // Phí tủ & Tiền cọc tự động theo quy định
+      const moTaVeArr = [];
+      if (slNL > 0) moTaVeArr.push(`${slNL} NL`);
+      if (slTE > 0) moTaVeArr.push(`${slTE} TE`);
+      const moTaVe = moTaVeArr.join(' + ');
+
+      if (slNL > 0 || slTE > 0) {
+        const gRes = await pool.request()
+          .query(`SELECT MaGoi, DonGia FROM dbo.GOI_VE_TU_DO WHERE MaGoi IN ('VE_NGUOILON', 'VE_TREEM')`);
+        const priceMap = {};
+        for (const r of gRes.recordset) priceMap[r.MaGoi] = Number(r.DonGia);
+        const giaNL = priceMap.VE_NGUOILON || 50000;
+        const giaTE = priceMap.VE_TREEM || 35000;
+        const tongVeGoc = slNL * giaNL + slTE * giaTE;
+        tienVe += maHV ? tinhGiaSauUuDai(tongVeGoc, hang, 'VeTuDo') : tongVeGoc;
+        maGoiLeSuDung = slNL > 0 ? 'VE_NGUOILON' : 'VE_TREEM';
+      }
+
+      if (!maHV && (slNL + slTE > 1 || (slNL > 0 && slTE > 0))) {
+        const baseName = (tenKhachVangLai || '').trim() || 'Khách lẻ';
+        tenKhachVangLai = `${baseName} [${moTaVe}]`.slice(0, 100);
+      }
+
       const phiThueTu = (!maTu || cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang)) ? 0 : 10000;
       const coViDuCoc = chuHo && Boolean(chuHo.DaKichHoatVi) && Number(chuHo.SoDuVi || 0) >= 50000;
-      const tienCoc = (cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang) || coViDuCoc) ? 0 : 50000;
+      const tienCoc = (!maTu || cheDoVao === 'HOC_VIEN_LOP' || laHangBacTroLen(hang) || coViDuCoc) ? 0 : 50000;
       const tongPhiVao = tienVe + phiThueTu;
 
       const validMaQL = await resolveMaQL(pool, maQL);
@@ -763,7 +796,8 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       const kqDiem = maHV ? await congDiemVaNangHang(pool, maHV, tongPhiVao) : null;
 
       res.json({
-        message: `Check-in thành công! Giao vòng tay ${vong}${maTu ? ` (Tủ ${maTu})` : ' (Vòng trơn)'}.`,
+        message: `Check-in thành công! ${maTu ? `Giao vòng tủ ${maTu}` : 'Không thuê tủ'}${moTaVe ? ` (${moTaVe})` : ''}.`,
+        chiTietVe: { slNL, slTE, moTaVe },
         maPhien: ins.recordset[0].MaPhien,
         tienVe,
         phiThueTu,
