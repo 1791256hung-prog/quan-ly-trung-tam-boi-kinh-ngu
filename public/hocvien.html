@@ -3907,83 +3907,41 @@ body { background: #f8fafc; }
         <button type="button" class="hv-shop-pill" data-f="HoTroHocBoi">🏊 Hỗ trợ học bơi</button>
         <button type="button" class="hv-shop-pill" data-f="TangUuDai">🎁 Tặng ưu đãi</button>
       </div>
-      <div id="hvShopBody"><p style="color:#64748b;">Đang tải danh mục dụng cụ...</p></div>
+      <div id="hvShopTools" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 12px;"><div id="hvShopSubWrap" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div><input id="hvShopSearch" type="text" placeholder="🔍 Tìm nhanh dụng cụ, đồ bơi, nước..." style="padding:7px 12px;border:1.5px solid #cbd5e1;border-radius:999px;font-size:13px;min-width:220px;outline:none;background:#fff;"/></div><div id="hvShopSub2Wrap" style="display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;"></div><div id="hvShopBody"><p style="color:#64748b;">Đang tải danh mục dụng cụ...</p></div>
     `;
     col.appendChild(sec);
 
     sec.querySelectorAll('.hv-shop-pill').forEach((btn) => {
       btn.onclick = () => {
-        hvShopFilter = btn.dataset.f;
+        hvShopFilter = btn.dataset.f; hvKdCat = "ALL"; hvKdSub = "ALL";
         sec.querySelectorAll('.hv-shop-pill').forEach((b) => b.classList.toggle('active', b === btn));
         renderHvShop();
       };
     });
+    const inpS=sec.querySelector("#hvShopSearch");if(inpS)inpS.oninput=e=>{hvShopKw=e.target.value||"";renderHvShop();};if(!document.getElementById("hvShopSubCss")){const st=document.createElement("style");st.id="hvShopSubCss";st.textContent=".hv-sub-chip{border:1px solid #cbd5e1;background:#fff;color:#334155;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer}.hv-sub-chip.active{background:#0f2942;color:#fff;border-color:#0f2942}.hv-sub2-chip{border:1px solid #cbd5e1;background:#fff;color:#475569;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}.hv-sub2-chip.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f}.hv-kd-hd{font-size:14px;font-weight:800;color:#0f2942;margin:16px 0 10px;padding:6px 12px;background:#f1f5f9;border-left:4px solid #0f2942;border-radius:6px;display:flex;justify-content:space-between;align-items:center}.hv-prod-tag.sale{background:#ffe4e6;color:#be123c}.hv-prod-tag.rent{background:#e0f2fe;color:#0369a1}.hv-prod-tag.fb{background:#fef3c7;color:#b45309}";document.head.appendChild(st);}
     return sec;
   }
 
-  function renderHvShop() {
-    const body = document.getElementById('hvShopBody');
-    if (!body) return;
-
-    const zones = [
-      { key: 'KinhDoanh', icon: '🛒', title: 'Khu Kinh doanh (Bán lẻ tại quầy)', desc: 'Dụng cụ bơi trưng bày bán trực tiếp tại quầy lễ tân bể bơi.', cls: 'hv-zone-kd', tag: '🛒 Kinh doanh', note: 'Mua trực tiếp tại quầy lễ tân' },
-      { key: 'HoTroHocBoi', icon: '🏊', title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)', desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.', cls: 'hv-zone-ht', tag: '🏊 Hỗ trợ học bơi', note: 'Được trang bị miễn phí khi tham gia lớp' },
-      { key: 'TangUuDai', icon: '🎁', title: 'Khu Tặng ưu đãi (Quà tặng học viên)', desc: 'Quà tặng kèm miễn phí dành cho học viên đăng ký nhóm ưu đãi.', cls: 'hv-zone-qt', tag: '🎁 Tặng ưu đãi', note: 'Quà tặng ưu đãi khi đăng ký khóa học' }
-    ];
-
-    body.innerHTML = '';
-    zones.forEach((z) => {
-      if (hvShopFilter !== 'ALL' && hvShopFilter !== z.key) return;
-      const list = hvShopItems.filter((it) => (it.LoaiDungCu || 'TangUuDai') === z.key);
-      if (!list.length) return;
-
-      const box = document.createElement('div');
-      box.className = `hv-zone ${z.cls}`;
-      box.innerHTML = `
-        <div class="hv-zone-head">
-          <div class="hv-zone-icon">${z.icon}</div>
-          <div>
-            <h3 class="hv-zone-title">${z.title} (${list.length})</h3>
-            <div class="hv-zone-desc">${z.desc}</div>
-          </div>
-        </div>
-        <div class="hv-shop-grid"></div>
-      `;
-
-      const grid = box.querySelector('.hv-shop-grid');
-      list.forEach((it) => {
-        const ton = Number(it.TonKho ?? it.SoLuongTon ?? 0);
-        const conHang = it.TinhTrang ? it.TinhTrang === 'ConHang' : ton > 0;
-        const donVi = it.DonViTinh ? ` / ${escHvHtml(it.DonViTinh)}` : '';
-        const giaText = z.key === 'KinhDoanh'
-          ? `${Number(it.GiaBan || 0).toLocaleString('vi-VN')} đ${donVi}`
-          : (z.key === 'HoTroHocBoi' ? 'Trang bị miễn phí tại lớp' : 'Miễn phí (Quà tặng)');
-        const imgPrimary = it.HinhAnh ? escHvHtml(it.HinhAnh) : `images/${escHvHtml(it.MaDungCu)}.jpg`;
-        const imgFallback = `images/${escHvHtml(it.MaDungCu)}.png`;
-
-        const card = document.createElement('div');
-        card.className = 'hv-prod-card';
-        card.innerHTML = `
-          <div>
-            <div class="hv-prod-top">
-              <span class="hv-prod-tag">${z.tag}</span>
-              <span class="hv-prod-status ${!conHang ? 'out' : ''}">${conHang ? `Còn hàng (${ton})` : 'Tạm hết'}</span>
-            </div>
-            <div class="hv-prod-img">
-              <img src="${imgPrimary}" alt="${escHvHtml(it.TenDungCu)}"
-                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='${imgFallback}';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
-              <span style="display:none; font-size:40px;">🏊</span>
-            </div>
-            <div class="hv-prod-name">${escHvHtml(it.TenDungCu)}</div>
-            <div class="hv-prod-price">${giaText}</div>
-          </div>
-          <div class="hv-prod-note">${z.note}</div>
-        `;
-        grid.appendChild(card);
-      });
-
-      body.appendChild(box);
-    });
+/*HV_SHOP_V2*/
+  var hvKdCat='ALL',hvKdSub='ALL',hvShopKw='',hvPsMeta=null,hvPsBusy=false;
+  var HV_TH_IMG={TH_01:'DC_KD37',TH_02:'DC_KD38',TH_03:'DC_KD39',TH_04:'DC_KD40',TH_05:'DC_KD42'};
+  function hvInferNhom(it){const ma=String(it.MaDungCu||'').toUpperCase(),t=String(it.TenDungCu||'').toLowerCase();if(ma.startsWith('TH_'))return 'Thue_UV';if(ma.startsWith('FB_'))return /(snack|bánh|mực|chip|que|bắp|khoai)/i.test(t)?'FB_Snack':'FB_Nuoc';if(/(đồ bơi|váy bơi|quần bơi|bộ bơi|áo bơi|bộ áo quần bơi|bikini)/i.test(t)){if(t.includes('bé trai'))return 'DB_BeTrai';if(t.includes('bé gái')||t.includes('váy bơi'))return 'DB_BeGai';if(t.includes('nữ'))return 'DB_Nu';return 'DB_Nam';}return 'PK_Boi';}
+  function hvMeta(it){const m=hvPsMeta&&hvPsMeta.get(it.MaDungCu),nhom=(m&&m.NhomPOS)||it.NhomPOS||hvInferNhom(it),giam=Number((m&&m.PhanTramGiam)||it.PhanTramGiam||0),giaGoc=Number(it.GiaBan||(m&&m.GiaBan)||0),giaSau=giam>0?Math.round(giaGoc*(100-giam)/100):giaGoc,coc=Number((m&&m.TienCocThue)||it.TienCocThue||0),base=HV_TH_IMG[it.MaDungCu]||it.MaDungCu;return{nhom,giam,giaGoc,giaSau,coc,img:(m&&m.HinhAnh)||it.HinhAnh||('images/'+base+'.jpg'),imgFb:'images/'+base+'.png'};}
+  function hvCatOf(n){return /^DB_/.test(n)?'DoBoi':(/^FB_/.test(n)?'FB':(n==='Thue_UV'?'ChoThue':'PhuKien'));}
+  function renderHvShop(){
+    if(!hvPsMeta&&!hvPsBusy){hvPsBusy=true;fetch('/api/proshop/catalog').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.products)){hvPsMeta=new Map(d.products.map(p=>[p.MaDungCu,p]));renderHvShop();}}).catch(()=>{}).finally(()=>{hvPsBusy=false;});}
+    const body=document.getElementById('hvShopBody');if(!body)return;
+    const showSub=hvShopFilter==='ALL'||hvShopFilter==='KinhDoanh',subW=document.getElementById('hvShopSubWrap'),sub2W=document.getElementById('hvShopSub2Wrap');
+    const kdAll=hvShopItems.filter(it=>(it.LoaiDungCu||'TangUuDai')==='KinhDoanh'),saleCnt=kdAll.filter(it=>hvMeta(it).giam>0).length;
+    if(subW){subW.innerHTML=!showSub?'':[['ALL','Tất cả Kinh doanh'],['DoBoi','🩱 Đồ bơi'],['PhuKien','🥽 Phụ kiện & Khăn'],['FB','🥤 Nước & Ăn vặt'],['ChoThue','🔄 Cho thuê dụng cụ'],['GiamGia','🏷️ Đang giảm giá'+(saleCnt?' ('+saleCnt+')':'')]].map(([k,l])=>'<button type="button" class="hv-sub-chip '+(hvKdCat===k?'active':'')+'" data-k="'+k+'">'+l+'</button>').join('');
+      subW.querySelectorAll('.hv-sub-chip').forEach(b=>b.onclick=()=>{hvKdCat=b.dataset.k;hvKdSub='ALL';if(hvKdCat!=='ALL'&&hvShopFilter==='ALL'){hvShopFilter='KinhDoanh';document.querySelectorAll('#hvShopPills .hv-shop-pill').forEach(p=>p.classList.toggle('active',p.dataset.f==='KinhDoanh'));}renderHvShop();});}
+    if(sub2W){const m2={DoBoi:[['ALL','Tất cả đồ bơi'],['DB_BeTrai','Bé trai'],['DB_BeGai','Bé gái'],['DB_Nam','Nam lớn'],['DB_Nu','Nữ lớn']],FB:[['ALL','Tất cả F&B'],['FB_Nuoc','Nước uống'],['FB_Snack','Bánh & Snack']]},opts=showSub?m2[hvKdCat]:null;
+      if(opts){sub2W.style.display='flex';sub2W.innerHTML=opts.map(([k,l])=>'<button type="button" class="hv-sub2-chip '+(hvKdSub===k?'active':'')+'" data-s="'+k+'">'+l+'</button>').join('');sub2W.querySelectorAll('.hv-sub2-chip').forEach(b=>b.onclick=()=>{hvKdSub=b.dataset.s;renderHvShop();});}else{sub2W.style.display='none';sub2W.innerHTML='';}}
+    const kw=hvShopKw.trim().toLowerCase(),zones=[{key:'KinhDoanh',icon:'🛒',title:'Khu Kinh doanh & Dịch vụ tại quầy',desc:'Đồ bơi, phụ kiện, nước uống & cho thuê dụng cụ tại quầy lễ tân.',cls:'hv-zone-kd',tag:'🛒 Kinh doanh',note:'Mua trực tiếp tại quầy Pro-Shop'},{key:'HoTroHocBoi',icon:'🏊',title:'Khu Hỗ trợ học bơi (Trang bị tại lớp)',desc:'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.',cls:'hv-zone-ht',tag:'🏊 Hỗ trợ học bơi',note:'Được trang bị miễn phí khi tham gia lớp'},{key:'TangUuDai',icon:'🎁',title:'Khu Tặng ưu đãi (Quà tặng học viên)',desc:'Quà tặng kèm miễn phí dành cho học viên đăng ký nhóm ưu đãi.',cls:'hv-zone-qt',tag:'🎁 Tặng ưu đãi',note:'Quà tặng ưu đãi khi đăng ký khóa học'}];
+    function mkCard(it,z){const ton=Number(it.TonKho??it.SoLuongTon??0),ok=it.TinhTrang?it.TinhTrang==='ConHang':ton>0,dv=it.DonViTinh?' / '+escHvHtml(it.DonViTinh):'',m=hvMeta(it),c=hvCatOf(m.nhom);let tag='<span class="hv-prod-tag">'+z.tag+'</span>',gia=z.key==='HoTroHocBoi'?'Trang bị miễn phí tại lớp':'Miễn phí (Quà tặng)',note=z.note;if(z.key==='KinhDoanh'){tag=m.giam>0?'<span class="hv-prod-tag sale">🏷️ -'+m.giam+'%</span>':(c==='ChoThue'?'<span class="hv-prod-tag rent">🔄 Cho thuê</span>':(c==='FB'?'<span class="hv-prod-tag fb">🥤 F&B</span>':(c==='DoBoi'?'<span class="hv-prod-tag">🩱 Đồ bơi</span>':'<span class="hv-prod-tag">🥽 Phụ kiện</span>')));gia=m.giam>0?'<span style="text-decoration:line-through;color:#94a3b8;font-size:12px;margin-right:6px;">'+m.giaGoc.toLocaleString('vi-VN')+' đ</span>'+m.giaSau.toLocaleString('vi-VN')+' đ'+dv:m.giaGoc.toLocaleString('vi-VN')+' đ'+(c==='ChoThue'?' / Lượt':dv);if(c==='ChoThue')note=m.coc>0?'Thuê tại quầy • Cọc '+m.coc.toLocaleString('vi-VN')+' đ (hoàn khi trả)':'Thuê trực tiếp tại quầy lễ tân (hoàn cọc khi trả)';else if(c==='FB')note='Mua tại quầy F&B hoặc quét vòng QR';}const card=document.createElement('div');card.className='hv-prod-card';card.innerHTML='<div><div class="hv-prod-top">'+tag+'<span class="hv-prod-status '+(!ok?'out':'')+'">'+(ok?'Còn hàng ('+ton+')':'Tạm hết')+'</span></div><div class="hv-prod-img"><img src="'+escHvHtml(m.img)+'" alt="'+escHvHtml(it.TenDungCu)+'"/><span style="display:none;font-size:40px;">🏊</span></div><div class="hv-prod-name">'+escHvHtml(it.TenDungCu)+'</div><div class="hv-prod-price">'+gia+'</div></div><div class="hv-prod-note">'+note+'</div>';const im=card.querySelector('img');im.onerror=function(){if(!this.dataset.fb){this.dataset.fb='1';this.src=m.imgFb;}else{this.style.display='none';this.nextElementSibling.style.display='block';}};return card;}
+    body.innerHTML='';let total=0;
+    zones.forEach(z=>{if(hvShopFilter!=='ALL'&&hvShopFilter!==z.key)return;let list=hvShopItems.filter(it=>(it.LoaiDungCu||'TangUuDai')===z.key);if(kw)list=list.filter(it=>String(it.TenDungCu||'').toLowerCase().includes(kw)||String(it.MaDungCu||'').toLowerCase().includes(kw));if(z.key==='KinhDoanh'){if(hvKdCat==='GiamGia')list=list.filter(it=>hvMeta(it).giam>0);else if(hvKdCat!=='ALL')list=list.filter(it=>{const m=hvMeta(it);return hvCatOf(m.nhom)===hvKdCat&&(hvKdSub==='ALL'||m.nhom===hvKdSub);});}if(!list.length)return;total+=list.length;const box=document.createElement('div');box.className='hv-zone '+z.cls;box.innerHTML='<div class="hv-zone-head"><div class="hv-zone-icon">'+z.icon+'</div><div><h3 class="hv-zone-title">'+z.title+' ('+list.length+')</h3><div class="hv-zone-desc">'+z.desc+'</div></div></div>';if(z.key==='KinhDoanh'&&hvKdCat==='ALL'&&!kw){[['DoBoi','🩱 Đồ bơi (Bé trai • Bé gái • Nam • Nữ)'],['PhuKien','🥽 Phụ kiện bơi & Khăn tắm nhanh khô'],['FB','🥤 Nước uống & Ăn vặt (F&B)'],['ChoThue','🔄 Cho thuê dụng cụ tại bể']].forEach(([k,lb])=>{const arr=list.filter(it=>hvCatOf(hvMeta(it).nhom)===k);if(!arr.length)return;const hd=document.createElement('div');hd.className='hv-kd-hd';hd.innerHTML='<span>'+lb+'</span><span style="font-size:12px;color:#64748b;">'+arr.length+' món</span>';const g=document.createElement('div');g.className='hv-shop-grid';arr.forEach(it=>g.appendChild(mkCard(it,z)));box.appendChild(hd);box.appendChild(g);});}else{const g=document.createElement('div');g.className='hv-shop-grid';list.forEach(it=>g.appendChild(mkCard(it,z)));box.appendChild(g);}body.appendChild(box);});
+    if(!total)body.innerHTML='<div style="text-align:center;padding:30px;color:#64748b;background:#f8fafc;border-radius:12px;">Không tìm thấy sản phẩm phù hợp.</div>';
   }
 
   window.openHvGianHang = async function () {
@@ -5855,9 +5813,7 @@ function openStudentQrModal() {
   }, 400);
 })();
 </script>
-<<<<<<< HEAD
 <script src="hoivien-portal.js"></script>
-=======
 <script src="su-kien.js"></script>
 <script src="ho-chieu.js"></script>
 <script>
@@ -5881,6 +5837,5 @@ function openStudentQrModal() {
     window.KNSuKien.loadHocVienMyGifts();
   });
 </script>
->>>>>>> a74d9432a8f7455dd48af082c77d2db5407d18d3
 </body>
 </html>

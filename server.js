@@ -3631,6 +3631,48 @@ app.get('/api/doanhthu', async (req, res) => {
         };
         khoTongQuan.LaiGopBanLe = Number(khoTongQuan.DoanhThuBanLe || 0) - Number(khoTongQuan.GiaVonBanLe || 0);
 
+        /*KN_REV_BTD_START*/
+let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
+        const mapNgayBTD = new Map(), mapThangBTD = new Map();
+        if (!maKhoaHoc) {
+            try {
+                const btdRes = await pool.request()
+                    .input('kieuLoc', sql.VarChar(20), kieuLoc).input('ngay', sql.Date, ngay)
+                    .input('thang', sql.Int, thang).input('quy', sql.Int, quy).input('nam', sql.Int, nam)
+                    .input('tuNgay', sql.Date, tuNgay).input('denNgay', sql.Date, denNgay)
+                    .query(`
+                        IF OBJECT_ID(N'dbo.THE_BOI_KHACH_HANG','U') IS NOT NULL AND OBJECT_ID(N'dbo.PHIEN_BOI','U') IS NOT NULL
+                        BEGIN
+                            SELECT
+                                ISNULL((SELECT SUM(TienThucThu) FROM dbo.THE_BOI_KHACH_HANG WHERE ISNULL(TrangThai,N'')<>N'DaHuy' AND ((@kieuLoc='ngay' AND CAST(NgayMua AS DATE)=@ngay) OR (@kieuLoc='thang' AND MONTH(NgayMua)=@thang AND YEAR(NgayMua)=@nam) OR (@kieuLoc='quy' AND DATEPART(QUARTER,NgayMua)=@quy AND YEAR(NgayMua)=@nam) OR (@kieuLoc='nam' AND YEAR(NgayMua)=@nam) OR (@kieuLoc='khoang' AND CAST(NgayMua AS DATE) BETWEEN @tuNgay AND @denNgay))),0) AS DoanhThuBanThe,
+                                ISNULL((SELECT COUNT(*) FROM dbo.THE_BOI_KHACH_HANG WHERE ISNULL(TrangThai,N'')<>N'DaHuy' AND ((@kieuLoc='ngay' AND CAST(NgayMua AS DATE)=@ngay) OR (@kieuLoc='thang' AND MONTH(NgayMua)=@thang AND YEAR(NgayMua)=@nam) OR (@kieuLoc='quy' AND DATEPART(QUARTER,NgayMua)=@quy AND YEAR(NgayMua)=@nam) OR (@kieuLoc='nam' AND YEAR(NgayMua)=@nam) OR (@kieuLoc='khoang' AND CAST(NgayMua AS DATE) BETWEEN @tuNgay AND @denNgay))),0) AS SoTheBan,
+                                ISNULL((SELECT SUM(ISNULL(TienVe,0)+ISNULL(PhiThueTu,0)) FROM dbo.PHIEN_BOI WHERE ((@kieuLoc='ngay' AND CAST(GioVao AS DATE)=@ngay) OR (@kieuLoc='thang' AND MONTH(GioVao)=@thang AND YEAR(GioVao)=@nam) OR (@kieuLoc='quy' AND DATEPART(QUARTER,GioVao)=@quy AND YEAR(GioVao)=@nam) OR (@kieuLoc='nam' AND YEAR(GioVao)=@nam) OR (@kieuLoc='khoang' AND CAST(GioVao AS DATE) BETWEEN @tuNgay AND @denNgay))),0)
+                                + ISNULL((SELECT SUM(ISNULL(PhiQuaGio,0)+ISNULL(PhiDenBu,0)) FROM dbo.PHIEN_BOI WHERE ((@kieuLoc='ngay' AND CAST(COALESCE(GioRaThucTe,GioVao) AS DATE)=@ngay) OR (@kieuLoc='thang' AND MONTH(COALESCE(GioRaThucTe,GioVao))=@thang AND YEAR(COALESCE(GioRaThucTe,GioVao))=@nam) OR (@kieuLoc='quy' AND DATEPART(QUARTER,COALESCE(GioRaThucTe,GioVao))=@quy AND YEAR(COALESCE(GioRaThucTe,GioVao))=@nam) OR (@kieuLoc='nam' AND YEAR(COALESCE(GioRaThucTe,GioVao))=@nam) OR (@kieuLoc='khoang' AND CAST(COALESCE(GioRaThucTe,GioVao) AS DATE) BETWEEN @tuNgay AND @denNgay))),0) AS DoanhThuVeTuDo,
+                                ISNULL((SELECT COUNT(*) FROM dbo.PHIEN_BOI WHERE (ISNULL(TienVe,0)+ISNULL(PhiThueTu,0)+ISNULL(PhiQuaGio,0)+ISNULL(PhiDenBu,0))>0 AND ((@kieuLoc='ngay' AND CAST(GioVao AS DATE)=@ngay) OR (@kieuLoc='thang' AND MONTH(GioVao)=@thang AND YEAR(GioVao)=@nam) OR (@kieuLoc='quy' AND DATEPART(QUARTER,GioVao)=@quy AND YEAR(GioVao)=@nam) OR (@kieuLoc='nam' AND YEAR(GioVao)=@nam) OR (@kieuLoc='khoang' AND CAST(GioVao AS DATE) BETWEEN @tuNgay AND @denNgay))),0) AS SoPhienThu;
+                            SELECT Ngay, SUM(Tien) AS DoanhThuBoiTuDo FROM (
+                                SELECT CONVERT(VARCHAR(10),CAST(NgayMua AS DATE),23) AS Ngay, ISNULL(TienThucThu,0) AS Tien FROM dbo.THE_BOI_KHACH_HANG WHERE ISNULL(TrangThai,N'')<>N'DaHuy' AND ((@kieuLoc='khoang' AND CAST(NgayMua AS DATE) BETWEEN @tuNgay AND @denNgay) OR (@kieuLoc='quy' AND DATEPART(QUARTER,NgayMua)=@quy AND YEAR(NgayMua)=@nam) OR (@kieuLoc='nam' AND YEAR(NgayMua)=@nam) OR (@kieuLoc IN ('ngay','thang') AND MONTH(NgayMua)=@thang AND YEAR(NgayMua)=@nam))
+                                UNION ALL
+                                SELECT CONVERT(VARCHAR(10),CAST(GioVao AS DATE),23) AS Ngay, ISNULL(TienVe,0)+ISNULL(PhiThueTu,0)+ISNULL(PhiQuaGio,0)+ISNULL(PhiDenBu,0) AS Tien FROM dbo.PHIEN_BOI WHERE ((@kieuLoc='khoang' AND CAST(GioVao AS DATE) BETWEEN @tuNgay AND @denNgay) OR (@kieuLoc='quy' AND DATEPART(QUARTER,GioVao)=@quy AND YEAR(GioVao)=@nam) OR (@kieuLoc='nam' AND YEAR(GioVao)=@nam) OR (@kieuLoc IN ('ngay','thang') AND MONTH(GioVao)=@thang AND YEAR(GioVao)=@nam))
+                            ) X GROUP BY Ngay;
+                            SELECT Thang, SUM(Tien) AS DoanhThuBoiTuDo FROM (
+                                SELECT MONTH(NgayMua) AS Thang, ISNULL(TienThucThu,0) AS Tien FROM dbo.THE_BOI_KHACH_HANG WHERE ISNULL(TrangThai,N'')<>N'DaHuy' AND YEAR(NgayMua)=@nam
+                                UNION ALL
+                                SELECT MONTH(GioVao) AS Thang, ISNULL(TienVe,0)+ISNULL(PhiThueTu,0)+ISNULL(PhiQuaGio,0)+ISNULL(PhiDenBu,0) AS Tien FROM dbo.PHIEN_BOI WHERE YEAR(GioVao)=@nam
+                            ) Y GROUP BY Thang;
+                        END
+                    `);
+                if (btdRes.recordsets && btdRes.recordsets.length >= 3) {
+                    const r0 = btdRes.recordsets[0][0] || {};
+                    doanhThuBanThe = Number(r0.DoanhThuBanThe || 0);
+                    doanhThuVeTuDo = Number(r0.DoanhThuVeTuDo || 0);
+                    soGDBoiTuDo = Number(r0.SoTheBan || 0) + Number(r0.SoPhienThu || 0);
+                    for (const d of btdRes.recordsets[1] || []) mapNgayBTD.set(d.Ngay, Number(d.DoanhThuBoiTuDo || 0));
+                    for (const m of btdRes.recordsets[2] || []) mapThangBTD.set(m.Thang, Number(m.DoanhThuBoiTuDo || 0));
+                }
+            } catch (_) {}
+        }
+        const doanhThuBoiTuDo = doanhThuBanThe + doanhThuVeTuDo;
+/*KN_REV_BTD_END*/
         const doanhThuHocPhi = Number(hpTongQuan.DoanhThuHocPhi || 0);
         const doanhThuBanLe = maKhoaHoc ? 0 : Number(khoTongQuan.DoanhThuBanLe || 0);
 
@@ -3638,7 +3680,11 @@ app.get('/api/doanhthu', async (req, res) => {
             ...hpTongQuan,
             DoanhThuHocPhi: doanhThuHocPhi,
             DoanhThuBanLe: Number(khoTongQuan.DoanhThuBanLe || 0),
-            DoanhThuThucThu: doanhThuHocPhi + doanhThuBanLe
+            DoanhThuBanThe: doanhThuBanThe,
+            DoanhThuVeTuDo: doanhThuVeTuDo,
+            DoanhThuBoiTuDo: doanhThuBoiTuDo,
+            SoGDBoiTuDo: soGDBoiTuDo,
+            DoanhThuThucThu: doanhThuHocPhi + doanhThuBanLe + doanhThuBoiTuDo
         };
 
         // Gộp Học phí + Bán lẻ theo ngày (giữ cả ngày chỉ có bán lẻ)
@@ -3663,6 +3709,9 @@ app.get('/api/doanhthu', async (req, res) => {
                 mapNgay.set(b.Ngay, cur);
             }
         }
+        /*KN_REV_BTD_DAY_START*/
+        if(!maKhoaHoc){for(const [ng,val] of mapNgayBTD.entries()){const c=mapNgay.get(ng)||{Ngay:ng,SoPhieu:0,DoanhThuHocPhi:0,DoanhThuBanLe:0,DoanhThu:0,UuDai:0};c.DoanhThuBoiTuDo=val;c.DoanhThu=c.DoanhThuHocPhi+c.DoanhThuBanLe+val;mapNgay.set(ng,c);}}
+        /*KN_REV_BTD_DAY_END*/
         const theoNgay = [...mapNgay.values()].sort((a, b) => a.Ngay.localeCompare(b.Ngay));
 
         // Gộp Học phí + Bán lẻ theo 12 tháng
@@ -3673,6 +3722,7 @@ app.get('/api/doanhthu', async (req, res) => {
             const row = mapThangHP.get(m);
             const dtHP = row ? Number(row.DoanhThu || 0) : 0;
             const dtBL = maKhoaHoc ? 0 : (mapThangBL.get(m) || 0);
+            const dtBTD = maKhoaHoc ? 0 : (mapThangBTD.get(m) || 0);
             return {
                 Thang: m,
                 Nhan: `Tháng ${m}`,
@@ -3680,7 +3730,8 @@ app.get('/api/doanhthu', async (req, res) => {
                 SoPhieu: row ? row.SoPhieu : 0,
                 DoanhThuHocPhi: dtHP,
                 DoanhThuBanLe: dtBL,
-                DoanhThu: dtHP + dtBL,
+                DoanhThuBoiTuDo: dtBTD,
+                DoanhThu: dtHP + dtBL + dtBTD,
                 UuDai: row ? Number(row.UuDai || 0) : 0
             };
         });
@@ -11909,6 +11960,7 @@ app.get('/api/qr/qua-tang', async (req, res) => {
 });
 const PORT = Number(process.env.PORT) || 3000;
 require('./routes-veboi')(app, poolPromise, sql);
+require('./routes-proshop')(app, poolPromise, sql);
 app.listen(PORT, () => {
     console.log(`Server đang chạy tại: http://localhost:${PORT}`);
 });

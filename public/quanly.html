@@ -2018,7 +2018,7 @@
               <option value="8">Tháng 8</option>
               <option value="9">Tháng 9</option>
               <option value="10">Tháng 10</option>
-              <option value="11" selected>Tháng 11</option>
+              <option value="11">Tháng 11</option>
               <option value="12">Tháng 12</option>
             </select>
           </div>
@@ -2039,7 +2039,11 @@
             <input type="number" id="dtNam" value="2026" min="2020" max="2035" style="width: 95px;" onchange="loadDoanhThu()" />
           </div>
 
-          <div class="rev-field hidden" id="wrapNgay">
+          
+<!--KN_REV_AUTODATE_START-->
+<script>(function(){var d=new Date(),m=d.getMonth()+1,y=d.getFullYear(),t=document.getElementById("dtThang"),q=document.getElementById("dtQuy"),n=document.getElementById("dtNam");if(t)t.value=String(m);if(q)q.value=String(Math.ceil(m/3));if(n)n.value=String(y);})();</script>
+<!--KN_REV_AUTODATE_END-->
+<div class="rev-field hidden" id="wrapNgay">
             <label for="dtNgay">Chọn ngày</label>
             <input type="date" id="dtNgay" value="2026-11-10" onchange="loadDoanhThu()" />
           </div>
@@ -5121,7 +5125,7 @@
       if (lastRevenueData) {
         const { tongQuan, boLoc, theoThang, theoKhoaHoc, chiTiet } = lastRevenueData;
         document.getElementById('statDoanhThuNhanh').innerText = formatVND(tongQuan.DoanhThuThucThu);
-        document.getElementById('statDoanhThuSub').innerText = `${tongQuan.SoPhieuDaDuyet || 0} phiếu đã thu (T${boLoc.thang}/${boLoc.nam})`;
+        const _ky=boLoc.kieuLoc==='thang'?('T'+boLoc.thang+'/'+boLoc.nam):(boLoc.kieuLoc==='quy'?('Q'+boLoc.quy+'/'+boLoc.nam):(boLoc.kieuLoc==='nam'?String(boLoc.nam):(boLoc.ngay||'')));const _btd=Number(tongQuan.SoGDBoiTuDo||0),_pos=Number((lastRevenueData.khoTongQuan&&lastRevenueData.khoTongQuan.SoPhieuBanLe)||0);document.getElementById('statDoanhThuSub').innerText=(_btd>0||_pos>0)?('HP: '+(tongQuan.SoPhieuDaDuyet||0)+' • Bơi TD: '+_btd+' • POS: '+_pos+' ('+_ky+')'):((tongQuan.SoPhieuDaDuyet||0)+' phiếu đã thu ('+_ky+')');
         document.getElementById('statUuDaiNhanh').innerText = `Ưu đãi: ${formatVND(tongQuan.TongUuDai)}`;
 
         document.getElementById('ovChartThangTitle').innerText = `📈 Xu hướng doanh thu năm ${boLoc.nam}`;
@@ -9630,6 +9634,23 @@ async function luuDangKyTrucTiep() {
       wrap = document.createElement('div');
       wrap.id = 'knShopWrap';
       table.parentNode.insertBefore(wrap, table);
+      /*KN_KHO_CAT_V1*/
+      if (!document.getElementById('knKhoSubCss')) {
+        const st = document.createElement('style'); st.id = 'knKhoSubCss';
+        st.textContent = '#knKhoSubBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 12px;padding:10px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;}#knKhoSub2Bar{display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;padding:7px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;}.kn-sub-chip{border:1px solid #cbd5e1;background:#fff;color:#334155;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}.kn-sub-chip:hover{border-color:#0f2942;color:#0f2942}.kn-sub-chip.active{background:#0f2942;color:#fff;border-color:#0f2942}.kn-sub2-chip{border:1px solid #cbd5e1;background:#fff;color:#475569;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}.kn-sub2-chip.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f}';
+        document.head.appendChild(st);
+      }
+      const subBar = document.createElement('div');
+      subBar.id = 'knKhoSubBar';
+      subBar.innerHTML = '<div id="knKhoSubChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div><input id="knKhoSearch" type="text" placeholder="🔍 Tìm tên / mã dụng cụ..." style="padding:6px 12px;border:1.5px solid #cbd5e1;border-radius:999px;font-size:13px;min-width:210px;outline:none;background:#f8fafc;"/>';
+      const sub2Bar = document.createElement('div');
+      sub2Bar.id = 'knKhoSub2Bar';
+      table.parentNode.insertBefore(subBar, wrap);
+      table.parentNode.insertBefore(sub2Bar, wrap);
+      subBar.querySelector('#knKhoSearch').oninput = (e) => {
+        window._knKhoKw = e.target.value || '';
+        if (typeof renderBangDungCu === 'function') renderBangDungCu();
+      };
 
       document.getElementById('knRoleAdmin').onclick = () => {
         guestMode = false;
@@ -9648,33 +9669,98 @@ async function luuDangKyTrucTiep() {
     }
 
     const rows = Array.from(tbody.querySelectorAll('tr'));
-    const groups = {
-      kd: {
-        icon: '🛒',
-        title: 'Khu Kinh doanh (Bán lẻ tại quầy)',
-        desc: 'Dụng cụ bơi trưng bày bán trực tiếp cho học viên & khách hàng.',
-        cls: 'kn-zone-kd',
-        badge: '🛒 Kinh doanh',
-        items: []
-      },
-      ht: {
-        icon: '🏊',
-        title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)',
-        desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.',
-        cls: 'kn-zone-ht',
-        badge: '🏊 Hỗ trợ học bơi',
-        items: []
-      },
-      qt: {
-        icon: '🎁',
-        title: 'Khu Tặng ưu đãi (Quà tặng học viên)',
-        desc: 'Quà tặng kèm miễn phí khi học viên đăng ký khóa học bơi.',
-        cls: 'kn-zone-qt',
-        badge: '🎁 Tặng ưu đãi',
-        items: []
+    window._knKhoCat = window._knKhoCat || 'ALL';
+    window._knKhoSub = window._knKhoSub || 'ALL';
+    window._knKhoKw = window._knKhoKw || '';
+    if (!window._knKhoPsState) {
+      window._knKhoPsState = 1;
+      fetch('/api/proshop/catalog').then(r => r.ok ? r.json() : null).then(d => {
+        window._knKhoPsState = 2;
+        if (d && Array.isArray(d.products)) {
+          window._knKhoPsMap = new Map(d.products.map(p => [String(p.MaDungCu || '').trim(), p]));
+          if (typeof renderBangDungCu === 'function') renderBangDungCu();
+        }
+      }).catch(() => { window._knKhoPsState = 2; });
+    }
+    const _knThImg = { TH_01: 'DC_KD37', TH_02: 'DC_KD38', TH_03: 'DC_KD39', TH_04: 'DC_KD40', TH_05: 'DC_KD42' };
+    const _knInferNhom = (ma, ten) => {
+      const m = window._knKhoPsMap && window._knKhoPsMap.get(ma);
+      if (m && m.NhomPOS) return m.NhomPOS;
+      const mu = ma.toUpperCase(), t = ten.toLowerCase();
+      if (mu.startsWith('TH_') || /^thuê\s/i.test(t)) return 'Thue_UV';
+      if (mu.startsWith('FB_') || /(nước|aquafina|pocari|revive|trà |c2|coca|pepsi|sữa|bánh|snack|xúc xích|mực|khoai|chip|bắp)/i.test(t)) {
+        return /(snack|bánh|xúc xích|mực|chip|que|bắp|khoai)/i.test(t) ? 'FB_Snack' : 'FB_Nuoc';
       }
+      if (/(đồ bơi|váy bơi|quần bơi|bộ bơi|áo bơi|bộ áo quần bơi|bikini)/i.test(t)) {
+        if (t.includes('bé trai')) return 'DB_BeTrai';
+        if (t.includes('bé gái') || t.includes('váy bơi')) return 'DB_BeGai';
+        if (t.includes('nữ')) return 'DB_Nu';
+        return 'DB_Nam';
+      }
+      return 'PK_Boi';
+    };
+    const _knCatOf = (n) => /^DB_/.test(n) ? 'DoBoi' : (/^FB_/.test(n) ? 'FB' : (n === 'Thue_UV' ? 'ChoThue' : 'PhuKien'));
+
+    const topLoai = typeof khoFilterLoai !== 'undefined' ? khoFilterLoai : 'ALL';
+    const allowKdSub = topLoai === 'ALL' || topLoai === 'KinhDoanh';
+    const curCat = allowKdSub ? window._knKhoCat : 'ALL';
+    const curSub = allowKdSub ? window._knKhoSub : 'ALL';
+    const curKw = String(window._knKhoKw || '').trim().toLowerCase();
+
+    const chipsEl = document.getElementById('knKhoSubChips');
+    if (chipsEl) {
+      if (!allowKdSub) {
+        chipsEl.innerHTML = '<span style="font-size:12.5px;color:#64748b;font-weight:600;">Đang xem nhóm cố định • Tìm nhanh bên phải</span>';
+      } else {
+        const cats = [
+          ['ALL', 'Tất cả nhóm'],
+          ['DoBoi', '🩱 Đồ bơi'],
+          ['PhuKien', '🥽 Phụ kiện & Khăn'],
+          ['FB', '🥤 Nước & Ăn vặt'],
+          ['ChoThue', '🔄 Cho thuê dụng cụ']
+        ];
+        chipsEl.innerHTML = cats.map(([k, lb]) => '<button type="button" class="kn-sub-chip ' + (curCat === k ? 'active' : '') + '" data-k="' + k + '">' + lb + '</button>').join('');
+        chipsEl.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            window._knKhoCat = b.dataset.k;
+            window._knKhoSub = 'ALL';
+            if (typeof renderBangDungCu === 'function') renderBangDungCu();
+          };
+        });
+      }
+    }
+    const sub2El = document.getElementById('knKhoSub2Bar');
+    if (sub2El) {
+      const m2 = {
+        DoBoi: [['ALL', 'Tất cả đồ bơi'], ['DB_BeTrai', 'Bé trai'], ['DB_BeGai', 'Bé gái'], ['DB_Nam', 'Nam lớn'], ['DB_Nu', 'Nữ lớn']],
+        FB: [['ALL', 'Tất cả F&B'], ['FB_Nuoc', 'Nước uống'], ['FB_Snack', 'Bánh & Snack']]
+      };
+      const opts = allowKdSub ? m2[curCat] : null;
+      if (opts) {
+        sub2El.style.display = 'flex';
+        sub2El.innerHTML = opts.map(([k, lb]) => '<button type="button" class="kn-sub2-chip ' + (curSub === k ? 'active' : '') + '" data-s="' + k + '">' + lb + '</button>').join('');
+        sub2El.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            window._knKhoSub = b.dataset.s;
+            if (typeof renderBangDungCu === 'function') renderBangDungCu();
+          };
+        });
+      } else {
+        sub2El.style.display = 'none';
+        sub2El.innerHTML = '';
+      }
+    }
+
+    const groups = {
+      kd_db: { icon: '🩱', title: 'Đồ bơi (Bé trai • Bé gái • Nam • Nữ)', desc: 'Đồ bơi bán lẻ trưng bày tại quầy Pro-Shop.', cls: 'kn-zone-kd', badge: '🩱 Đồ bơi', items: [] },
+      kd_pk: { icon: '🥽', title: 'Phụ kiện bơi & Khăn tắm nhanh khô', desc: 'Kính bơi, mũ silicon, khăn Microfiber và phụ kiện bán mới.', cls: 'kn-zone-kd', badge: '🥽 Phụ kiện', items: [] },
+      kd_fb: { icon: '🥤', title: 'Nước uống & Ăn vặt (F&B)', desc: 'Nước điện giải, nước suối và đồ ăn nhẹ tại quầy.', cls: 'kn-zone-kd', badge: '🥤 F&B', items: [] },
+      kd_th: { icon: '🔄', title: 'Cho thuê dụng cụ tại bể', desc: 'Dụng cụ cho thuê theo lượt và kiểm soát vệ sinh sau trả.', cls: 'kn-zone-ht', badge: '🔄 Cho thuê', items: [] },
+      ht:    { icon: '🏊', title: 'Khu Hỗ trợ học bơi (Trang bị tại lớp)', desc: 'Phao tập và dụng cụ hỗ trợ giảng dạy miễn phí trong giờ học.', cls: 'kn-zone-ht', badge: '🏊 Hỗ trợ học bơi', items: [] },
+      qt:    { icon: '🎁', title: 'Khu Tặng ưu đãi (Quà tặng học viên)', desc: 'Quà tặng kèm miễn phí khi học viên đăng ký khóa học bơi.', cls: 'kn-zone-qt', badge: '🎁 Tặng ưu đãi', items: [] }
     };
 
+    let matchedCnt = 0;
     rows.forEach((tr) => {
       const tds = tr.querySelectorAll('td');
       if (tds.length < 7) return;
@@ -9688,14 +9774,29 @@ async function luuDangKyTrucTiep() {
       const tonText = tds[4].innerText.trim();
       const tonSo = parseInt(tonText.replace(/\D/g, ''), 10) || 0;
       const origBtns = Array.from(tds[6].querySelectorAll('button'));
+      const imgBase = _knThImg[ma] || ma;
+      const item = { ma, imgBase, ten, loai, giaChinh, giaVon, tonText, tonSo, origBtns };
 
-      const item = { ma, ten, loai, giaChinh, giaVon, tonText, tonSo, origBtns };
-      if (loai.toLowerCase().includes('kinh doanh')) groups.kd.items.push(item);
-      else if (loai.toLowerCase().includes('tặng')) groups.qt.items.push(item);
+      const isKd = loai.toLowerCase().includes('kinh doanh');
+      const nhom = isKd ? _knInferNhom(ma, ten) : '';
+      const cat = isKd ? _knCatOf(nhom) : '';
+      let ok = !curKw || ma.toLowerCase().includes(curKw) || ten.toLowerCase().includes(curKw);
+      if (ok && curCat !== 'ALL') {
+        ok = isKd && cat === curCat && (curSub === 'ALL' || nhom === curSub);
+      }
+      tr.style.display = ok ? '' : 'none';
+      if (!ok) return;
+      matchedCnt++;
+      if (isKd) {
+        if (cat === 'DoBoi') groups.kd_db.items.push(item);
+        else if (cat === 'FB') groups.kd_fb.items.push(item);
+        else if (cat === 'ChoThue') groups.kd_th.items.push(item);
+        else groups.kd_pk.items.push(item);
+      } else if (loai.toLowerCase().includes('tặng')) groups.qt.items.push(item);
       else groups.ht.items.push(item);
     });
 
-    wrap.innerHTML = '';
+    wrap.innerHTML = matchedCnt ? '' : '<div style="text-align:center;padding:30px;color:#64748b;background:#f8fafc;border-radius:12px;">Không tìm thấy dụng cụ phù hợp.</div>';
     Object.values(groups).forEach((g) => {
       if (!g.items.length) return;
       const zone = document.createElement('div');
@@ -9728,8 +9829,8 @@ async function luuDangKyTrucTiep() {
               </span>
             </div>
             <div class="kn-card-img">
-              <img src="images/${it.ma}.jpg" alt="${it.ten}"
-                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.ma}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
+              <img src="images/${it.imgBase || it.ma}.jpg" alt="${it.ten}"
+                   onerror="if(!this.dataset.png){this.dataset.png='1';this.src='images/${it.imgBase || it.ma}.png';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" />
               <span class="kn-img-fallback" style="display:none;">🏊</span>
             </div>
             <div class="kn-card-name">${it.ten}</div>
@@ -11457,5 +11558,6 @@ async function doiMatKhauQuanLy() {
 <script src="lan-boi.js"></script>
 <script src="ho-chieu.js"></script>
 <script src="veboi-tudo.js"></script>
+<script src="proshop-pos.js"></script>
 </body>
 </html>
