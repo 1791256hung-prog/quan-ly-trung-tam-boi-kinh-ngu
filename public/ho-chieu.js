@@ -477,7 +477,10 @@
     refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
     revoke: '<circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/>',
     home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>',
-    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" stroke="none"/>'
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" stroke="none"/>',
+    minus: '<circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'
   };
 
   function icon(name) {
@@ -1503,6 +1506,9 @@
           if (!putRes.ok) throw new Error(putData.error || 'Không lưu được đánh giá kỹ năng.');
           showToast(putData.message || 'Đã lưu đánh giá 5 mốc kỹ năng!', false);
           closeGiaoVienDrawer();
+          if (gvMatrixState.selectedLop && gvMatrixState.data?.hocVien?.some(x => x.MaPhieuDK === maPhieuDK)) {
+            loadGiaoVienClassProgress(gvMatrixState.selectedLop, true);
+          }
         } catch (err) {
           showToast(err.message, true);
           this.disabled = false;
@@ -1512,6 +1518,478 @@
       const body = document.getElementById('hcGvDrawerBody');
       if (body) body.innerHTML = `<div style="padding:14px;border-radius:12px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;">${escHtml(err.message)}</div>`;
     }
+  }
+
+  // ==================== 6B. COACH CLASS PROGRESS MATRIX (GIAOVIEN.HTML) ====================
+  const SHORT_SKILL_LABELS = {
+    KN01: 'Làm quen',
+    KN02: 'Thở nhịp',
+    KN03: 'Đứng nước',
+    KN04: 'Đạp chân',
+    KN05: 'Bơi 25m'
+  };
+
+  const gvMatrixState = {
+    lopList: [],
+    selectedLop: '',
+    filter: 'ALL',
+    keyword: '',
+    data: null,
+    controlsWired: false
+  };
+
+  let mxPopOutsideHandler = null;
+  let mxPopEscHandler = null;
+
+  function closeSkillQuickPopover() {
+    const pop = document.getElementById('hcMxSkillPopover');
+    if (pop) pop.remove();
+    if (mxPopOutsideHandler) {
+      document.removeEventListener('click', mxPopOutsideHandler, true);
+      mxPopOutsideHandler = null;
+    }
+    if (mxPopEscHandler) {
+      document.removeEventListener('keydown', mxPopEscHandler);
+      mxPopEscHandler = null;
+    }
+  }
+
+  function recomputeMatrixStats() {
+    if (!gvMatrixState.data) return;
+    const d = gvMatrixState.data;
+    const tongKN = (d.kyNangChuan || []).length || 5;
+    (d.hocVien || []).forEach(hv => {
+      const dat = (hv.kyNang || []).filter(k => k.TrangThai === 'DaDat').length;
+      hv.soKyNangDat = dat;
+      hv.phanTramKyNang = Math.round((dat / tongKN) * 100);
+      const isGrad = hv.TrangThaiPhieu === 'DaTotNghiep';
+      hv.canKemThem = !isGrad && (
+        (Number(hv.SoBuoiDaHoc || 0) >= 8 && dat < 3) ||
+        (Number(hv.SoBuoiDaHoc || 0) >= 12 && dat < 5)
+      );
+    });
+    const siSo = (d.hocVien || []).length;
+    d.thongKeLop = {
+      siSo,
+      trungBinhKyNangPct: siSo
+        ? Math.round(d.hocVien.reduce((acc, x) => acc + Number(x.phanTramKyNang || 0), 0) / siSo)
+        : 0,
+      soDatFull5: d.hocVien.filter(x => x.soKyNangDat >= tongKN).length,
+      soCanKemThem: d.hocVien.filter(x => x.canKemThem).length
+    };
+  }
+
+  function openSkillQuickPopover(btnEl, maPhieuDK, maKyNang) {
+    closeSkillQuickPopover();
+    const d = gvMatrixState.data;
+    if (!d) return;
+    const hv = (d.hocVien || []).find(x => x.MaPhieuDK === maPhieuDK);
+    if (!hv) return;
+    const kn = (hv.kyNang || []).find(k => k.MaKyNang === maKyNang);
+    if (!kn) return;
+
+    let draftStatus = kn.TrangThai || 'ChuaDat';
+    let draftNote = kn.GhiChu || '';
+
+    const pop = document.createElement('div');
+    pop.id = 'hcMxSkillPopover';
+    pop.className = 'hc-mx-popover';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', `Cập nhật nhanh kỹ năng ${maKyNang}`);
+
+    const renderPop = () => {
+      pop.innerHTML = `
+        <div class="hc-mx-pop-head">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#0284c7;text-transform:uppercase;letter-spacing:0.04em;">${escHtml(kn.MaKyNang)} • ${escHtml(hv.HoTen)}</div>
+            <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-top:2px;">${escHtml(kn.TenKyNang)}</div>
+          </div>
+          <button type="button" class="hc-mx-pop-close" id="hcMxPopClose" aria-label="Đóng">${icon('close')}</button>
+        </div>
+
+        <div class="hc-seg-group" style="margin-bottom:10px;">
+          <button type="button" class="hc-seg-btn ${draftStatus === 'ChuaDat' ? 'active-chuadat' : ''}" data-pop-st="ChuaDat">Chưa học</button>
+          <button type="button" class="hc-seg-btn ${draftStatus === 'DangLuyen' ? 'active-dangluyen' : ''}" data-pop-st="DangLuyen">Đang luyện</button>
+          <button type="button" class="hc-seg-btn ${draftStatus === 'DaDat' ? 'active-dadat' : ''}" data-pop-st="DaDat">${icon('check')} Đạt</button>
+        </div>
+
+        <input type="text" id="hcMxPopNote" maxlength="300" value="${escHtml(draftNote)}"
+               placeholder="Ghi chú ngắn cho mốc này (tùy chọn)..."
+               style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-family:inherit;font-size:12.5px;box-sizing:border-box;margin-bottom:10px;" />
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="hcMxPopCancel" style="padding:7px 12px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">Đóng</button>
+          <button type="button" id="hcMxPopSave" style="padding:7px 14px;border:none;background:#0284c7;color:#fff;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">Lưu mốc</button>
+        </div>
+      `;
+
+      pop.querySelector('#hcMxPopClose')?.addEventListener('click', closeSkillQuickPopover);
+      pop.querySelector('#hcMxPopCancel')?.addEventListener('click', closeSkillQuickPopover);
+      pop.querySelectorAll('[data-pop-st]').forEach(b => {
+        b.addEventListener('click', () => {
+          draftStatus = b.getAttribute('data-pop-st');
+          draftNote = pop.querySelector('#hcMxPopNote')?.value ?? draftNote;
+          renderPop();
+        });
+      });
+      pop.querySelector('#hcMxPopNote')?.addEventListener('input', e => {
+        draftNote = e.target.value;
+      });
+      pop.querySelector('#hcMxPopSave')?.addEventListener('click', async function () {
+        this.disabled = true;
+        this.textContent = 'Đang lưu...';
+        try {
+          const noteVal = (pop.querySelector('#hcMxPopNote')?.value || '').trim();
+          const res = await fetch(`/api/giaovien/ho-chieu/${encodeURIComponent(maPhieuDK)}`, {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              maKyNang,
+              trangThai: draftStatus,
+              ghiChu: noteVal
+            })
+          });
+          const resp = await res.json();
+          if (!res.ok) throw new Error(resp.error || 'Không lưu được trạng thái kỹ năng.');
+
+          kn.TrangThai = draftStatus;
+          kn.GhiChu = noteVal;
+          kn.NgayCapNhat = draftStatus === 'DaDat' ? new Date().toISOString().slice(0, 10) : null;
+          recomputeMatrixStats();
+          closeSkillQuickPopover();
+          renderGiaoVienClassProgress();
+          showToast(`Đã cập nhật ${kn.MaKyNang} cho ${hv.HoTen}`, false);
+        } catch (err) {
+          showToast(err.message || 'Lỗi lưu kỹ năng.', true);
+          this.disabled = false;
+          this.textContent = 'Lưu mốc';
+        }
+      });
+    };
+
+    document.body.appendChild(pop);
+    renderPop();
+
+    // Position neatly next to clicked button within viewport bounds
+    const rect = btnEl.getBoundingClientRect();
+    const popW = Math.min(310, global.innerWidth - 24);
+    const popH = pop.offsetHeight || 195;
+    let left = rect.left + rect.width / 2 - popW / 2;
+    left = Math.max(12, Math.min(global.innerWidth - popW - 12, left));
+    let top = rect.bottom + 8;
+    if (top + popH > global.innerHeight - 12) {
+      top = Math.max(12, rect.top - popH - 8);
+    }
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+
+    setTimeout(() => {
+      mxPopOutsideHandler = e => {
+        if (!pop.contains(e.target) && !btnEl.contains(e.target)) closeSkillQuickPopover();
+      };
+      mxPopEscHandler = e => { if (e.key === 'Escape') closeSkillQuickPopover(); };
+      document.addEventListener('click', mxPopOutsideHandler, true);
+      document.addEventListener('keydown', mxPopEscHandler);
+    }, 0);
+  }
+
+  function renderGiaoVienClassProgress() {
+    const mount = document.getElementById('gvTdTableMount');
+    const bar = document.getElementById('gvTdClassBar');
+    if (!mount) return;
+    const d = gvMatrixState.data;
+    if (!d) return;
+
+    const lop = d.lop || {};
+    const stats = d.thongKeLop || {};
+    const skills = Array.isArray(d.kyNangChuan) ? d.kyNangChuan : [];
+    const tongKN = skills.length || 5;
+    const allStudents = Array.isArray(d.hocVien) ? d.hocVien : [];
+
+    // Update Class Info Banner
+    if (bar) {
+      bar.style.display = 'flex';
+      bar.innerHTML = `
+        <div>
+          <div style="font-size:11px;font-weight:800;color:#fde047;letter-spacing:0.06em;text-transform:uppercase;">
+            Lớp ${escHtml(lop.MaLop)} • ${escHtml(lop.LoaiLop || 'Tiêu chuẩn')}
+          </div>
+          <div style="font-size:17px;font-weight:900;margin-top:2px;">${escHtml(lop.TenKhoaHoc || '')}</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:#e0f2fe;font-weight:600;">
+          <span>Lịch học: <strong style="color:#fff;">${escHtml(lop.LichHoc || 'Linh hoạt')}</strong></span>
+          <span>•</span>
+          <span>Ca: <strong style="color:#fff;">${escHtml(lop.CaHoc || '—')}</strong></span>
+          <span>•</span>
+          <span>Định biên: <strong style="color:#fde047;">${Number(lop.SiSoHienTai || 0)}/${Number(lop.SiSoToiDa || 0)} HV</strong></span>
+        </div>
+      `;
+    }
+
+    // Update 4 KPI Cards
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setTxt('gvTdKpiSiSo', Number(stats.siSo || 0));
+    setTxt('gvTdKpiAvgPct', `${Number(stats.trungBinhKyNangPct || 0)}%`);
+    setTxt('gvTdKpiFull5', Number(stats.soDatFull5 || 0));
+    setTxt('gvTdKpiNeedHelp', Number(stats.soCanKemThem || 0));
+
+    // Update Filter Pill Counters
+    setTxt('gvTdCntAll', allStudents.length);
+    setTxt('gvTdCntWarn', allStudents.filter(x => x.canKemThem).length);
+    setTxt('gvTdCntFull', allStudents.filter(x => x.soKyNangDat >= tongKN).length);
+
+    document.querySelectorAll('[data-gv-td-filter]').forEach(btn => {
+      const f = btn.getAttribute('data-gv-td-filter');
+      btn.classList.toggle('active', f === gvMatrixState.filter);
+    });
+
+    // Apply Search + Filter
+    const kw = (gvMatrixState.keyword || '').trim().toLowerCase();
+    const filtered = allStudents.filter(hv => {
+      if (gvMatrixState.filter === 'WARN' && !hv.canKemThem) return false;
+      if (gvMatrixState.filter === 'FULL' && hv.soKyNangDat < tongKN) return false;
+      if (kw) {
+        const hay = `${hv.HoTen || ''} ${hv.MaHV || ''} ${hv.MaPhieuDK || ''}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    if (!allStudents.length) {
+      mount.innerHTML = `
+        <div style="text-align:center;padding:34px 18px;color:#64748b;font-size:13.5px;">
+          Lớp <strong>${escHtml(lop.MaLop)}</strong> hiện chưa có học viên đã duyệt để theo dõi tiến độ.
+        </div>
+      `;
+      return;
+    }
+
+    if (!filtered.length) {
+      mount.innerHTML = `
+        <div style="text-align:center;padding:30px 18px;color:#64748b;font-size:13.5px;">
+          Không có học viên nào khớp từ khóa tìm kiếm hoặc bộ lọc hiện tại.
+        </div>
+      `;
+      return;
+    }
+
+    const headCols = skills.map(k => {
+      const shortName = SHORT_SKILL_LABELS[k.MaKyNang] || k.TenKyNang;
+      const tip = `${k.MaKyNang}: ${k.TenKyNang}${k.MoTa ? ' — ' + k.MoTa : ''}`;
+      return `<th title="${escHtml(tip)}"><div>${escHtml(k.MaKyNang)}</div><div style="font-size:11px;font-weight:700;color:#475569;margin-top:2px;">${escHtml(shortName)}</div></th>`;
+    }).join('');
+
+    const rowsHtml = filtered.map(hv => {
+      const buoiDa = Number(hv.SoBuoiDaHoc || 0);
+      const buoiTong = Math.max(1, Number(hv.TongSoBuoi || 15));
+      const buoiPct = Math.min(100, Math.round((buoiDa / buoiTong) * 100));
+      const datCnt = Number(hv.soKyNangDat || 0);
+      const knPct = Number(hv.phanTramKyNang || 0);
+      const isGrad = hv.TrangThaiPhieu === 'DaTotNghiep';
+      const isFull = datCnt >= tongKN;
+
+      let statusBadge = `<span class="hc-badge" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">Đúng tiến độ</span>`;
+      let barCls = '';
+      if (isFull || isGrad) {
+        statusBadge = `<span class="hc-badge hc-badge-valid">${icon('check')} Đủ chuẩn</span>`;
+        barCls = 'is-ok';
+      } else if (hv.canKemThem) {
+        statusBadge = `<span class="hc-badge hc-badge-pending">${icon('alert')} Cần kèm thêm</span>`;
+        barCls = 'is-warn';
+      }
+
+      const certTag = hv.DaCapChungNhan
+        ? `<span class="hc-badge hc-badge-valid" style="font-size:10.5px;padding:2px 7px;" title="Đã cấp chứng nhận ${escHtml(hv.MaChungNhan || '')}">${icon('award')} Đã cấp CN</span>`
+        : (isGrad ? `<span class="hc-badge hc-badge-valid" style="font-size:10.5px;padding:2px 7px;">Đã tốt nghiệp</span>` : '');
+
+      const subStatus = hv.TrangThaiPhieu === 'HocBoSung'
+        ? `<span class="hc-badge" style="background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;font-size:10.5px;padding:2px 7px;">Bổ sung 16+</span>`
+        : '';
+
+      const skillCells = (hv.kyNang || []).map(k => {
+        const st = k.TrangThai || 'ChuaDat';
+        const stCls = st === 'DaDat' ? 'st-dadat' : (st === 'DangLuyen' ? 'st-dangluyen' : 'st-chuadat');
+        const stIco = st === 'DaDat' ? 'check' : (st === 'DangLuyen' ? 'clock' : 'minus');
+        const stLabel = st === 'DaDat' ? 'Đạt' : (st === 'DangLuyen' ? 'Đang luyện' : 'Chưa học');
+        const tipParts = [`${k.MaKyNang} — ${k.TenKyNang}: ${stLabel}`];
+        if (k.NgayCapNhat) tipParts.push(`Đạt ngày ${formatDateVN(k.NgayCapNhat)}`);
+        if (k.GhiChu) tipParts.push(`Ghi chú: ${k.GhiChu}`);
+        return `
+          <td style="text-align:center;">
+            <button type="button" class="hc-mx-cell-btn ${stCls}"
+                    data-mx-pdk="${escHtml(hv.MaPhieuDK)}" data-mx-kn="${escHtml(k.MaKyNang)}"
+                    title="${escHtml(tipParts.join(' • '))}">
+              ${icon(stIco)}
+              <span>${stLabel}</span>
+              ${k.GhiChu ? '<span class="hc-mx-note-dot" aria-hidden="true"></span>' : ''}
+            </button>
+          </td>
+        `;
+      }).join('');
+
+      return `
+        <tr class="${hv.canKemThem ? 'is-needs-help' : ''}">
+          <td class="hc-mx-col-student">
+            <div style="font-weight:800;color:#0f172a;font-size:13.5px;line-height:1.3;">${escHtml(hv.HoTen)}</div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              <span style="font-size:11.5px;font-weight:700;color:#64748b;">${escHtml(hv.MaHV)}</span>
+              ${certTag}
+              ${subStatus}
+            </div>
+          </td>
+          <td style="min-width:118px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#0f2942;">
+              <span>${buoiDa}/${buoiTong} buổi</span>
+              <span style="color:#64748b;font-weight:700;">${buoiPct}%</span>
+            </div>
+            <div class="hc-mx-bar-bg">
+              <div class="hc-mx-bar-fill ${buoiPct >= 100 ? 'is-ok' : ''}" style="width:${buoiPct}%;"></div>
+            </div>
+          </td>
+          ${skillCells}
+          <td style="min-width:176px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong style="font-size:12.5px;color:#0f172a;">${datCnt}/${tongKN} mốc</strong>
+              <button type="button" class="hc-mx-passport-btn" data-mx-drawer="${escHtml(hv.MaPhieuDK)}" title="Mở Hộ chiếu kỹ năng chi tiết">
+                ${icon('passport')} Hộ chiếu
+              </button>
+            </div>
+            <div class="hc-mx-bar-bg" style="margin-bottom:6px;">
+              <div class="hc-mx-bar-fill ${barCls}" style="width:${knPct}%;"></div>
+            </div>
+            <div>${statusBadge}</div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    mount.innerHTML = `
+      <div class="hc-mx-table-wrap">
+        <table class="hc-mx-table">
+          <thead>
+            <tr>
+              <th class="hc-mx-col-student">Học viên</th>
+              <th>Tiến độ buổi học</th>
+              ${headCols}
+              <th>Tổng tiến độ</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+
+    mount.querySelectorAll('[data-mx-pdk][data-mx-kn]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        openSkillQuickPopover(btn, btn.getAttribute('data-mx-pdk'), btn.getAttribute('data-mx-kn'));
+      });
+    });
+
+    mount.querySelectorAll('[data-mx-drawer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openGiaoVienDrawer(btn.getAttribute('data-mx-drawer'));
+      });
+    });
+  }
+
+  async function loadGiaoVienClassProgress(maLop, silent) {
+    const targetLop = String(maLop || gvMatrixState.selectedLop || '').trim();
+    const mount = document.getElementById('gvTdTableMount');
+    const bar = document.getElementById('gvTdClassBar');
+    closeSkillQuickPopover();
+
+    if (!targetLop) {
+      if (bar) bar.style.display = 'none';
+      if (mount) {
+        mount.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;font-size:13.5px;">Bạn chưa được phân công lớp học nào.</div>';
+      }
+      return;
+    }
+
+    gvMatrixState.selectedLop = targetLop;
+    const sel = document.getElementById('gvTdMaLop');
+    if (sel && sel.value !== targetLop) sel.value = targetLop;
+
+    if (!silent && mount) {
+      mount.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:32px;color:#475569;font-size:13.5px;font-weight:600;">${icon('clock')} Đang tải bảng tiến độ lớp ${escHtml(targetLop)}...</div>`;
+    }
+
+    try {
+      const res = await fetch(`/api/giaovien/lop/${encodeURIComponent(targetLop)}/tien-do`, { credentials: 'same-origin' });
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        throw new Error(data?.error || `Không tải được bảng tiến độ (HTTP ${res.status}).`);
+      }
+      gvMatrixState.data = data;
+      renderGiaoVienClassProgress();
+    } catch (err) {
+      if (mount) {
+        mount.innerHTML = `
+          <div style="margin:16px;padding:16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div><strong>${icon('alert')} Lỗi tải bảng tiến độ:</strong> ${escHtml(err.message)}</div>
+            <button type="button" onclick="window.KNHoChieu && window.KNHoChieu.loadGiaoVienClassProgress()" style="padding:7px 13px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">Thử lại</button>
+          </div>
+        `;
+      }
+    }
+  }
+
+  function printGiaoVienProgressMatrix() {
+    closeSkillQuickPopover();
+    document.body.classList.add('hc-printing-matrix');
+    setTimeout(() => {
+      global.print();
+      setTimeout(() => document.body.classList.remove('hc-printing-matrix'), 400);
+    }, 60);
+  }
+
+  function initGiaoVienProgressTab(lopList) {
+    if (Array.isArray(lopList)) gvMatrixState.lopList = lopList;
+
+    const sel = document.getElementById('gvTdMaLop');
+    if (sel) {
+      const curVal = sel.value || gvMatrixState.selectedLop;
+      sel.innerHTML = gvMatrixState.lopList.length
+        ? gvMatrixState.lopList.map(l => `<option value="${escHtml(l.MaLop)}">${escHtml(l.MaLop)} • ${escHtml(l.TenKhoaHoc)} (${escHtml(l.NhomNgayHoc || 'Linh hoạt')})</option>`).join('')
+        : '<option value="">-- Chưa có lớp phụ trách --</option>';
+
+      if (curVal && gvMatrixState.lopList.some(l => l.MaLop === curVal)) {
+        sel.value = curVal;
+        gvMatrixState.selectedLop = curVal;
+      } else if (gvMatrixState.lopList.length) {
+        gvMatrixState.selectedLop = gvMatrixState.lopList[0].MaLop;
+        sel.value = gvMatrixState.selectedLop;
+      } else {
+        gvMatrixState.selectedLop = '';
+      }
+    }
+
+    if (!gvMatrixState.controlsWired) {
+      gvMatrixState.controlsWired = true;
+      sel?.addEventListener('change', () => {
+        gvMatrixState.selectedLop = sel.value;
+        loadGiaoVienClassProgress(sel.value);
+      });
+      document.getElementById('gvTdSearch')?.addEventListener('input', e => {
+        gvMatrixState.keyword = e.target.value || '';
+        renderGiaoVienClassProgress();
+      });
+      document.querySelectorAll('[data-gv-td-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          gvMatrixState.filter = btn.getAttribute('data-gv-td-filter') || 'ALL';
+          renderGiaoVienClassProgress();
+        });
+      });
+      document.getElementById('gvTdRefreshBtn')?.addEventListener('click', () => {
+        loadGiaoVienClassProgress(gvMatrixState.selectedLop);
+      });
+      document.getElementById('gvTdPrintBtn')?.addEventListener('click', printGiaoVienProgressMatrix);
+    }
+
+    loadGiaoVienClassProgress(gvMatrixState.selectedLop);
   }
 
   // ==================== 7. MANAGER CERTIFICATES TAB (QUANLY.HTML) ====================
@@ -1913,6 +2391,9 @@
     loadHocVienPassport,
     openGiaoVienDrawer,
     closeGiaoVienDrawer,
+    initGiaoVienProgressTab,
+    loadGiaoVienClassProgress,
+    printGiaoVienProgressMatrix,
     loadQuanLyChungNhanTab,
     renderQuanLyChungNhanTable,
     initPublicVerifyPage,

@@ -1073,13 +1073,527 @@
   }
 }
 
+/* ==================== 11B. COACH CLASS PROGRESS MATRIX (GIAOVIEN.HTML) ==================== */
+.hc-mx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.hc-mx-select {
+  min-width: 240px;
+  flex: 1 1 250px;
+  padding: 9px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.hc-mx-select:focus,
+.hc-mx-search-inp:focus {
+  outline: none;
+  border-color: #0284c7;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.hc-mx-search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+.hc-mx-search-ico {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+  display: flex;
+}
+
+.hc-mx-search-inp {
+  width: 100%;
+  padding: 9px 12px 9px 34px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13.5px;
+  box-sizing: border-box;
+}
+
+.hc-mx-filter-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hc-mx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hc-mx-pill:hover {
+  border-color: #38bdf8;
+  color: #0369a1;
+  background: #f0f9ff;
+}
+
+.hc-mx-pill.active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.hc-mx-pill.active.is-warn {
+  background: #d97706;
+  border-color: #d97706;
+}
+
+.hc-mx-pill.active.is-ok {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.hc-mx-pill-cnt {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.hc-mx-pill.active .hc-mx-pill-cnt {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.hc-mx-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.hc-mx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hc-mx-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.hc-mx-btn-primary {
+  background: linear-gradient(135deg, #0b2545 0%, #0284c7 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.hc-mx-btn-primary:hover {
+  filter: brightness(1.06);
+  background: linear-gradient(135deg, #0b2545 0%, #0284c7 100%);
+}
+
+.hc-mx-class-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #041b3a 0%, #035388 68%, #0284c7 100%);
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.hc-mx-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hc-mx-kpi {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.hc-mx-kpi-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.hc-mx-kpi-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.hc-mx-kpi-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.hc-mx-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.hc-mx-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.hc-mx-legend-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-weight: 700;
+}
+
+.hc-mx-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.hc-mx-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hc-mx-table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.hc-mx-table th {
+  background: #f1f5f9;
+  color: #0f2942;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  padding: 11px 8px;
+  border-bottom: 1.5px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+.hc-mx-table th.hc-mx-col-student,
+.hc-mx-table td.hc-mx-col-student {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  text-align: left;
+  min-width: 205px;
+  max-width: 240px;
+  padding-left: 14px;
+  padding-right: 12px;
+  box-shadow: 4px 0 10px rgba(15, 23, 42, 0.05);
+}
+
+.hc-mx-table th.hc-mx-col-student {
+  background: #f1f5f9;
+  z-index: 4;
+}
+
+.hc-mx-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eef2f7;
+  vertical-align: middle;
+  background: #ffffff;
+}
+
+.hc-mx-table tbody tr:hover td {
+  background: #f8fbff;
+}
+
+.hc-mx-table tbody tr.is-needs-help td {
+  background: #fffdf5;
+}
+
+.hc-mx-table tbody tr.is-needs-help:hover td {
+  background: #fef9e7;
+}
+
+.hc-mx-bar-bg {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.hc-mx-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #0ea5e9);
+  transition: width 0.25s ease;
+}
+
+.hc-mx-bar-fill.is-ok {
+  background: linear-gradient(90deg, #16a34a, #10b981);
+}
+
+.hc-mx-bar-fill.is-warn {
+  background: linear-gradient(90deg, #f59e0b, #ea580c);
+}
+
+/* Interactive Skill Matrix Cell Button */
+.hc-mx-cell-btn {
+  position: relative;
+  width: 100%;
+  min-width: 96px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.hc-mx-cell-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.1);
+}
+
+.hc-mx-cell-btn.st-dadat {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #15803d;
+}
+
+.hc-mx-cell-btn.st-dangluyen {
+  background: #fef3c7;
+  border-color: #fbbf24;
+  color: #b45309;
+}
+
+.hc-mx-cell-btn.st-chuadat {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+.hc-mx-note-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0284c7;
+}
+
+.hc-mx-passport-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hc-mx-passport-btn:hover {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+
+/* Quick Skill Update Popover */
+.hc-mx-popover {
+  position: fixed;
+  z-index: 10075;
+  width: 310px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 15px;
+  padding: 14px;
+  box-shadow: 0 20px 48px rgba(4, 27, 58, 0.28);
+  font-family: var(--hc-font);
+  color: #0f172a;
+}
+
+.hc-mx-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hc-mx-pop-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hc-mx-pop-close:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+@media (max-width: 900px) {
+  .hc-mx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-mx-actions { margin-left: 0; width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .hc-mx-kpi-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  body.hc-printing-matrix {
+    background: #ffffff !important;
+  }
+  body.hc-printing-matrix .sidebar,
+  body.hc-printing-matrix .header-bar,
+  body.hc-printing-matrix .tab-section:not(#tab-tiendo),
+  body.hc-printing-matrix .hc-mx-controls,
+  body.hc-printing-matrix .hc-mx-passport-btn,
+  body.hc-printing-matrix .hc-mx-popover,
+  body.hc-printing-matrix .hc-toast {
+    display: none !important;
+  }
+  body.hc-printing-matrix .main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  body.hc-printing-matrix #tab-tiendo {
+    display: block !important;
+  }
+  body.hc-printing-matrix .hc-mx-table-wrap {
+    overflow: visible !important;
+  }
+  body.hc-printing-matrix .hc-mx-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 11px !important;
+  }
+  body.hc-printing-matrix .hc-mx-table th.hc-mx-col-student,
+  body.hc-printing-matrix .hc-mx-table td.hc-mx-col-student {
+    position: static !important;
+    box-shadow: none !important;
+  }
+  body.hc-printing-matrix .hc-mx-cell-btn,
+  body.hc-printing-matrix .hc-mx-class-bar,
+  body.hc-printing-matrix .hc-mx-kpi,
+  body.hc-printing-matrix .hc-mx-bar-fill {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
 /* ==================== 12. REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
   .hc-swimmer-marker,
   .st-dangluyen .hc-station-node,
   .hc-cert-modal-wrap,
   .hc-drawer,
-  .hc-track-line-fill {
+  .hc-track-line-fill,
+  .hc-mx-bar-fill,
+  .hc-mx-cell-btn {
     animation: none !important;
     transition: none !important;
   }
