@@ -1292,13 +1292,17 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
         `),
         // 4. Lịch sử phiên bơi (Check-out, mất khóa, quá giờ)
         pool.request().query(`
-          SELECT TOP 50 p.MaPhien, ISNULL(p.GioRaThucTe, p.GioVao) AS ThoiGian, p.GioVao, p.GioRaThucTe,
+          SELECT TOP 80 p.MaPhien, ISNULL(p.GioRaThucTe, p.GioVao) AS ThoiGian, p.GioVao, p.GioRaThucTe,
                  p.MaTu, p.MaVongTayQR, p.TrangThai, p.TenKhachVangLai,
                  ISNULL(p.PhiQuaGio, 0) AS PhiQuaGio, ISNULL(p.PhiDenBu, 0) AS PhiDenBu,
+                 0 AS TienVe,
+                 0 AS PhiThueTu,
+                 N'TienMat' AS PhuongThucTT,
+                 p.MaThe AS MaThe,
+                 ISNULL(p.DungLuotTang, 0) AS LuotTang,
                  hv.HoTen, hv.SoDienThoai
           FROM dbo.PHIEN_BOI p
           LEFT JOIN dbo.HOC_VIEN hv ON hv.MaHV = p.MaHV
-          WHERE p.TrangThai <> N'DangBoi'
           ORDER BY ISNULL(p.GioRaThucTe, p.GioVao) DESC
         `)
       ]);
@@ -1361,22 +1365,52 @@ module.exports = function registerVeBoiRoutes(app, poolPromise, sql) {
       phRes.recordset.forEach(r => {
         const d = fixRowDates(r);
         const phat = Number(d.PhiQuaGio || 0) + Number(d.PhiDenBu || 0);
+        const tienVao = Number(d.TienVe || 0) + Number(d.PhiThueTu || 0);
         const isSuCo = d.TrangThai === 'MatKhoa' || phat > 0;
-        logs.push({
-          id: 'PH-' + d.MaPhien,
-          nhom: isSuCo ? 'SU_CO' : 'THE_VE',
-          nhan: d.TrangThai === 'MatKhoa' ? 'Mất khóa tủ' : (d.PhiQuaGio > 0 ? 'Phụ thu quá giờ' : 'Check-out tủ'),
-          thoiGian: d.ThoiGian,
-          khach: d.HoTen || d.TenKhachVangLai || 'Khách vãng lai',
-          sdt: d.SoDienThoai || '',
-          viTri: d.MaTu || d.MaVongTayQR || '',
-          noiDung: d.TrangThai === 'MatKhoa'
-            ? `Báo mất khóa vòng ${d.MaTu || d.MaVongTayQR} — chuyển tủ sang Bảo trì`
-            : (d.PhiQuaGio > 0 ? `Quá giờ bơi tiêu chuẩn (Phụ thu ${d.PhiQuaGio.toLocaleString('vi-VN')}đ)` : 'Trả vòng & hoàn tất phiên bơi'),
-          phuongThuc: isSuCo ? 'Cấn trừ cọc / Thu thêm' : 'Hoàn tất',
-          soTien: phat,
-          trangThai: isSuCo ? 'SuCo' : 'HopLe'
-        });
+        const khongTu = !d.MaTu && (!d.MaVongTayQR || !/^VT/i.test(String(d.MaVongTayQR)));
+        const mapPT = { TienMat: 'Tiền mặt', ChuyenKhoan: 'Chuyển khoản', ViTraTruoc: 'Ví trả trước' };
+        const ptLabel = mapPT[d.PhuongThucTT] || 'Tại quầy';
+        const tenKhach = d.HoTen || d.TenKhachVangLai || 'Khách vãng lai';
+
+        if (khongTu || d.TrangThai === 'DangBoi' || tienVao > 0) {
+          const nhanCI = khongTu
+            ? (d.MaThe ? 'Quẹt thẻ (Không tủ)' : (d.LuotTang ? 'Lượt tặng (Không tủ)' : 'Check-in không tủ'))
+            : (d.MaThe ? 'Quẹt thẻ & Mở tủ' : (d.LuotTang ? 'Lượt tặng & Mở tủ' : 'Check-in & Mở tủ'));
+          const ndCI = khongTu
+            ? (d.MaThe ? 'Quẹt thẻ bơi — Không thuê tủ' : (d.LuotTang ? 'Dùng lượt tặng — Không thuê tủ' : 'Vé lượt ngày — Không thuê tủ'))
+            : ('Mở tủ ' + (d.MaTu || d.MaVongTayQR || '') + (d.MaThe ? ' (Thẻ bơi)' : (d.LuotTang ? ' (Lượt tặng)' : (tienVao > 0 ? ' (Vé lượt & Tủ)' : ''))));
+          logs.push({
+            id: 'CI-' + d.MaPhien,
+            nhom: 'THE_VE',
+            nhan: nhanCI,
+            thoiGian: d.GioVao || d.ThoiGian,
+            khach: tenKhach,
+            sdt: d.SoDienThoai || '',
+            viTri: khongTu ? 'Không thuê tủ' : (d.MaTu || d.MaVongTayQR || ''),
+            noiDung: ndCI,
+            phuongThuc: ptLabel,
+            soTien: tienVao,
+            trangThai: 'HopLe'
+          });
+        }
+
+        if (d.TrangThai !== 'DangBoi') {
+          logs.push({
+            id: 'PH-' + d.MaPhien,
+            nhom: isSuCo ? 'SU_CO' : 'THE_VE',
+            nhan: d.TrangThai === 'MatKhoa' ? 'Mất khóa tủ' : (d.PhiQuaGio > 0 ? 'Phụ thu quá giờ' : 'Check-out tủ'),
+            thoiGian: d.ThoiGian,
+            khach: tenKhach,
+            sdt: d.SoDienThoai || '',
+            viTri: d.MaTu || d.MaVongTayQR || '',
+            noiDung: d.TrangThai === 'MatKhoa'
+              ? ('Báo mất khóa vòng ' + (d.MaTu || d.MaVongTayQR) + ' — chuyển tủ sang Bảo trì')
+              : (d.PhiQuaGio > 0 ? ('Quá giờ bơi tiêu chuẩn (Phụ thu ' + d.PhiQuaGio.toLocaleString('vi-VN') + 'đ)') : 'Trả vòng & hoàn tất phiên bơi'),
+            phuongThuc: isSuCo ? 'Cấn trừ cọc / Thu thêm' : 'Hoàn tất',
+            soTien: phat,
+            trangThai: isSuCo ? 'SuCo' : 'HopLe'
+          });
+        }
       });
 
       logs.sort((a, b) => new Date(b.thoiGian || 0) - new Date(a.thoiGian || 0));

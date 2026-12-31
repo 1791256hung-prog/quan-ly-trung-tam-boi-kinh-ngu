@@ -168,6 +168,7 @@
         <li class="kn-menu-group">Quầy dịch vụ & Tủ đồ</li>
         <li data-tab="quay-tudo" onclick="switchTab('quay-tudo', this)">🔑 Trạm QR & Sơ đồ 80 Tủ</li>
         <li data-tab="quay-banthe" onclick="switchTab('quay-banthe', this)">🎟️ Bán Thẻ bơi & Nạp Ví</li>
+        <li data-tab="quay-proshop" onclick="switchTab('quay-proshop', this)">🛍️ Quầy Pro-Shop & F&B</li>
         <li data-tab="quay-ketca" onclick="switchTab('quay-ketca', this)">🧾 Đối soát két ca</li>
       `;
       const firstItem = menu.querySelector('li[data-tab="tongquan"]');
@@ -205,7 +206,7 @@
     const origSwitchTab = window.switchTab;
     window.switchTab = function (tabName, el) {
       const root = document.getElementById('knVeBoiRoot');
-      const isVbTab = ['quay-tudo', 'quay-banthe', 'quay-ketca'].includes(tabName);
+      const isVbTab = ['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'].includes(tabName);
 
       if (isVbTab) {
         // Ẩn tất cả các section cũ của quanly.html (trừ .topbar và #knVeBoiRoot)
@@ -224,6 +225,7 @@
         const titles = {
           'quay-tudo': 'Trạm quét QR Check-in & Sơ đồ 80 Tủ đồ',
           'quay-banthe': 'Bán 7 Gói Vé bơi tự do & Kích hoạt Ví trả trước',
+          'quay-proshop': 'Quầy Pro-Shop, F&B & Kho Cho thuê',
           'quay-ketca': 'Đối soát két ca & Quỹ cọc tạm giữ hôm nay'
         };
         const titleEl = document.getElementById('pageTitle');
@@ -231,6 +233,7 @@
 
         state.activeSubTab = tabName;
         loadAllDataAndRender();
+        if (tabName === 'quay-tudo' && state.mode === 'CHECKOUT' && state.currentPhien) { window.knSyncLockerAfterProShop && window.knSyncLockerAfterProShop(); }
       } else {
         // Khôi phục giao diện tab cũ
         root.classList.add('kn-vb-hidden');
@@ -281,6 +284,7 @@
     if (!root) return;
     if (state.activeSubTab === 'quay-tudo') root.innerHTML = renderTabTuDo();
     else if (state.activeSubTab === 'quay-banthe') root.innerHTML = renderTabBanThe();
+    else if (state.activeSubTab === 'quay-proshop') { if (window.ProShop) window.ProShop.render(root); return; }
     else root.innerHTML = renderTabKetCa();
   }
 
@@ -312,7 +316,9 @@
           <input id="vbScanInput" class="vb-input" placeholder="Quét QR vòng tay (M01, F08) hoặc nhập SĐT hội viên (vd: 0905111222)..."
                  onkeydown="if(event.key==='Enter') VB.traCuu()" />
           <button class="vb-btn vb-btn-primary" onclick="VB.traCuu()">🔍 Quét / Tra cứu</button>
+          <button type="button" class="vb-btn" style="background:#0f2942;color:#fff;" onclick="window.knOpenVbCam()">📷 Quét Camera</button>
           <button class="vb-btn vb-btn-amber" onclick="VB.chonVangLai()">🚶 Khách vãng lai</button>
+          <button type="button" class="vb-btn vb-btn-soft" onclick="window.knOpenQrTu()">🪪 QR Tủ</button>
           <button class="vb-btn vb-btn-green" onclick="VB.moModalTaoNhanh()">+ Tạo nhanh TV (15s)</button>
           <button class="vb-btn vb-btn-soft" onclick="VB.reload()">↻ Làm mới</button>
         </div>
@@ -641,14 +647,8 @@
       </div>
 
       <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:11px;margin-bottom:12px;">
-        <div style="font-weight:800;font-size:12.5px;color:#0369a1;margin-bottom:8px;">🛒 Quét vòng mua đồ (Bán chéo — tự trừ Ví hoặc ghi sổ)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-          <button class="vb-pos-btn" onclick="VB.banCheo(${ph.MaPhien}, 'Nước suối lạnh', 'NuocUong', 10000)"><span>Nước suối</span><span>10k</span></button>
-          <button class="vb-pos-btn" onclick="VB.banCheo(${ph.MaPhien}, 'Nước điện giải Revive', 'NuocUong', 15000)"><span>Điện giải</span><span>15k</span></button>
-          <button class="vb-pos-btn" onclick="VB.banCheo(${ph.MaPhien}, 'Thuê kính bơi', 'ThueDo', 20000)"><span>Thuê kính</span><span>20k</span></button>
-          <button class="vb-pos-btn" onclick="VB.banCheo(${ph.MaPhien}, 'Thuê phao bơi', 'ThueDo', 15000)"><span>Thuê phao</span><span>15k</span></button>
-        </div>
-        <div style="background:#fff;border-radius:8px;padding:8px;border:1px solid #e2e8f0;">${itemsHtml}</div>
+        <div style="font-weight:800;font-size:12.5px;color:#0369a1;margin-bottom:8px;">🛒 Dịch vụ phát sinh theo vòng (Tự trừ Ví hoặc ghi sổ)</div>
+        <div style="background:#fff;border-radius:8px;padding:8px;border:1px solid #e2e8f0;">${itemsHtml}<button type="button" onclick="window.ProShop && window.ProShop.openForPhien(${ph.MaPhien})" style="width:100%;margin-top:8px;padding:7px 10px;border-radius:9px;border:1.5px dashed #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700;font-size:12.5px;cursor:pointer;">🛍️ Mở Quầy Pro-Shop chọn món (F&B / Đồ bơi / Cho thuê)</button></div>
       </div>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">
@@ -674,12 +674,101 @@
   // =========================================================================
   // TAB 2: BÁN 7 GÓI VÉ & NẠP VÍ TRẢ TRƯỚC
   // =========================================================================
+  window.knChonGoiBanThe = function (maGoi, tenGoi) {
+    state.selectedGoiBan = maGoi;
+    if (state.banTheHV) return window.VB.banThe(state.banTheHV.MaHV, maGoi);
+    render();
+    toast('Đã chọn "' + tenGoi + '" — Nhập SĐT hội viên ở ô trên để xuất thẻ!');
+    const inp = document.getElementById('vbBanTheSearch');
+    if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  };
+
   function renderTabBanThe() {
     const hv = state.banTheHV;
     const goiBan = state.goiVe.filter(g => g.NhomVe !== 'VeLuotNgay');
+    const goiLuot = state.goiVe.filter(g => g.NhomVe === 'VeLuotNgay');
+
+    const cardHtml = (g) => {
+      const isLuot = !!g.SoLuot;
+      const isVip = !isLuot && (Number(g.ThoiHanNgay || 0) >= 180 || /năm|vip|gia đình/i.test(g.TenGoi || ''));
+      const isSel = state.selectedGoiBan === g.MaGoi;
+      const bg = isVip
+        ? 'linear-gradient(135deg,#0b192c 0%,#1e293b 100%)'
+        : (!isLuot ? 'linear-gradient(135deg,#0f2942 0%,#1d4e78 100%)' : '#ffffff');
+      const dark = !isLuot;
+      const bd = isSel ? '2.5px solid #0284c7' : (isVip ? '1.5px solid #ca8a04' : (dark ? '1.5px solid #1e3a5f' : '1.5px solid #cbd5e1'));
+      const badgeText = isVip ? '★ Ưu đãi nhất' : (!isLuot ? 'Không giới hạn' : 'Thẻ theo lượt');
+      const badgeCss = isVip
+        ? 'background:rgba(234,179,8,.18);color:#fde047;border:1px solid rgba(234,179,8,.4);'
+        : (dark ? 'background:rgba(255,255,255,.14);color:#e0f2fe;' : 'background:#e0f2fe;color:#0369a1;');
+      const perUnit = isLuot && g.DonGia ? ('~' + Math.round(g.DonGia / g.SoLuot).toLocaleString('vi-VN') + ' đ/lượt') : '';
+      const btnCss = isVip
+        ? 'background:#eab308;color:#0f172a;border:none;'
+        : (dark ? 'background:#ffffff;color:#0f2942;border:none;' : 'background:#0f2942;color:#ffffff;border:none;');
+
+      return `
+        <div onclick="window.knChonGoiBanThe('${g.MaGoi}', '${esc(g.TenGoi).replace(/'/g, '')}')" style="background:${bg};color:${dark ? '#f8fafc' : '#0f172a'};border:${bd};border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer;position:relative;box-shadow:${isSel ? '0 0 0 4px rgba(2,132,199,.18)' : '0 4px 14px rgba(15,41,66,.07)'};transition:.15s;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span style="font-size:10.5px;font-weight:800;letter-spacing:.7px;opacity:${dark ? '.72' : '.55'};">KÌNH NGƯ • SWIM PASS</span>
+              <span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;${badgeCss}">${isSel ? '✓ Đang chọn' : badgeText}</span>
+            </div>
+            <div style="font-weight:800;font-size:16px;margin-top:10px;line-height:1.3;">${esc(g.TenGoi)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11.5px;opacity:${dark ? '.88' : '.8'};">
+              <span style="padding:3px 8px;border-radius:6px;background:${dark ? 'rgba(255,255,255,.1)' : '#f1f5f9'};">Hạn ${g.ThoiHanNgay} ngày</span>
+              <span style="padding:3px 8px;border-radius:6px;background:${dark ? 'rgba(255,255,255,.1)' : '#f1f5f9'};">${g.SoLuot ? (g.SoLuot + ' lượt bơi') : 'Bơi không giới hạn'}</span>
+              ${g.SoNgayBaoLuuToiDa ? `<span style="padding:3px 8px;border-radius:6px;background:${dark ? 'rgba(255,255,255,.1)' : '#f1f5f9'};">Bảo lưu ${g.SoNgayBaoLuuToiDa} ngày</span>` : ''}
+              ${perUnit ? `<span style="padding:3px 8px;border-radius:6px;background:#ecfdf5;color:#047857;font-weight:700;">${perUnit}</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px dashed ${dark ? 'rgba(255,255,255,.22)' : '#e2e8f0'};">
+            <b style="font-size:18px;color:${isVip ? '#fde047' : (dark ? '#ffffff' : '#0f2942')};">${fmt(g.DonGia)}</b>
+            <button type="button" class="vb-btn" style="${btnCss}padding:7px 13px;font-weight:700;" onclick="event.stopPropagation();window.knChonGoiBanThe('${g.MaGoi}', '${esc(g.TenGoi).replace(/'/g, '')}')">${hv ? 'Chọn gói này' : 'Chọn gói'}</button>
+          </div>
+        </div>
+      `;
+    };
+
+    const luotBar = goiLuot.length ? `
+      <div class="vb-card" style="margin-top:14px;background:#f8fafc;border:1px solid #e2e8f0;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <span style="font-weight:800;font-size:13.5px;color:#0f2942;">🎟️ Vé lượt ngày (Bán tại Trạm QR):</span>
+            ${goiLuot.map(g => `<span style="background:#fff;border:1px solid #cbd5e1;border-radius:999px;padding:5px 12px;font-size:12.5px;"><b>${esc(g.TenGoi)}:</b> <span style="color:#0284c7;font-weight:800;">${fmt(g.DonGia)}</span></span>`).join('')}
+          </div>
+          <button type="button" class="vb-btn vb-btn-soft" onclick="window.switchTab && window.switchTab('quay-tudo', document.querySelector('[data-tab=\'quay-tudo\']'))">Mở Trạm QR bán vé lượt →</button>
+        </div>
+      </div>
+    ` : '';
+
+    const cardsBlock = `
+      <div class="vb-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+          ${hv ? `
+            <div>
+              <div style="font-weight:800;font-size:16px;color:#0f2942;">${esc(hv.HoTen)} — <span style="color:#0284c7;">${esc(hv.TenHang)}</span></div>
+              <div style="font-size:12.5px;color:#64748b;">Điểm tích lũy: <b>${hv.DiemTichLuy}</b> • Ví: <b>${hv.DaKichHoatVi ? fmt(hv.SoDuVi) : 'Chưa kích hoạt'}</b></div>
+            </div>
+            <select id="vbPTTTBanThe" class="vb-input" style="max-width:190px;flex:none;">
+              <option value="TienMat">💵 Tiền mặt</option>
+              <option value="ChuyenKhoan">🏦 Chuyển khoản</option>
+              ${hv.DaKichHoatVi ? '<option value="ViTraTruoc">💳 Ví trả trước</option>' : ''}
+            </select>
+          ` : `
+            <div>
+              <div style="font-weight:800;font-size:15.5px;color:#0f2942;">Danh mục Thẻ bơi tự do (${goiBan.length} gói thẻ)</div>
+              <div style="font-size:12.5px;color:#64748b;">Bấm chọn gói thẻ hoặc nhập SĐT hội viên ở trên (vd: <b>0905333444</b>, <b>0905111222</b>) để xuất thẻ & nạp Ví.</div>
+            </div>
+          `}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${hv ? '245px' : '270px'},1fr));gap:14px;">
+          ${goiBan.map(cardHtml).join('')}
+        </div>
+      </div>
+    `;
 
     return `
-      <div class="vb-card" style="margin-bottom:16px;">
+      <div class="vb-card" style="margin-bottom:14px;">
         <div class="vb-scan-bar" style="margin-bottom:0;">
           <input id="vbBanTheSearch" class="vb-input" placeholder="Nhập SĐT hội viên cần mua Thẻ bơi / Kích hoạt Ví (vd: 0905333444)..."
                  onkeydown="if(event.key==='Enter') VB.timHVBanThe()" />
@@ -690,38 +779,7 @@
 
       ${hv ? `
         <div class="vb-grid-2">
-          <!-- BÁN THẺ BƠI -->
-          <div class="vb-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <div>
-                <div style="font-weight:800;font-size:16px;">${esc(hv.HoTen)} — <span style="color:#0284c7;">${esc(hv.TenHang)}</span></div>
-                <div style="font-size:12.5px;color:#64748b;">Điểm tích lũy: <b>${hv.DiemTichLuy}</b> • Ví: <b>${hv.DaKichHoatVi ? fmt(hv.SoDuVi) : 'Chưa kích hoạt'}</b></div>
-              </div>
-              <select id="vbPTTTBanThe" class="vb-input" style="max-width:190px;flex:none;">
-                <option value="TienMat">💵 Tiền mặt</option>
-                <option value="ChuyenKhoan">🏦 Chuyển khoản</option>
-                ${hv.DaKichHoatVi ? '<option value="ViTraTruoc">💳 Ví trả trước</option>' : ''}
-              </select>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              ${goiBan.map(g => `
-                <div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
-                  <div>
-                    <span class="vb-badge" style="background:#e0f2fe;color:#0369a1;">${esc(g.NhomVe)}</span>
-                    <div style="font-weight:800;font-size:14px;margin-top:6px;">${esc(g.TenGoi)}</div>
-                    <div style="font-size:12px;color:#64748b;margin-top:3px;">Hạn ${g.ThoiHanNgay} ngày • ${g.SoLuot ? g.SoLuot + ' lượt' : 'Bơi không giới hạn'}${g.SoNgayBaoLuuToiDa ? ` • Bảo lưu ${g.SoNgayBaoLuuToiDa} ngày` : ''}</div>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <b style="color:#0284c7;font-size:15px;">${fmt(g.DonGia)}</b>
-                    <button class="vb-btn vb-btn-primary" onclick="VB.banThe('${hv.MaHV}', '${g.MaGoi}')">Bán thẻ</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- NẠP VÍ & TÀI KHOẢN GIA ĐÌNH -->
+          ${cardsBlock}
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div class="vb-card">
               <div style="font-weight:800;font-size:15px;margin-bottom:8px;">💳 Kích hoạt & Nạp Ví trả trước (Opt-in)</div>
@@ -755,7 +813,8 @@
             </div>
           </div>
         </div>
-      ` : `<div class="vb-card" style="text-align:center;padding:34px;color:#64748b;">Nhập SĐT hội viên ở ô trên (vd: <b>0905333444</b> Chị Lan hoặc <b>0905111222</b> Anh Minh) để bán thẻ bơi, tích điểm thăng hạng hoặc nạp Ví trả trước.</div>`}
+      ` : cardsBlock}
+      ${luotBar}
     `;
   }
 
@@ -892,6 +951,234 @@
   // =========================================================================
   // CÁC HÀNH ĐỘNG TƯƠNG TÁC (GỌI API THẬT)
   // =========================================================================
+  window.knSyncLockerAfterProShop = function (qOverride) {
+    clearTimeout(window._knSyncT);
+    window._knSyncT = setTimeout(() => {
+      const q = qOverride || (state.currentPhien && (state.currentPhien.MaVongTayQR || state.currentPhien.MaTu));
+      if (q && window.VB && typeof window.VB.traCuu === 'function') window.VB.traCuu(q);
+    }, 120);
+  };
+
+  /*KN_VB_CAM_START*/
+  let _vbCam = null, _vbCamOn = false;
+  function _vbLoadQrLib() {
+    return new Promise((res, rej) => {
+      if (window.Html5Qrcode) return res(window.Html5Qrcode);
+      const sc = document.createElement('script');
+      sc.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+      sc.onload = () => res(window.Html5Qrcode);
+      sc.onerror = () => rej(new Error('Không tải được thư viện camera QR.'));
+      document.head.appendChild(sc);
+    });
+  }
+  function _vbBeep() {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'sine'; osc.frequency.value = 1100; g.gain.value = 0.08;
+      osc.connect(g); g.connect(ac.destination); osc.start();
+      setTimeout(() => { osc.stop(); ac.close(); }, 110);
+    } catch (_) {}
+  }
+  function _vbParseQr(raw) {
+    const t = String(raw || '').trim();
+    if (!t) return '';
+    if (t.startsWith('{') && t.endsWith('}')) {
+      try {
+        const o = JSON.parse(t);
+        const v = o.MaVongTayQR || o.maVongTayQR || o.MaTu || o.maTu || o.SoDienThoai || o.soDienThoai || o.sdt || o.MaHV || o.maHV || o.code || o.id;
+        if (v) return String(v).trim();
+      } catch (_) {}
+    }
+    const p = t.match(/\b0\d{9}\b/); if (p) return p[0];
+    const hv = t.match(/\bHV\d+\b/i); if (hv) return hv[0].toUpperCase();
+    const tu = t.match(/\b(?:[MF]\d{2}|VT\d{2})\b/i); if (tu && t.length < 40) return tu[0].toUpperCase();
+    return t;
+  }
+  window.knCloseVbCam = async function () {
+    if (_vbCam) {
+      try { if (_vbCamOn) await _vbCam.stop(); await _vbCam.clear(); } catch (_) {}
+      _vbCam = null;
+    }
+    _vbCamOn = false;
+    const bd = document.getElementById('knVbCamBackdrop');
+    if (bd) bd.style.display = 'none';
+  };
+  async function _vbApplyScanned(rawText) {
+    _vbBeep();
+    await window.knCloseVbCam();
+    const code = _vbParseQr(rawText);
+    if (!code) return toast('Mã QR trống hoặc không hợp lệ!', true);
+    const inp = document.getElementById('vbScanInput');
+    if (inp) inp.value = code;
+    if (window.VB && typeof window.VB.traCuu === 'function') window.VB.traCuu(code);
+  }
+  window.knScanVbFile = async function (inp) {
+    const file = inp && inp.files && inp.files[0];
+    if (!file) return;
+    const st = document.getElementById('knVbCamSt');
+    if (st) st.textContent = 'Đang đọc mã QR từ ảnh...';
+    try {
+      await _vbLoadQrLib();
+      let tmp = document.getElementById('knVbCamTmp');
+      if (!tmp) { tmp = document.createElement('div'); tmp.id = 'knVbCamTmp'; tmp.style.display = 'none'; document.body.appendChild(tmp); }
+      const r = new window.Html5Qrcode('knVbCamTmp');
+      const txt = await r.scanFile(file, true);
+      try { r.clear(); } catch (_) {}
+      inp.value = '';
+      await _vbApplyScanned(txt);
+    } catch (e) {
+      inp.value = '';
+      if (st) st.textContent = 'Không tìm thấy mã QR trong ảnh này.';
+    }
+  };
+  window.knOpenVbCam = async function () {
+    let bd = document.getElementById('knVbCamBackdrop');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'knVbCamBackdrop';
+      bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.62);backdrop-filter:blur(4px);z-index:10050;display:none;align-items:center;justify-content:center;padding:16px;';
+      bd.onclick = (e) => { if (e.target === bd) window.knCloseVbCam(); };
+      bd.innerHTML =
+        '<div style="width:100%;max-width:430px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.28);">' +
+          '<div style="background:#0f2942;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;">' +
+            '<b style="font-size:15px;">📷 Quét QR Vòng tay / Hội viên</b>' +
+            '<button type="button" onclick="window.knCloseVbCam()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">✕</button>' +
+          '</div>' +
+          '<div style="padding:14px;">' +
+            '<div id="knVbCamHost" style="width:100%;min-height:240px;background:#0f172a;border-radius:12px;overflow:hidden;"></div>' +
+            '<div id="knVbCamSt" style="margin-top:10px;font-size:12.5px;color:#475569;text-align:center;">Đang khởi động camera...</div>' +
+            '<div style="display:flex;gap:8px;margin-top:12px;">' +
+              '<label style="flex:1;text-align:center;padding:9px 12px;border-radius:10px;background:#f1f5f9;color:#0f2942;font-weight:700;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;">🖼️ Quét từ ảnh QR<input type="file" accept="image/*" style="display:none;" onchange="window.knScanVbFile(this)"/></label>' +
+              '<button type="button" onclick="window.knCloseVbCam()" style="padding:9px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">Đóng</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(bd);
+    }
+    bd.style.display = 'flex';
+    const st = document.getElementById('knVbCamSt');
+    if (st) st.textContent = 'Đang mở camera — đưa mã QR vào giữa khung...';
+    try {
+      await _vbLoadQrLib();
+      if (_vbCam) { try { if (_vbCamOn) await _vbCam.stop(); await _vbCam.clear(); } catch (_) {} }
+      _vbCam = new window.Html5Qrcode('knVbCamHost');
+      let done = false;
+      const cfg = { fps: 10, qrbox: { width: 210, height: 210 } };
+      const ok = (txt) => { if (done) return; done = true; _vbApplyScanned(txt); };
+      try { await _vbCam.start({ facingMode: 'environment' }, cfg, ok, () => {}); }
+      catch (_) { await _vbCam.start({ facingMode: 'user' }, cfg, ok, () => {}); }
+      _vbCamOn = true;
+    } catch (e) {
+      if (st) st.textContent = 'Không mở được camera (' + (e.message || 'chưa cấp quyền / thiếu webcam') + '). Bạn có thể dùng nút Quét từ ảnh QR bên dưới.';
+    }
+  };
+/*KN_VB_CAM_END*/
+
+  /*KN_QR_TU_START*/
+
+  let _qtTab = 'Nam', _qtKw = '', _qtSel = null;
+  function _qtLib() {
+    return new Promise((res, rej) => {
+      if (window.qrcode) return res(window.qrcode);
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+      sc.onload = () => res(window.qrcode);
+      sc.onerror = () => rej(new Error('Khong tai duoc lib QR'));
+      document.head.appendChild(sc);
+    });
+  }
+  function _qtAll() {
+    const out = [], nk = (k, m) => (/vong|tr\u01a1n|tron/i.test(k) || /^VT/i.test(m)) ? 'VongTron' : ((/n[\u1eef\u01b0u]/i.test(k) || /^F/i.test(m)) ? 'Nu' : 'Nam');
+    (state.tuDo || []).forEach(t => out.push({ ma: String(t.MaTu || ''), qr: String(t.MaVongTayQR || t.MaTu || ''), khu: nk(String(t.KhuVuc || ''), String(t.MaTu || '')), st: String(t.TrangThai || 'Trong') }));
+    (state.vongTron || []).forEach(v => { const m = String(v.MaVong || v.MaTu || v.MaVongTayQR || ''); if (m && !out.some(x => x.ma === m)) out.push({ ma: m, qr: String(v.MaVongTayQR || m), khu: 'VongTron', st: String(v.TrangThai || 'Trong') }); });
+    return out;
+  }
+  function _qtList() {
+    const kw = _qtKw.trim().toLowerCase();
+    return _qtAll().filter(x => (_qtTab === 'ALL' || x.khu === _qtTab) && (!kw || x.ma.toLowerCase().includes(kw) || x.qr.toLowerCase().includes(kw)));
+  }
+  function _qtImg(text, sz) {
+    if (!window.qrcode) return 'https://api.qrserver.com/v1/create-qr-code/?size=' + sz + 'x' + sz + '&margin=6&data=' + encodeURIComponent(text);
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), p = 10, c = Math.max(2, Math.floor((sz - p * 2) / n)), d = c * n + p * 2;
+    const cv = document.createElement('canvas'); cv.width = d; cv.height = d;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, d, d); g.fillStyle = '#0f2942';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(p + col * c, p + r * c, c, c);
+    return cv.toDataURL('image/png');
+  }
+  function _qtPng(it) {
+    const cv = document.createElement('canvas'); cv.width = 300; cv.height = 370;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 370);
+    g.strokeStyle = '#cbd5e1'; g.lineWidth = 4; g.strokeRect(4, 4, 292, 362);
+    g.fillStyle = '#0f2942'; g.fillRect(4, 4, 292, 46);
+    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText('K\u00ccNH NG\u01af HU\u1ebe \u2022 QR V\u00d2NG TAY', 150, 32);
+    if (window.qrcode) {
+      const q = window.qrcode(0, 'M'); q.addData(it.qr); q.make();
+      const n = q.getModuleCount(), c = Math.floor(210 / n), o = Math.floor((300 - n * c) / 2);
+      g.fillStyle = '#0f2942';
+      for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(o + col * c, 66 + r * c, c, c);
+    }
+    g.fillStyle = '#0f2942'; g.font = 'bold 26px sans-serif'; g.fillText(it.ma, 150, 318);
+    g.fillStyle = '#64748b'; g.font = '13px monospace'; g.fillText(it.qr, 150, 344);
+    return cv.toDataURL('image/png');
+  }
+  window.knQrTuDown = function () {
+    const it = _qtAll().find(x => x.ma === _qtSel); if (!it) return;
+    const a = document.createElement('a'); a.href = window.qrcode ? _qtPng(it) : _qtImg(it.qr, 240); a.download = 'QR_' + it.ma + '.png'; a.click();
+  };
+  window.knQrTuPrint = function (one) {
+    const list = one ? _qtAll().filter(x => x.ma === _qtSel) : _qtList();
+    if (!list.length) return toast('Kh\u00f4ng c\u00f3 t\u1ee7 n\u00e0o \u0111\u1ec3 in!', true);
+    const w = window.open('', '_blank', 'width=820,height=640');
+    if (!w) return toast('Tr\u00ecnh duy\u1ec7t \u0111ang ch\u1eb7n c\u1eeda s\u1ed5 in.', true);
+    const html = list.map(it => '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;text-align:center;break-inside:avoid;"><div style="font-size:10px;font-weight:800;color:#0f2942;">K\u00ccNH NG\u01af HU\u1ebe</div><img src="' + _qtImg(it.qr, 150) + '" style="width:128px;height:128px;margin:6px auto;display:block;"/><div style="font-size:16px;font-weight:800;color:#0f2942;">' + esc(it.ma) + '</div><div style="font-size:10.5px;color:#64748b;font-family:monospace;">' + esc(it.qr) + '</div></div>').join('');
+    w.document.write('<html><head><title>In tem QR T\u1ee7</title><style>@page{margin:10mm}body{font-family:system-ui,sans-serif;margin:0;padding:12px}.g{display:grid;grid-template-columns:repeat(' + (one ? 1 : 4) + ',1fr);gap:10px;max-width:' + (one ? '220px' : '100%') + ';margin:auto}</style></head><body><div class="g">' + html + '</div><scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},180);}</scr' + 'ipt></body></html>');
+    w.document.close();
+  };
+  function _qtRender() {
+    const list = _qtList(), all = _qtAll(), hasVT = all.some(x => x.khu === 'VongTron');
+    if (!_qtSel || !list.some(x => x.ma === _qtSel)) _qtSel = list[0] ? list[0].ma : null;
+    const cur = list.find(x => x.ma === _qtSel);
+    const tb = document.getElementById('knQrTuTabs');
+    if (tb) {
+      const ts = [['Nam', 'T\u1ee7 Nam'], ['Nu', 'T\u1ee7 N\u1eef'], ...(hasVT ? [['VongTron', 'V\u00f2ng tr\u01a1n']] : []), ['ALL', 'T\u1ea5t c\u1ea3']];
+      tb.innerHTML = ts.map(([k, l]) => '<button type="button" data-k="' + k + '" style="padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + (_qtTab === k ? '#0f2942' : '#cbd5e1') + ';background:' + (_qtTab === k ? '#0f2942' : '#fff') + ';color:' + (_qtTab === k ? '#fff' : '#334155') + ';">' + l + '</button>').join('');
+      tb.querySelectorAll('button').forEach(b => { b.onclick = () => { _qtTab = b.dataset.k; _qtRender(); }; });
+    }
+    const gr = document.getElementById('knQrTuGrid');
+    if (gr) {
+      gr.innerHTML = list.length ? list.map(it => {
+        const act = it.ma === _qtSel, busy = it.st !== 'Trong';
+        return '<button type="button" data-m="' + esc(it.ma) + '" style="padding:7px 4px;border-radius:9px;cursor:pointer;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid ' + (act ? '#0284c7' : '#e2e8f0') + ';background:' + (act ? '#e0f2fe' : '#fff') + ';color:#0f2942;"><span style="width:7px;height:7px;border-radius:50%;background:' + (busy ? '#f59e0b' : '#10b981') + ';"></span>' + esc(it.ma) + '</button>';
+      }).join('') : '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:24px;font-size:13px;">Kh\u00f4ng t\u00ecm th\u1ea5y t\u1ee7 ph\u00f9 h\u1ee3p.</div>';
+      gr.querySelectorAll('button').forEach(b => { b.onclick = () => { _qtSel = b.dataset.m; _qtRender(); }; });
+    }
+    const pv = document.getElementById('knQrTuPreview');
+    if (pv) {
+      if (!cur) { pv.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:30px 10px;">Ch\u1ecdn 1 t\u1ee7 b\u00ean tr\u00e1i \u0111\u1ec3 xem m\u00e3 QR.</div>'; return; }
+      const lb = cur.khu === 'Nu' ? 'Khu N\u1eef' : (cur.khu === 'VongTron' ? 'V\u00f2ng tr\u01a1n' : 'Khu Nam');
+      pv.innerHTML = '<div style="border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;background:#fff;width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:10.5px;font-weight:800;color:#64748b;">K\u00ccNH NG\u01af HU\u1ebe</span><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#0f2942;">' + lb + '</span></div><img src="' + _qtImg(cur.qr, 196) + '" style="width:176px;height:176px;margin:4px auto;display:block;border-radius:8px;"/><div style="font-size:20px;font-weight:800;color:#0f2942;margin-top:6px;">T\u1ee7 ' + esc(cur.ma) + '</div><div style="font-size:11.5px;color:#64748b;font-family:monospace;margin-top:2px;">' + esc(cur.qr) + '</div></div><div style="display:flex;gap:8px;width:100%;margin-top:10px;"><button type="button" onclick="window.knQrTuDown()" style="flex:1;padding:8px 10px;border-radius:9px;border:none;background:#0f2942;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">\u2B07\uFE0F T\u1ea3i PNG</button><button type="button" onclick="window.knQrTuPrint(true)" style="flex:1;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f2942;font-weight:700;font-size:12.5px;cursor:pointer;">\u{1F5A8}\uFE0F In tem</button></div>';
+    }
+  }
+  window.knCloseQrTu = function () { const b = document.getElementById('knQrTuBackdrop'); if (b) b.style.display = 'none'; };
+  window.knOpenQrTu = async function () {
+    let bd = document.getElementById('knQrTuBackdrop');
+    if (!bd) {
+      bd = document.createElement('div'); bd.id = 'knQrTuBackdrop';
+      bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:10040;display:none;align-items:center;justify-content:center;padding:14px;';
+      bd.onclick = e => { if (e.target === bd) window.knCloseQrTu(); };
+      bd.innerHTML = '<div style="width:100%;max-width:740px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25);"><div style="background:#0f2942;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;"><b style="font-size:14.5px;">\u{1FAAA} Xem & In m\u00e3 QR T\u1ee7 / V\u00f2ng tay</b><button type="button" onclick="window.knCloseQrTu()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">\u2715</button></div><div style="padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;"><div id="knQrTuTabs" style="display:flex;gap:6px;flex-wrap:wrap;"></div><div style="display:flex;gap:6px;align-items:center;"><input id="knQrTuKw" type="text" placeholder="T\u00ecm M01, F08..." style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:130px;outline:none;"/><button type="button" onclick="window.knQrTuPrint(false)" style="padding:6px 11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">\u{1F5A8}\uFE0F In c\u1ea3 nh\u00f3m</button></div></div><div style="display:grid;grid-template-columns:1fr 250px;gap:14px;padding:14px 16px;max-height:420px;"><div id="knQrTuGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:7px;overflow-y:auto;align-content:start;padding-right:4px;"></div><div id="knQrTuPreview" style="display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;background:#f8fafc;border-radius:14px;padding:12px;"></div></div></div>';
+      document.body.appendChild(bd);
+      bd.querySelector('#knQrTuKw').oninput = e => { _qtKw = e.target.value || ''; _qtRender(); };
+    }
+    bd.style.display = 'flex';
+    try { await _qtLib(); } catch (_) {}
+    _qtRender();
+  };
+
+/*KN_QR_TU_END*/
+
   window.VB = {
     reload: loadAllDataAndRender,
     setLogFilter(f) { state.logFilter = f; render(); },
@@ -1215,4 +1502,133 @@
     injectStyles();
     setTimeout(setupMenuAndRBAC, 80);
   });
+
+/*KN_BANTHE_MODAL_START*/
+
+  let _btGoi = null, _btPt = 'TienMat', _btPaid = false;
+
+  function _btRender() {
+    const body = document.getElementById('knBtModalBody');
+    const hv = state.banTheHV, g = _btGoi;
+    if (!body || !hv || !g) return;
+
+    const gia = Number(g.DonGia || 0);
+    const coVi = Boolean(hv.DaKichHoatVi);
+    const duVi = coVi && Number(hv.SoDuVi || 0) >= gia;
+    if (_btPt === 'ViTraTruoc' && !duVi) _btPt = 'TienMat';
+
+    const qrNote = ('MUA THE ' + g.MaGoi + ' ' + (hv.SoDienThoai || hv.MaHV || '')).trim();
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=' + encodeURIComponent('KINH NGU HUE | ' + qrNote + ' | ' + gia + ' VND');
+
+    const ptBtn = (id, lb, dis) => {
+      const act = _btPt === id;
+      return '<button type="button" data-pt="' + id + '" ' + (dis ? 'disabled' : '') +
+        ' style="flex:1;padding:9px 8px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:' + (dis ? 'not-allowed' : 'pointer') + ';opacity:' + (dis ? '.45' : '1') + ';border:1.5px solid ' + (act ? '#0f2942' : '#cbd5e1') + ';background:' + (act ? '#0f2942' : '#fff') + ';color:' + (act ? '#fff' : '#334155') + ';">' + lb + '</button>';
+    };
+
+    body.innerHTML =
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:12px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+          '<span style="font-size:12px;color:#64748b;font-weight:600;">Kh\u00e1ch h\u00e0ng</span>' +
+          '<b style="font-size:13.5px;color:#0f2942;">' + esc(hv.HoTen || '') + (hv.SoDienThoai ? ' (' + esc(hv.SoDienThoai) + ')' : '') + '</b>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+          '<span style="font-size:12px;color:#64748b;font-weight:600;">G\u00f3i th\u1ebb b\u01a1i</span>' +
+          '<b style="font-size:13.5px;color:#0284c7;">' + esc(g.TenGoi || '') + '</b>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:#475569;">' +
+          '<span>H\u1ea1n d\u00f9ng: <b>' + (g.ThoiHanNgay || 0) + ' ng\u00e0y</b></span>' +
+          '<span>Quy\u1ec1n l\u1ee3i: <b>' + (g.SoLuot ? (g.SoLuot + ' l\u01b0\u1ee3t b\u01a1i') : 'B\u01a1i kh\u00f4ng gi\u1edbi h\u1ea1n') + '</b></span>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed #cbd5e1;">' +
+          '<span style="font-size:13px;font-weight:700;color:#0f2942;">T\u1ed5ng ti\u1ec1n c\u1ea7n thu</span>' +
+          '<b style="font-size:20px;color:#0f2942;">' + fmt(gia) + '</b>' +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:12.5px;font-weight:700;color:#0f2942;margin-bottom:6px;">H\u00ecnh th\u1ee9c thanh to\u00e1n (Kh\u00f4ng b\u1eaft bu\u1ed9c n\u1ea1p V\u00ed):</div>' +
+      '<div id="knBtPtRow" style="display:flex;gap:8px;margin-bottom:8px;">' +
+        ptBtn('TienMat', '\u{1F4B5} Ti\u1ec1n m\u1eb7t', false) +
+        ptBtn('ChuyenKhoan', '\u{1F3E6} Chuy\u1ec3n kho\u1ea3n', false) +
+        ptBtn('ViTraTruoc', '\u{1F4B3} Tr\u1eeb V\u00ed', !duVi) +
+      '</div>' +
+      (!coVi
+        ? '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px;">V\u00ed tr\u1ea3 tr\u01b0\u1edbc ch\u01b0a k\u00edch ho\u1ea1t \u2014 kh\u00e1ch thanh to\u00e1n Ti\u1ec1n m\u1eb7t ho\u1eb7c Chuy\u1ec3n kho\u1ea3n b\u00ecnh th\u01b0\u1eddng.</div>'
+        : (!duVi ? '<div style="font-size:11.5px;color:#b45309;margin-bottom:10px;">S\u1ed1 d\u01b0 V\u00ed hi\u1ec7n t\u1ea1i (' + fmt(hv.SoDuVi || 0) + ') ch\u01b0a \u0111\u1ee7 \u0111\u1ec3 tr\u1eeb g\u00f3i n\u00e0y.</div>' : '')) +
+      (_btPt === 'ChuyenKhoan'
+        ? '<div style="text-align:center;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px;margin-bottom:12px;">' +
+            '<div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Qu\u00e9t m\u00e3 VietQR \u0111\u1ec3 chuy\u1ec3n kho\u1ea3n \u0111\u00fang ' + fmt(gia) + '</div>' +
+            '<img src="' + qrUrl + '" style="width:144px;height:144px;border-radius:8px;background:#fff;padding:4px;"/>' +
+            '<div style="font-size:11.5px;color:#334155;margin-top:4px;font-family:monospace;">ND: ' + esc(qrNote) + '</div>' +
+          '</div>'
+        : '') +
+      '<label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:' + (_btPaid ? '#ecfdf5' : '#fffbeb') + ';border:1px solid ' + (_btPaid ? '#86efac' : '#fde68a') + ';cursor:pointer;margin-bottom:14px;font-size:13px;font-weight:600;color:#0f172a;">' +
+        '<input id="knBtPaidChk" type="checkbox" ' + (_btPaid ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:#059669;cursor:pointer;"/>' +
+        '<span>T\u00f4i x\u00e1c nh\u1eadn \u0111\u00e3 nh\u1eadn \u0111\u1ee7 <b>' + fmt(gia) + '</b> (' + (_btPt === 'ChuyenKhoan' ? 'Chuy\u1ec3n kho\u1ea3n' : (_btPt === 'ViTraTruoc' ? 'Tr\u1eeb V\u00ed' : 'Ti\u1ec1n m\u1eb7t')) + ')</span>' +
+      '</label>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<button type="button" onclick="window.knCloseBtModal()" style="padding:9px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;cursor:pointer;">H\u1ee7y</button>' +
+        '<button type="button" id="knBtConfirmBtn" ' + (_btPaid ? '' : 'disabled') + ' style="padding:9px 18px;border-radius:10px;border:none;background:' + (_btPaid ? '#059669' : '#94a3b8') + ';color:#fff;font-weight:700;cursor:' + (_btPaid ? 'pointer' : 'not-allowed') + ';">\u2705 X\u00e1c nh\u1eadn & C\u1ea5p th\u1ebb b\u01a1i</button>' +
+      '</div>';
+
+    body.querySelectorAll('#knBtPtRow button[data-pt]').forEach(b => {
+      b.onclick = () => { if (!b.disabled) { _btPt = b.dataset.pt; _btRender(); } };
+    });
+    const chk = body.querySelector('#knBtPaidChk');
+    if (chk) chk.onchange = () => { _btPaid = chk.checked; _btRender(); };
+    const btn = body.querySelector('#knBtConfirmBtn');
+    if (btn) btn.onclick = async () => {
+      if (!_btPaid || !_btGoi) return;
+      btn.disabled = true; btn.textContent = '\u0110ang x\u1eed l\u00fd...';
+      const sel = document.getElementById('vbBanThePT');
+      if (sel) {
+        if (!Array.from(sel.options).some(o => o.value === _btPt)) {
+          const o = document.createElement('option'); o.value = _btPt; o.textContent = _btPt; sel.appendChild(o);
+        }
+        sel.value = _btPt;
+      }
+      window.knCloseBtModal();
+      if (window.VB && typeof window.VB.banThe === 'function') await window.VB.banThe(_btGoi.MaGoi);
+    };
+  }
+
+  window.knCloseBtModal = function () {
+    const bd = document.getElementById('knBtBackdrop');
+    if (bd) bd.style.display = 'none';
+  };
+
+  window.knChonGoiBanThe = function (maGoi) {
+    state.selectedGoiBan = maGoi;
+    if (!state.banTheHV) {
+      render();
+      if (typeof toast === 'function') toast('Vui l\u00f2ng t\u00ecm & ch\u1ecdn h\u1ed9i vi\u00ean \u1edf \u00f4 b\u00ean tr\u00ean tr\u01b0\u1edbc khi b\u00e1n th\u1ebb.', true);
+      return;
+    }
+    const g = (state.goiVe || []).find(x => String(x.MaGoi) === String(maGoi));
+    if (!g) return;
+    _btGoi = g;
+    const sel = document.getElementById('vbBanThePT');
+    _btPt = (sel && sel.value) ? sel.value : 'TienMat';
+    _btPaid = false;
+
+    let bd = document.getElementById('knBtBackdrop');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'knBtBackdrop';
+      bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;';
+      bd.onclick = e => { if (e.target === bd) window.knCloseBtModal(); };
+      bd.innerHTML =
+        '<div style="width:100%;max-width:460px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25);">' +
+          '<div style="background:#0f2942;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;">' +
+            '<b style="font-size:15px;">\u{1F3AB} X\u00e1c nh\u1eadn b\u00e1n th\u1ebb & Thanh to\u00e1n</b>' +
+            '<button type="button" onclick="window.knCloseBtModal()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">\u2715</button>' +
+          '</div>' +
+          '<div id="knBtModalBody" style="padding:16px;"></div>' +
+        '</div>';
+      document.body.appendChild(bd);
+    }
+    bd.style.display = 'flex';
+    _btRender();
+  };
+
+/*KN_BANTHE_MODAL_END*/
 })();

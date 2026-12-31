@@ -11721,6 +11721,7 @@ app.get('/api/qr/qua-tang', async (req, res) => {
 });
 const PORT = Number(process.env.PORT) || 3000;
 require('./routes-veboi')(app, poolPromise, sql);
+require('./routes-proshop')(app, poolPromise, sql);
 app.listen(PORT, () => {
     console.log(`Server đang chạy tại: http://localhost:${PORT}`);
 });
