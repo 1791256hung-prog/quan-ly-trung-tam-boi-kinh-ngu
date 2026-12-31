@@ -439,6 +439,7 @@
             <input class="ps-search" style="flex:1;min-width:0;" placeholder="Nhập SĐT / Mã HV / Tên..." value="${esc(st.hvQuery)}"
                    oninput="ProShop.setHvQuery(this.value)" onkeydown="if(event.key==='Enter')ProShop.timHV()">
             <button class="ps-btn-sm ps-btn-navy" onclick="ProShop.timHV()">Tìm</button>
+            <button type="button" class="ps-btn-sm" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;white-space:nowrap;" onclick="window.knPsOpenHvModal()">📋 Danh sách</button>
           </div>
           ${st.hvResults.length ? `<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
             ${st.hvResults.map(h => `
@@ -859,4 +860,119 @@
       paint();
     }
   };
+
+/*KN_PS_HV_MODAL_START*/
+let _psHvCache = [];
+  let _psHvFilter = 'ALL';
+
+  function _psRenderHvModalList() {
+    const box = document.getElementById('knPsHvList');
+    if (!box) return;
+    const q = String(document.getElementById('knPsHvSearch')?.value || '').trim().toLowerCase();
+    const list = _psHvCache.filter(h => {
+      if (_psHvFilter === 'CO_VI' && !h.DaKichHoatVi) return false;
+      if (_psHvFilter === 'CO_THE' && !(h.soTheHoatDong > 0)) return false;
+      if (q) {
+        const hay = (h.HoTen + ' ' + h.SoDienThoai + ' ' + h.MaHV).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!list.length) {
+      box.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;font-size:13px;">Không tìm thấy hội viên phù hợp.</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(h => {
+      const viTxt = h.DaKichHoatVi
+        ? `<span style="color:#059669;font-weight:700;">Ví: ${fmt(h.SoDuVi)}</span>`
+        : '<span style="color:#94a3b8;">Chưa mở Ví</span>';
+      const theTxt = h.soTheHoatDong > 0
+        ? `<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:700;">${h.soTheHoatDong} thẻ</span>`
+        : '';
+      const qKey = esc((h.MaHV || '').replace(/'/g, ''));
+      return `
+        <button type="button" onclick="window.knPsPickHv('${qKey}')" style="width:100%;text-align:left;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <div style="font-weight:700;color:#0f172a;font-size:13.5px;">${esc(h.HoTen)} ${theTxt}</div>
+            <div style="font-size:12px;color:#64748b;">${esc(h.MaHV)} • ${esc(h.SoDienThoai || 'Chưa có SĐT')}</div>
+          </div>
+          <div style="text-align:right;font-size:12px;">
+            <div style="font-weight:700;color:#0284c7;">${esc(h.HangThanhVien)}</div>
+            <div>${viTxt}</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  window.knPsFilterHvList = _psRenderHvModalList;
+
+  window.knPsCloseHvModal = function () {
+    const bd = document.getElementById('knPsHvBackdrop');
+    if (bd) bd.style.display = 'none';
+  };
+
+  window.knPsSetHvFilter = function (f) {
+    _psHvFilter = f || 'ALL';
+    document.querySelectorAll('#knPsHvFilters button[data-f]').forEach(b => {
+      const act = b.dataset.f === _psHvFilter;
+      b.style.background = act ? '#0f2942' : '#f1f5f9';
+      b.style.color = act ? '#fff' : '#334155';
+    });
+    _psRenderHvModalList();
+  };
+
+  window.knPsPickHv = async function (maHV) {
+    window.knPsCloseHvModal();
+    if (!window.ProShop) return;
+    if (typeof ProShop.setHvQuery === 'function') ProShop.setHvQuery(maHV);
+    if (typeof ProShop.timHV === 'function') await ProShop.timHV();
+    if (typeof ProShop.chonHV === 'function') ProShop.chonHV(maHV);
+  };
+
+  window.knPsOpenHvModal = async function () {
+    let bd = document.getElementById('knPsHvBackdrop');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'knPsHvBackdrop';
+      bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:10060;display:none;align-items:center;justify-content:center;padding:14px;';
+      bd.onclick = e => { if (e.target === bd) window.knPsCloseHvModal(); };
+      bd.innerHTML = `
+        <div style="width:100%;max-width:520px;max-height:82vh;background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+          <div style="background:#0f2942;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;">
+            <b style="font-size:15px;">👥 Chọn nhanh Hội viên</b>
+            <button type="button" onclick="window.knPsCloseHvModal()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">✕</button>
+          </div>
+          <div style="padding:12px 14px;border-bottom:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px;">
+            <input id="knPsHvSearch" class="ps-search" style="width:100%;box-sizing:border-box;" placeholder="Gõ tên, SĐT hoặc mã HV để lọc nhanh..." oninput="window.knPsFilterHvList()" />
+            <div id="knPsHvFilters" style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" data-f="ALL" onclick="window.knPsSetHvFilter('ALL')" style="padding:5px 10px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:#0f2942;color:#fff;">Tất cả</button>
+              <button type="button" data-f="CO_VI" onclick="window.knPsSetHvFilter('CO_VI')" style="padding:5px 10px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:#f1f5f9;color:#334155;">Đã mở Ví</button>
+              <button type="button" data-f="CO_THE" onclick="window.knPsSetHvFilter('CO_THE')" style="padding:5px 10px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:#f1f5f9;color:#334155;">Đang có thẻ</button>
+            </div>
+          </div>
+          <div id="knPsHvList" style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+    }
+    _psHvFilter = 'ALL';
+    bd.style.display = 'flex';
+    const inp = document.getElementById('knPsHvSearch');
+    if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 50); }
+    const box = document.getElementById('knPsHvList');
+    if (box) box.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;font-size:13px;">Đang tải danh sách hội viên...</div>';
+    try {
+      const res = await fetch('/api/veboi/hoi-vien');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi tải danh sách hội viên');
+      _psHvCache = data.items || [];
+      window.knPsSetHvFilter('ALL');
+    } catch (e) {
+      if (box) box.innerHTML = '<div style="padding:22px;text-align:center;color:#dc2626;font-size:13px;">' + esc(e.message) + '</div>';
+    }
+  };
+/*KN_PS_HV_MODAL_END*/
 })();

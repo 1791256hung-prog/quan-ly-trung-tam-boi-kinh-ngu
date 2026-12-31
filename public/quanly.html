@@ -2018,7 +2018,7 @@
               <option value="8">Tháng 8</option>
               <option value="9">Tháng 9</option>
               <option value="10">Tháng 10</option>
-              <option value="11" selected>Tháng 11</option>
+              <option value="11">Tháng 11</option>
               <option value="12">Tháng 12</option>
             </select>
           </div>
@@ -2039,7 +2039,11 @@
             <input type="number" id="dtNam" value="2026" min="2020" max="2035" style="width: 95px;" onchange="loadDoanhThu()" />
           </div>
 
-          <div class="rev-field hidden" id="wrapNgay">
+          
+<!--KN_REV_AUTODATE_START-->
+<script>(function(){var d=new Date(),m=d.getMonth()+1,y=d.getFullYear(),t=document.getElementById("dtThang"),q=document.getElementById("dtQuy"),n=document.getElementById("dtNam");if(t)t.value=String(m);if(q)q.value=String(Math.ceil(m/3));if(n)n.value=String(y);})();</script>
+<!--KN_REV_AUTODATE_END-->
+<div class="rev-field hidden" id="wrapNgay">
             <label for="dtNgay">Chọn ngày</label>
             <input type="date" id="dtNgay" value="2026-11-10" onchange="loadDoanhThu()" />
           </div>
@@ -5121,7 +5125,7 @@
       if (lastRevenueData) {
         const { tongQuan, boLoc, theoThang, theoKhoaHoc, chiTiet } = lastRevenueData;
         document.getElementById('statDoanhThuNhanh').innerText = formatVND(tongQuan.DoanhThuThucThu);
-        document.getElementById('statDoanhThuSub').innerText = `${tongQuan.SoPhieuDaDuyet || 0} phiếu đã thu (T${boLoc.thang}/${boLoc.nam})`;
+        const _ky=boLoc.kieuLoc==='thang'?('T'+boLoc.thang+'/'+boLoc.nam):(boLoc.kieuLoc==='quy'?('Q'+boLoc.quy+'/'+boLoc.nam):(boLoc.kieuLoc==='nam'?String(boLoc.nam):(boLoc.ngay||'')));const _btd=Number(tongQuan.SoGDBoiTuDo||0),_pos=Number((lastRevenueData.khoTongQuan&&lastRevenueData.khoTongQuan.SoPhieuBanLe)||0);document.getElementById('statDoanhThuSub').innerText=(_btd>0||_pos>0)?('HP: '+(tongQuan.SoPhieuDaDuyet||0)+' • Bơi TD: '+_btd+' • POS: '+_pos+' ('+_ky+')'):((tongQuan.SoPhieuDaDuyet||0)+' phiếu đã thu ('+_ky+')');
         document.getElementById('statUuDaiNhanh').innerText = `Ưu đãi: ${formatVND(tongQuan.TongUuDai)}`;
 
         document.getElementById('ovChartThangTitle').innerText = `📈 Xu hướng doanh thu năm ${boLoc.nam}`;
