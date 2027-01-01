@@ -74,12 +74,25 @@
 
   async function loadPortalData(shouldRender = true) {
     const iden = getIdentity();
-    if (!iden.maHV && !iden.username) return;
     try {
-      const qs = new URLSearchParams(iden).toString();
-      const res = await fetch('/api/hoivien/tong-quan-hoivien?' + qs);
+      const params = {};
+      if (iden.maHV) params.maHV = iden.maHV;
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch('/api/hoivien/tong-quan-hoivien' + (qs ? '?' + qs : ''), {
+        credentials: 'same-origin'
+      });
       const data = await res.json();
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (shouldRender) {
+          const box = document.getElementById('knHvPortalBox');
+          if (box) {
+            box.innerHTML = `<div style="padding:20px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13.5px;">
+              <b>Không tải được thông tin Hội viên &amp; Ví:</b> ${esc(data.error || ('HTTP ' + res.status))}
+            </div>`;
+          }
+        }
+        return;
+      }
       portalData = data;
 
       // Cập nhật tên & hạng lên thẻ hồ sơ cột trái
@@ -90,7 +103,16 @@
         subEl.innerHTML = `${esc(data.hoSo.MaHV)} • <b style="color:#0284c7;">${esc(data.hoSo.TenHang)}</b>`;
       }
       if (shouldRender) renderPortalBox();
-    } catch {}
+    } catch (err) {
+      if (shouldRender) {
+        const box = document.getElementById('knHvPortalBox');
+        if (box) {
+          box.innerHTML = `<div style="padding:20px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13.5px;">
+            Lỗi kết nối khi tải Thẻ bơi, Hạng &amp; Ví: ${esc(err?.message || 'Vui lòng thử lại.')}
+          </div>`;
+        }
+      }
+    }
   }
 
   window.openHoiVienPortal = async function () {
@@ -255,6 +277,7 @@
       if (v === null) return;
       const res = await fetch('/api/veboi/vi/han-muc', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ maHV, hanMucChiTieuNgay: v.trim() ? Number(v) : null })
       });
