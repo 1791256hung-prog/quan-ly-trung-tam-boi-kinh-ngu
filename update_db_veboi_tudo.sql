@@ -4,12 +4,31 @@ GO
 -- =====================================================================
 -- 1. CẬP NHẬT RÀNG BUỘC VAI TRÒ BẢNG TAI_KHOAN (THÊM 'LeTan')
 -- =====================================================================
-IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK__TAI_KHOAN__VaiTr__4B7734FF')
-    ALTER TABLE TAI_KHOAN DROP CONSTRAINT CK__TAI_KHOAN__VaiTr__4B7734FF;
+DECLARE @sqlDropVaiTro NVARCHAR(MAX) = N'';
+SELECT @sqlDropVaiTro += N'ALTER TABLE dbo.TAI_KHOAN DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';'
+FROM sys.check_constraints cc
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.TAI_KHOAN')
+  AND cc.definition LIKE N'%VaiTro%'
+  AND cc.name <> N'CK_TAI_KHOAN_VaiTro_V2';
+IF LEN(@sqlDropVaiTro) > 0 EXEC sp_executesql @sqlDropVaiTro;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_TAI_KHOAN_VaiTro_V2')
-    ALTER TABLE TAI_KHOAN ADD CONSTRAINT CK_TAI_KHOAN_VaiTro_V2
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.TAI_KHOAN') AND name = N'CK_TAI_KHOAN_VaiTro_V2')
+    ALTER TABLE dbo.TAI_KHOAN ADD CONSTRAINT CK_TAI_KHOAN_VaiTro_V2
         CHECK (VaiTro IN (N'QuanLy', N'LeTan', N'HLV', N'HocVien'));
+GO
+
+-- 1b. MỞ RỘNG RÀNG BUỘC NĂM SINH BẢNG HOC_VIEN THEO NĂM HIỆN HÀNH (TỰ DÒ TÊN RÀNG BUỘC)
+DECLARE @sqlDropNamSinh NVARCHAR(MAX) = N'';
+SELECT @sqlDropNamSinh += N'ALTER TABLE dbo.HOC_VIEN DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';'
+FROM sys.check_constraints cc
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.HOC_VIEN')
+  AND cc.definition LIKE N'%NamSinh%'
+  AND cc.name <> N'CK_HOC_VIEN_NamSinh_V2';
+IF LEN(@sqlDropNamSinh) > 0 EXEC sp_executesql @sqlDropNamSinh;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.HOC_VIEN') AND name = N'CK_HOC_VIEN_NamSinh_V2')
+    ALTER TABLE dbo.HOC_VIEN WITH NOCHECK ADD CONSTRAINT CK_HOC_VIEN_NamSinh_V2
+        CHECK (NamSinh IS NULL OR (NamSinh >= 1940 AND NamSinh <= YEAR(GETDATE())));
 GO
 
 -- =====================================================================
