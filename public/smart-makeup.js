@@ -1178,12 +1178,21 @@
     }
   };
 
+  function isLeTanCurrentUser() {
+    try {
+      const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      return String((u && (u.role || u.VaiTro)) || '').trim().toLowerCase() === 'letan';
+    } catch (_) {
+      return false;
+    }
+  }
+
   function boot() {
     injectStyles();
     if (isGVPage) {
       setTimeout(loadGvMakeupStepper, 900);
     }
-    if (isQLPage) {
+    if (isQLPage && !isLeTanCurrentUser()) {
       setTimeout(renderQlMakeupInbox, 600);
       setInterval(() => {
         if (!document.hidden) renderQlMakeupInbox();

@@ -146,19 +146,29 @@
   }
 
   // =========================================================================
-  // PHÂN QUYỀN RBAC & GẮN MENU QUẦY DỊCH VỤ VÀO QUANLY.HTML
+  // PHÂN QUYỀN RBAC WHITELIST & GẮN MENU QUẦY DỊCH VỤ VÀO QUANLY.HTML
   // =========================================================================
+  const LETAN_ALLOWED_TABS = ['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'];
+  function isLeTanRole(rawRole) {
+    return String(rawRole || '').trim().toLowerCase() === 'letan';
+  }
+
   function setupMenuAndRBAC() {
     const user = getLoggedUser();
     const role = user.role || user.VaiTro || 'QuanLy';
+    const isLeTan = isLeTanRole(role);
     const menu = document.querySelector('.sidebar .menu');
     const main = document.querySelector('.main-content');
     if (!menu || !main) return;
 
-    // Hiển thị đúng vai trò ở góc phải topbar
+    // Hiển thị đúng vai trò ở góc phải topbar & gỡ shortcut chuyển sang tab quản lý
     const userBadge = document.getElementById('userInfo');
-    if (userBadge && role === 'LeTan') {
+    if (userBadge && isLeTan) {
       userBadge.textContent = `💁 Lễ tân: ${user.name || user.username || 'Quầy dịch vụ'}`;
+      userBadge.removeAttribute('onclick');
+      userBadge.onclick = null;
+      userBadge.style.cursor = 'default';
+      userBadge.title = 'Tài khoản Lễ tân quầy dịch vụ';
     }
 
     // Chèn cụm menu Quầy dịch vụ ngay sau tab Tổng quan
@@ -180,17 +190,35 @@
       }
     }
 
-    // RBAC: Nếu là Lễ tân -> ẩn sạch các tab tài chính / lương / hệ thống nhạy cảm
-    if (role === 'LeTan') {
-      const tabBiAn = ['tongquan', 'doanhthu', 'luong', 'taikhoan', 'giaovien', 'danhgia', 'khoahoc'];
-      tabBiAn.forEach(t => {
-        const li = menu.querySelector(`li[data-tab="${t}"]`);
-        if (li) li.remove();
+    // RBAC WHITELIST: Nếu là Lễ tân -> CHỈ giữ đúng 4 tab nghiệp vụ quầy, xóa sạch toàn bộ tab & tiêu đề nhóm khác
+    if (isLeTan) {
+      Array.from(menu.querySelectorAll('li[data-tab]')).forEach(li => {
+        const tabKey = li.getAttribute('data-tab') || '';
+        if (!LETAN_ALLOWED_TABS.includes(tabKey)) {
+          li.remove();
+        }
       });
-      // Xóa tiêu đề nhóm bị trống (vd Hệ thống)
-      menu.querySelectorAll('li.kn-menu-group').forEach(g => {
-        const next = g.nextElementSibling;
-        if (!next || next.classList.contains('kn-menu-group')) g.remove();
+      // Xóa toàn bộ tiêu đề nhóm menu rỗng (Vận hành, Đào tạo, Tài chính & Kho, Hệ thống...)
+      Array.from(menu.querySelectorAll('li.kn-menu-group')).forEach(g => {
+        let next = g.nextElementSibling;
+        let hasValidTab = false;
+        while (next && !next.classList.contains('kn-menu-group')) {
+          if (next.matches('li[data-tab]') && LETAN_ALLOWED_TABS.includes(next.getAttribute('data-tab') || '')) {
+            hasValidTab = true;
+            break;
+          }
+          next = next.nextElementSibling;
+        }
+        if (!hasValidTab) g.remove();
+      });
+      // Ẩn các nút/shortcut chuyển nhanh sang mục quản lý nếu có trên topbar
+      const makeupBell = document.getElementById('knQlMakeupBell');
+      if (makeupBell) makeupBell.remove();
+      // Ẩn ngay các section quản lý cũ tránh lóe hình
+      Array.from(main.children).forEach(ch => {
+        if (ch.id !== 'knVeBoiRoot' && !ch.classList.contains('topbar')) {
+          ch.classList.add('kn-vb-hidden');
+        }
       });
     }
 
@@ -202,11 +230,18 @@
       main.appendChild(root);
     }
 
-    // Bọc hàm switchTab gốc của quanly.html để chuyển tab mượt mà
+    // Bọc hàm switchTab gốc của quanly.html để chuyển tab mượt mà & chặn cứng ngoài whitelist đối với Lễ tân
     const origSwitchTab = window.switchTab;
     window.switchTab = function (tabName, el) {
+      const curUser = getLoggedUser();
+      const curIsLeTan = isLeTanRole(curUser.role || curUser.VaiTro);
+      if (curIsLeTan && !LETAN_ALLOWED_TABS.includes(tabName)) {
+        tabName = 'quay-ketca';
+        el = null;
+      }
+
       const root = document.getElementById('knVeBoiRoot');
-      const isVbTab = ['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'].includes(tabName);
+      const isVbTab = LETAN_ALLOWED_TABS.includes(tabName);
 
       if (isVbTab) {
         // Ẩn tất cả các section cũ của quanly.html (trừ .topbar và #knVeBoiRoot)
@@ -235,7 +270,7 @@
         loadAllDataAndRender();
         if (tabName === 'quay-tudo' && state.mode === 'CHECKOUT' && state.currentPhien) { window.knSyncLockerAfterProShop && window.knSyncLockerAfterProShop(); }
       } else {
-        // Khôi phục giao diện tab cũ
+        // Khôi phục giao diện tab cũ (chỉ áp dụng cho Quản lý)
         root.classList.add('kn-vb-hidden');
         Array.from(main.children).forEach(ch => {
           if (ch.id !== 'knVeBoiRoot' && !ch.classList.contains('topbar')) {
@@ -249,8 +284,8 @@
     };
 
     // Nếu đăng nhập bằng tài khoản Lễ tân -> tự mở thẳng Trạm QR & 80 Tủ
-    if (role === 'LeTan') {
-      setTimeout(() => window.switchTab('quay-tudo'), 120);
+    if (isLeTan) {
+      setTimeout(() => window.switchTab('quay-tudo'), 60);
     }
   }
 
@@ -270,10 +305,14 @@
       if (r1.ok) {
         state.tuDo = d1.tuDo || [];
         state.ketCa = d1.ketCa || {};
+        if (typeof window.setConnStatus === 'function') window.setConnStatus(true);
+      } else if (typeof window.setConnStatus === 'function') {
+        window.setConnStatus(false);
       }
       if (r2.ok && Array.isArray(d2)) state.goiVe = d2;
       if (Array.isArray(d3)) state.nhatKy = d3;
     } catch (e) {
+      if (typeof window.setConnStatus === 'function') window.setConnStatus(false);
       toast('Lỗi tải dữ liệu quầy: ' + e.message, true);
     }
     render();
@@ -393,7 +432,7 @@
 
     const phiTu1 = hv.MienPhiTu ? 0 : 10000;
     const phiTu = coThueTu ? phiTu1 * soTu : 0;
-    const isBacTroLen = ['Bac', 'Vang', 'KimCuong'].includes(hv.HangThanhVien);
+    const isBacTroLen = ['Bac', 'Vang', 'VIP', 'KimCuong'].includes(hv.HangThanhVien);
     const coViDuCoc = Boolean(hv.DaKichHoatVi) && Number(hv.SoDuVi || 0) >= 50000 * Math.max(1, soTu);
     const tienCoc1 = (isBacTroLen || coViDuCoc) ? 0 : 50000;
     const tienCoc = coThueTu ? tienCoc1 * soTu : 0;
@@ -1539,7 +1578,7 @@ function fmtDateVN(d) { if (!d) return '--'; const x = new Date(d); return isNaN
     const list = getFilteredHvDir();
     if (!list.length) return '<div style="padding:28px;text-align:center;color:#64748b;">Kh\u00f4ng c\u00f3 h\u1ed9i vi\u00ean n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc hi\u1ec7n t\u1ea1i.</div>';
     const hangBadge = h => {
-      const m = { KimCuong: 'background:#ede9fe;color:#6d28d9;', Vang: 'background:#fef3c7;color:#b45309;', Bac: 'background:#e2e8f0;color:#334155;' };
+      const m = { VIP: 'background:#ede9fe;color:#6d28d9;', KimCuong: 'background:#ede9fe;color:#6d28d9;', Vang: 'background:#fef3c7;color:#b45309;', Bac: 'background:#e2e8f0;color:#334155;' };
       return '<span class="vb-badge" style="' + (m[h] || 'background:#e0f2fe;color:#0369a1;') + '">' + esc(h || 'ThanhVien') + '</span>';
     };
     const roleTags = hv => {

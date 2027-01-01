@@ -4861,8 +4861,9 @@
     })();
 
     const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    const isLeTanSession = String((currentUser && (currentUser.role || currentUser.VaiTro)) || '').trim().toLowerCase() === 'letan';
     if (currentUser && currentUser.name) {
-      document.getElementById('userInfo').innerText = '👤 ' + currentUser.name;
+      document.getElementById('userInfo').innerText = (isLeTanSession ? '💁 Lễ tân: ' : '👤 ') + currentUser.name;
       document.getElementById('ovGreeting').innerText = `Xin chào, ${currentUser.name} 👋`;
     }
 
@@ -4878,6 +4879,9 @@
     }
 
     function switchTab(tabId, el) {
+      if (isLeTanSession && !['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'].includes(tabId)) {
+        return;
+      }
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.menu li').forEach(li => li.classList.remove('active'));
 
@@ -7143,6 +7147,11 @@ if (statusCode === 'CHO') {
 
     async function init() {
       document.getElementById('datePicker').value = getLocalISODate();
+      // Lễ tân chỉ dùng 4 tab Quầy dịch vụ (veboi-tudo.js tự nạp) — không gọi API nền của Quản lý để tránh 403
+      if (isLeTanSession) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        return;
+      }
       await loadGiaoVien();
       await loadThoiKhoaBieu();
       await loadKhoaHoc();
@@ -11337,10 +11346,18 @@ async function luuDangKyTrucTiep() {
     };
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadLichSuNhapKho);
-  } else {
-    loadLichSuNhapKho();
+  const isLeTanAutoSkip = (() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      return String((u && (u.role || u.VaiTro)) || '').trim().toLowerCase() === 'letan';
+    } catch (_) { return false; }
+  })();
+  if (!isLeTanAutoSkip) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadLichSuNhapKho);
+    } else {
+      loadLichSuNhapKho();
+    }
   }
 })();
 </script>

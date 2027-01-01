@@ -65,8 +65,8 @@
     el._t = setTimeout(() => { el.style.opacity = '0'; }, 4200);
   }
   function tierPct(hang) {
-    const h = String(hang || '').toLowerCase();
-    if (h.includes('kim')) return 15;
+    const h = String(hang || '').trim().toLowerCase();
+    if (h === 'vip' || h.includes('vip') || h.includes('kim')) return 15;
     if (h.includes('vàng') || h.includes('vang')) return 10;
     if (h.includes('bạc') || h.includes('bac')) return 5;
     return 0;

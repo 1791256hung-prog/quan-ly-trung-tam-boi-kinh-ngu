@@ -188,15 +188,13 @@
       if (box) box.innerHTML = `<div style="padding:28px;text-align:center;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:16px;font-weight:600;">${esc(msg)}</div>`;
     };
     const iden = getIdentity();
-    if (!iden.maHV && !iden.username) {
-      const subTxt = (document.getElementById('hvProfileSub')?.textContent || '');
-      const m = subTxt.match(/@([a-zA-Z0-9_.-]+)/);
-      if (m) iden.username = m[1];
-    }
-    if (!iden.maHV && !iden.username) return showErr('Không xác định được tài khoản đang đăng nhập.');
     try {
-      const qs = new URLSearchParams(iden).toString();
-      const res = await fetch('/api/hoivien/tong-quan-hoivien?' + qs);
+      const params = {};
+      if (iden.maHV) params.maHV = iden.maHV;
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch('/api/hoivien/tong-quan-hoivien' + (qs ? '?' + qs : ''), {
+        credentials: 'same-origin'
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return showErr(data.error || `Không tải được dữ liệu hội viên (HTTP ${res.status}).`);
       portalData = data;
@@ -207,8 +205,8 @@
         subEl.innerHTML = `${esc(data.hoSo.MaHV)} • <b style="color:#0284c7;">${esc(data.hoSo.TenHang)}</b>`;
       }
       if (shouldRender) renderPortalBox();
-    } catch (e) {
-      showErr('Lỗi kết nối máy chủ khi tải thẻ hội viên: ' + (e.message || 'Unknown'));
+    } catch (err) {
+      showErr('Lỗi kết nối máy chủ khi tải Thẻ bơi, Hạng & Ví: ' + (err?.message || 'Vui lòng thử lại.'));
     }
   }
 
@@ -676,6 +674,7 @@
       const iden = getIdentity();
       const res = await fetch('/api/hoivien/dang-ky-swim-pass', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           maHV: h.MaHV || iden.maHV || '',

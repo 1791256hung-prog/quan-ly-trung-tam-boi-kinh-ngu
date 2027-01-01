@@ -176,7 +176,35 @@ function apiAuthAndRbacGuard(req, res, next) {
 
     const lane = session.roleLane;
 
-    // 1. Nhóm Học viên
+    // 0. WHITELIST CHẶT CHO VAI TRÒ LỄ TÂN (CHỈ ĐƯỢC DÙNG 4 TAB QUẦY + QR)
+    // Chặn tuyệt đối 403 mọi API của Quản lý (/phieudangky*, /hocvien*, /hocbu*, /lophoc*, /thoikhoabieu*,
+    // /lanboi*, /chungnhan*, /hochieu*, /kho*, /dungcu*, /doanhthu*, /khoahoc*, /giaovien*, /taikhoan*, /quanly/*)
+    if (lane === 'letan') {
+        const isLeTanWhitelisted =
+            pathNorm === '/veboi' || pathNorm.startsWith('/veboi/') ||
+            pathNorm === '/proshop' || pathNorm.startsWith('/proshop/') ||
+            pathNorm === '/qr' || pathNorm.startsWith('/qr/');
+        if (!isLeTanWhitelisted) {
+            return res.status(403).json({
+                error: 'Tài khoản Lễ tân chỉ được phép sử dụng các chức năng Quầy Vé bơi, Sơ đồ 80 Tủ đồ, Pro-Shop, Đối soát két ca và Quét QR.'
+            });
+        }
+        return next();
+    }
+
+    // 1. Nhóm Học viên & Cổng Hội viên (bao gồm Swim Pass & Lì xì Tết PR #20; IDOR kiểm tra chặt theo req.user.maTK trong route)
+    if (pathNorm.startsWith('/hoivien/')) {
+        if (!['hocvien', 'quanly'].includes(lane)) {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Học viên hoặc Quản lý.' });
+        }
+        return next();
+    }
+    if (method === 'POST' && pathNorm === '/veboi/vi/han-muc') {
+        if (!['hocvien', 'quanly'].includes(lane)) {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Học viên, Lễ tân hoặc Quản lý.' });
+        }
+        return next();
+    }
     if (pathNorm.startsWith('/hocvien/') || pathNorm === '/danhgia-hlv' || pathNorm === '/phanhoi') {
         if (lane !== 'hocvien') {
             return res.status(403).json({ error: 'Chức năng này chỉ dành cho tài khoản Học viên.' });
@@ -200,7 +228,7 @@ function apiAuthAndRbacGuard(req, res, next) {
         return next();
     }
 
-    // 3. Nhóm Quét QR & đề xuất học bù (HLV hoặc Quản lý)
+    // 3. Nhóm Quét QR & đề xuất học bù (Quản lý hoặc HLV; Lễ tân đã kiểm soát theo whitelist ở mục 0)
     if (pathNorm.startsWith('/qr/') || (method === 'POST' && pathNorm === '/hocbu')) {
         if (!['hlv', 'quanly'].includes(lane)) {
             return res.status(403).json({ error: 'Chức năng này chỉ dành cho Quản lý hoặc Huấn luyện viên.' });
@@ -208,13 +236,12 @@ function apiAuthAndRbacGuard(req, res, next) {
         return next();
     }
 
-    // 4. Thời khóa biểu (mọi vai trò đã đăng nhập đều được xem)
-    if (pathNorm.startsWith('/hoivien/')) return next();
+    // 4. Thời khóa biểu (Học viên, HLV, Quản lý được xem; Lễ tân đã bị chặn ở mục 0)
     if (method === 'GET' && pathNorm.startsWith('/thoikhoabieu/')) {
         return next();
     }
 
-    // 5. Toàn bộ API quản trị còn lại (mặc định chỉ Quản lý)
+    // 5. Toàn bộ API quản trị còn lại -> chỉ Quản lý
     if (lane !== 'quanly') {
         return res.status(403).json({ error: 'Chức năng này chỉ dành cho tài khoản Quản lý.' });
     }
@@ -4198,10 +4225,12 @@ app.post('/api/login', async (req, res) => {
         }
 
         // Đối chiếu vai trò yêu cầu (req.body.role) với vai trò thực tế ngay tại backend
+        // Cho phép tài khoản LeTan đăng nhập qua làn 'quanly' (trên login.html) nhưng vẫn giữ roleLane = 'letan' trong session
         const reqLane = normalizeLoginLane(requestedRole);
         const actualLane = normalizeLoginLane(tk.VaiTro);
-        if (reqLane && reqLane !== actualLane) {
-            const roleLabels = { quanly: 'Quản lý', hlv: 'Huấn luyện viên', hocvien: 'Học viên' };
+        const isAllowedLane = !reqLane || reqLane === actualLane || (actualLane === 'letan' && reqLane === 'quanly');
+        if (!isAllowedLane) {
+            const roleLabels = { quanly: 'Quản lý', letan: 'Lễ tân', hlv: 'Huấn luyện viên', hocvien: 'Học viên' };
             return res.status(403).json({
                 error: `Tài khoản "${tk.TenDangNhap}" thuộc vai trò ${roleLabels[actualLane] || tk.VaiTro}. Vui lòng chọn đúng làn đăng nhập!`
             });

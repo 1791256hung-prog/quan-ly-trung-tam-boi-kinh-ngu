@@ -2,14 +2,51 @@ USE QUANLY_BOILOI_KINHNGU;
 GO
 
 -- =====================================================================
--- 1. CẬP NHẬT RÀNG BUỘC VAI TRÒ BẢNG TAI_KHOAN (THÊM 'LeTan')
+-- 1. CẬP NHẬT RÀNG BUỘC VAI TRÒ BẢNG TAI_KHOAN (THÊM 'LeTan', DÙNG SQL ĐỘNG IDEMPOTENT)
 -- =====================================================================
-IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK__TAI_KHOAN__VaiTr__4B7734FF')
-    ALTER TABLE TAI_KHOAN DROP CONSTRAINT CK__TAI_KHOAN__VaiTr__4B7734FF;
+DECLARE @dropCkSql NVARCHAR(MAX) = N'';
+SELECT @dropCkSql = @dropCkSql + N'ALTER TABLE dbo.TAI_KHOAN DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';' + CHAR(13) + CHAR(10)
+FROM sys.check_constraints cc
+LEFT JOIN sys.columns c
+  ON c.object_id = cc.parent_object_id
+ AND c.column_id = cc.parent_column_id
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.TAI_KHOAN')
+  AND cc.name <> N'CK_TAI_KHOAN_VaiTro_V2'
+  AND (c.name = N'VaiTro' OR cc.definition LIKE N'%VaiTro%');
+
+IF LEN(@dropCkSql) > 0
+    EXEC sp_executesql @dropCkSql;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_TAI_KHOAN_VaiTro_V2')
-    ALTER TABLE TAI_KHOAN ADD CONSTRAINT CK_TAI_KHOAN_VaiTro_V2
-        CHECK (VaiTro IN (N'QuanLy', N'LeTan', N'HLV', N'HocVien'));
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.TAI_KHOAN')
+      AND name = N'CK_TAI_KHOAN_VaiTro_V2'
+)
+    ALTER TABLE dbo.TAI_KHOAN ADD CONSTRAINT CK_TAI_KHOAN_VaiTro_V2
+        CHECK (VaiTro IN (N'QuanLy', N'LeTan', N'HLV', N'GiaoVien', N'HocVien'));
+GO
+
+-- Mở rộng ràng buộc NamSinh trên dbo.HOC_VIEN (tránh chặn năm sinh từ 2027 trở đi, dùng SQL động idempotent)
+DECLARE @dropNsCkSql NVARCHAR(MAX) = N'';
+SELECT @dropNsCkSql = @dropNsCkSql + N'ALTER TABLE dbo.HOC_VIEN DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';' + CHAR(13) + CHAR(10)
+FROM sys.check_constraints cc
+LEFT JOIN sys.columns c
+  ON c.object_id = cc.parent_object_id
+ AND c.column_id = cc.parent_column_id
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.HOC_VIEN')
+  AND cc.name <> N'CK_HOC_VIEN_NamSinh'
+  AND (c.name = N'NamSinh' OR cc.definition LIKE N'%NamSinh%');
+
+IF LEN(@dropNsCkSql) > 0
+    EXEC sp_executesql @dropNsCkSql;
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.HOC_VIEN')
+      AND name = N'CK_HOC_VIEN_NamSinh'
+)
+    ALTER TABLE dbo.HOC_VIEN ADD CONSTRAINT CK_HOC_VIEN_NamSinh
+        CHECK (NamSinh >= 1940 AND NamSinh <= 2100);
 GO
 
 -- =====================================================================
