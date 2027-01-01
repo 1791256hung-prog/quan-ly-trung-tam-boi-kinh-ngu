@@ -209,6 +209,7 @@ function apiAuthAndRbacGuard(req, res, next) {
     }
 
     // 4. Thời khóa biểu (mọi vai trò đã đăng nhập đều được xem)
+    if (pathNorm.startsWith('/hoivien/')) return next();
     if (method === 'GET' && pathNorm.startsWith('/thoikhoabieu/')) {
         return next();
     }
