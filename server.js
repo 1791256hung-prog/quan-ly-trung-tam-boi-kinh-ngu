@@ -20,6 +20,7 @@ function normalizeLoginLane(rawRole) {
     const s = String(rawRole || '').trim().toLowerCase();
     if (!s) return '';
     if (['quanly', 'admin', 'ql'].includes(s)) return 'quanly';
+    if (['letan', 'lt', 'receptionist', 'lễ tân'].includes(s)) return 'letan';
     if (['giaovien', 'hlv', 'huanluyenvien', 'gv'].includes(s)) return 'hlv';
     if (['hocvien', 'hv', 'phuhuynh'].includes(s)) return 'hocvien';
     return s;
@@ -200,18 +201,45 @@ function apiAuthAndRbacGuard(req, res, next) {
         return next();
     }
 
-    // 3. Nhóm Quét QR & đề xuất học bù (HLV hoặc Quản lý)
+    // 3. Nhóm Quét QR & đề xuất học bù (HLV, Lễ tân hoặc Quản lý)
     if (pathNorm.startsWith('/qr/') || (method === 'POST' && pathNorm === '/hocbu')) {
-        if (!['hlv', 'quanly'].includes(lane)) {
-            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Quản lý hoặc Huấn luyện viên.' });
+        if (!['hlv', 'quanly', 'letan'].includes(lane)) {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Quản lý, Lễ tân hoặc Huấn luyện viên.' });
         }
         return next();
     }
 
-    // 4. Thời khóa biểu (mọi vai trò đã đăng nhập đều được xem)
-    if (pathNorm.startsWith('/hoivien/')) return next();
+    // 4. Cổng Hội viên & cài hạn mức ví (Học viên, Lễ tân, Quản lý — IDOR kiểm tra chặt trong route)
+    if (pathNorm.startsWith('/hoivien/') || (method === 'POST' && pathNorm === '/veboi/vi/han-muc')) {
+        if (!['hocvien', 'quanly', 'letan'].includes(lane)) {
+            return res.status(403).json({ error: 'Chức năng này chỉ dành cho Hội viên, Lễ tân hoặc Quản lý.' });
+        }
+        return next();
+    }
     if (method === 'GET' && pathNorm.startsWith('/thoikhoabieu/')) {
         return next();
+    }
+
+    // 4b. Nhóm nghiệp vụ vận hành quầy cho Lễ tân (chặn tuyệt đối Doanh thu, Lương, Tài khoản, QL HLV, Đánh giá HLV, thêm/sửa/xóa Khóa học)
+    if (lane === 'letan') {
+        const isLeTanAllowed =
+            pathNorm.startsWith('/veboi/') ||
+            pathNorm.startsWith('/proshop/') ||
+            pathNorm === '/hocbu' || pathNorm.startsWith('/hocbu/') ||
+            pathNorm === '/phieudangky' || pathNorm.startsWith('/phieudangky/') ||
+            pathNorm === '/quanly/su-kien' || pathNorm.startsWith('/quanly/su-kien/') ||
+            pathNorm === '/quanly/chung-nhan' || pathNorm.startsWith('/quanly/chung-nhan/') ||
+            pathNorm === '/quanly/so-do-lan-boi' || pathNorm.startsWith('/quanly/lop/') ||
+            pathNorm === '/quanly/danhmuc-dktt' || pathNorm === '/quanly/tra-cuu-sdt' || pathNorm === '/quanly/dangky-tructiep' ||
+            pathNorm === '/quanly/ho-so' || pathNorm === '/quanly/doi-mat-khau' ||
+            pathNorm === '/quanly/lop-chuyen-phu-hop' || pathNorm === '/quanly/chuyen-hoc-vien' || pathNorm === '/quanly/gop-lop' ||
+            pathNorm === '/chuyen-lop' || pathNorm === '/lophoc/kha-dung' || /^\/lophoc\/[^/]+\/hocvien$/.test(pathNorm) ||
+            pathNorm.startsWith('/bien-lai-hoc-phi/') || pathNorm.startsWith('/in-phieu-xuat-kho/') ||
+            pathNorm.startsWith('/kho/') || pathNorm.startsWith('/quanly/kho/') ||
+            pathNorm === '/quanly/phanhoi' || pathNorm.startsWith('/quanly/phanhoi/') ||
+            pathNorm.startsWith('/hocvien-totnghiep/');
+        if (isLeTanAllowed) return next();
+        return res.status(403).json({ error: 'Tài khoản Lễ tân không có quyền truy cập chức năng quản trị này.' });
     }
 
     // 5. Toàn bộ API quản trị còn lại (mặc định chỉ Quản lý)
@@ -4200,8 +4228,9 @@ app.post('/api/login', async (req, res) => {
         // Đối chiếu vai trò yêu cầu (req.body.role) với vai trò thực tế ngay tại backend
         const reqLane = normalizeLoginLane(requestedRole);
         const actualLane = normalizeLoginLane(tk.VaiTro);
-        if (reqLane && reqLane !== actualLane) {
-            const roleLabels = { quanly: 'Quản lý', hlv: 'Huấn luyện viên', hocvien: 'Học viên' };
+        const allowStaffLogin = (reqLane === 'quanly' && actualLane === 'letan');
+        if (reqLane && reqLane !== actualLane && !allowStaffLogin) {
+            const roleLabels = { quanly: 'Quản lý', letan: 'Lễ tân', hlv: 'Huấn luyện viên', hocvien: 'Học viên' };
             return res.status(403).json({
                 error: `Tài khoản "${tk.TenDangNhap}" thuộc vai trò ${roleLabels[actualLane] || tk.VaiTro}. Vui lòng chọn đúng làn đăng nhập!`
             });
@@ -4307,8 +4336,9 @@ app.post('/api/register', async (req, res) => {
         if (!/^0\d{8,10}$/.test(cleanSdt)) {
             return res.status(400).json({ error: 'Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 9–11 chữ số).' });
         }
-        if (!Number.isInteger(parsedNamSinh) || parsedNamSinh < 1940 || parsedNamSinh > 2026) {
-            return res.status(400).json({ error: 'Năm sinh không hợp lệ (từ 1940 đến 2026).' });
+        const maxBirthYear = new Date().getFullYear() - 4;
+        if (!Number.isInteger(parsedNamSinh) || parsedNamSinh < 1940 || parsedNamSinh > maxBirthYear) {
+            return res.status(400).json({ error: `Năm sinh không hợp lệ (từ 1940 đến ${maxBirthYear}).` });
         }
 
         const pool = await poolPromise;
