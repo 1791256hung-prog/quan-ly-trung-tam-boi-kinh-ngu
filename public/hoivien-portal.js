@@ -193,7 +193,7 @@
       const m = subTxt.match(/@([a-zA-Z0-9_.-]+)/);
       if (m) iden.username = m[1];
     }
-    // Nếu localStorage thiếu định danh, vẫn gọi API để server tự nhận diện theo phiên Cookie
+    if (!iden.maHV && !iden.username) return showErr('Không xác định được tài khoản đang đăng nhập.');
     try {
       const qs = new URLSearchParams(iden).toString();
       const res = await fetch('/api/hoivien/tong-quan-hoivien?' + qs);

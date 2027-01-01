@@ -393,7 +393,7 @@
 
     const phiTu1 = hv.MienPhiTu ? 0 : 10000;
     const phiTu = coThueTu ? phiTu1 * soTu : 0;
-    const isBacTroLen = ['Bac', 'Vang', 'VIP', 'KimCuong', 'Kim Cương'].includes(hv.HangThanhVien);
+    const isBacTroLen = ['Bac', 'Vang', 'KimCuong'].includes(hv.HangThanhVien);
     const coViDuCoc = Boolean(hv.DaKichHoatVi) && Number(hv.SoDuVi || 0) >= 50000 * Math.max(1, soTu);
     const tienCoc1 = (isBacTroLen || coViDuCoc) ? 0 : 50000;
     const tienCoc = coThueTu ? tienCoc1 * soTu : 0;
@@ -428,7 +428,7 @@
         const slNL = Number(state.ckNL || 0);
         const slTE = Number(state.ckTE || 0);
         const hangCode = hv.HangThanhVien || 'Chuan';
-        const pctGiam = ({ Bac: 5, Vang: 10, VIP: 15, KimCuong: 15, 'Kim Cương': 15 }[hangCode] || 0);
+        const pctGiam = ({ Bac: 5, Vang: 10, KimCuong: 15 }[hangCode] || 0);
         const tienVeGoc = slNL * 50000 + slTE * 35000;
         const tienVeEst = Math.round(tienVeGoc * (100 - pctGiam) / 100);
         const phiTuThuc = (coThueTu && cdCur !== 'HOC_VIEN_LOP') ? phiTu : 0;
@@ -1469,7 +1469,7 @@
           <div style="display:flex;flex-direction:column;gap:9px;">
             <input id="tnHoTen" class="vb-input" placeholder="Họ và tên khách hàng *" />
             <input id="tnSDT" class="vb-input" placeholder="Số điện thoại (dùng đăng nhập, MK: 123456) *" />
-            <input id="tnNamSinh" type="number" class="vb-input" min="1940" max="2030" placeholder="Năm sinh (vd: 1995)" />
+            <input id="tnNamSinh" type="number" class="vb-input" placeholder="Năm sinh (vd: 1995)" />
             <input id="tnChuHo" class="vb-input" placeholder="Mã HV Chủ hộ (nếu thêm con vào Gia đình, vd: HV901)" />
             <input id="tnHanMuc" type="number" class="vb-input" placeholder="Hạn mức tiêu/ngày cho bé (vd: 30000)" />
           </div>
@@ -1539,7 +1539,7 @@ function fmtDateVN(d) { if (!d) return '--'; const x = new Date(d); return isNaN
     const list = getFilteredHvDir();
     if (!list.length) return '<div style="padding:28px;text-align:center;color:#64748b;">Kh\u00f4ng c\u00f3 h\u1ed9i vi\u00ean n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc hi\u1ec7n t\u1ea1i.</div>';
     const hangBadge = h => {
-      const m = { VIP: 'background:#ede9fe;color:#6d28d9;', KimCuong: 'background:#ede9fe;color:#6d28d9;', Vang: 'background:#fef3c7;color:#b45309;', Bac: 'background:#e2e8f0;color:#334155;' };
+      const m = { KimCuong: 'background:#ede9fe;color:#6d28d9;', Vang: 'background:#fef3c7;color:#b45309;', Bac: 'background:#e2e8f0;color:#334155;' };
       return '<span class="vb-badge" style="' + (m[h] || 'background:#e0f2fe;color:#0369a1;') + '">' + esc(h || 'ThanhVien') + '</span>';
     };
     const roleTags = hv => {

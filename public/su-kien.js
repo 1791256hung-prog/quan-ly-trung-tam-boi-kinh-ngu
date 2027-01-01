@@ -405,7 +405,7 @@
       const pctBar = Math.max(8, pctUsed);
       const isHot = conLai <= 5;
       const stockOk = ev.TonKhoQuaDu !== false;
-      const _hasUser = !!(localStorage.getItem('currentUser') || localStorage.getItem('user')); const _targetUrl = `hocvien.html?suKien=${encodeURIComponent(ev.MaSuKien)}`; const ctaUrl = _hasUser ? _targetUrl : `login.html?redirect=${encodeURIComponent(_targetUrl)}`;
+      const ctaUrl = `hocvien.html?suKien=${encodeURIComponent(ev.MaSuKien)}`;
       const badgeText = ev.BadgeText || 'TẶNG KÍNH BƠI MIỄN PHÍ';
 
       const benefitParts = [];
@@ -729,7 +729,7 @@
       const conLai = Math.max(0, Number(ev.SoSuatConLai ?? (Number(ev.SoSuatToiDa || 0) - Number(ev.SoSuatDaDung || 0))));
       const isHot = conLai <= 5;
       const shortBadge = (ev.BadgeText && ev.BadgeText.length <= 22) ? ev.BadgeText : 'TẶNG KÍNH BƠI';
-      const _hasUser = !!(localStorage.getItem('currentUser') || localStorage.getItem('user')); const _targetUrl = `hocvien.html?suKien=${encodeURIComponent(ev.MaSuKien)}`; const ctaUrl = _hasUser ? _targetUrl : `login.html?redirect=${encodeURIComponent(_targetUrl)}`;
+      const ctaUrl = `hocvien.html?suKien=${encodeURIComponent(ev.MaSuKien)}`;
       const fromInternal = isReturningFromInternalPage();
 
       // Topbar: quay về từ trang nội bộ thì hiện lại ngay; nếu bấm × trực tiếp thì chỉ ẩn 3 phút (180s)

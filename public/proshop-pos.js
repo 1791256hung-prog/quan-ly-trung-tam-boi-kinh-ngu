@@ -66,7 +66,7 @@
   }
   function tierPct(hang) {
     const h = String(hang || '').toLowerCase();
-    if (h.includes('vip') || h.includes('kim')) return 15;
+    if (h.includes('kim')) return 15;
     if (h.includes('vàng') || h.includes('vang')) return 10;
     if (h.includes('bạc') || h.includes('bac')) return 5;
     return 0;
