@@ -2018,7 +2018,7 @@
               <option value="8">Tháng 8</option>
               <option value="9">Tháng 9</option>
               <option value="10">Tháng 10</option>
-              <option value="11">Tháng 11</option>
+              <option value="11" selected>Tháng 11</option>
               <option value="12">Tháng 12</option>
             </select>
           </div>
@@ -2039,11 +2039,7 @@
             <input type="number" id="dtNam" value="2026" min="2020" max="2035" style="width: 95px;" onchange="loadDoanhThu()" />
           </div>
 
-          
-<!--KN_REV_AUTODATE_START-->
-<script>(function(){var d=new Date(),m=d.getMonth()+1,y=d.getFullYear(),t=document.getElementById("dtThang"),q=document.getElementById("dtQuy"),n=document.getElementById("dtNam");if(t)t.value=String(m);if(q)q.value=String(Math.ceil(m/3));if(n)n.value=String(y);})();</script>
-<!--KN_REV_AUTODATE_END-->
-<div class="rev-field hidden" id="wrapNgay">
+          <div class="rev-field hidden" id="wrapNgay">
             <label for="dtNgay">Chọn ngày</label>
             <input type="date" id="dtNgay" value="2026-11-10" onchange="loadDoanhThu()" />
           </div>
@@ -5753,9 +5749,11 @@ function renderLopCard(l) {
 
       const dtHP = Number(tongQuan.DoanhThuHocPhi ?? tongQuan.DoanhThuThucThu ?? 0);
       const dtBL = boLoc.maKhoaHoc === 'ALL' ? Number(khoTongQuan.DoanhThuBanLe || 0) : 0;
-      document.getElementById('kpiKyLoc').innerText = dtBL > 0
-        ? `${kyText} • Học phí: ${formatVND(dtHP)} + Bán lẻ: ${formatVND(dtBL)}`
-        : `${kyText} • Học phí: ${formatVND(dtHP)}`;
+      const dtBTD = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuBoiTuDo || 0) : 0;
+      const breakdownParts = [`Học phí: ${formatVND(dtHP)}`];
+      if (dtBL > 0) breakdownParts.push(`Bán lẻ: ${formatVND(dtBL)}`);
+      if (dtBTD > 0) breakdownParts.push(`Bơi tự do: ${formatVND(dtBTD)}`);
+      document.getElementById('kpiKyLoc').innerText = `${kyText} • ${breakdownParts.join(' + ')}`;
 
       // 3 thẻ Kho dụng cụ
       document.getElementById('kpiKhoBanLe').innerText = formatVND(khoTongQuan.DoanhThuBanLe || 0);
@@ -5773,26 +5771,37 @@ function renderLopCard(l) {
       // Biểu đồ cột chồng theo ngày
       document.getElementById('titleChartNgay').innerText = `Doanh thu theo ngày — ${kyText}`;
 
+      const hasBtdNgay = theoNgay.some(r => Number(r.DoanhThuBoiTuDo || 0) > 0);
+      const ngayDatasets = [
+        {
+          label: 'Học phí (VNĐ)',
+          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)) : [0],
+          backgroundColor: '#0284c7',
+          borderRadius: 4
+        },
+        {
+          label: 'Bán lẻ dụng cụ (VNĐ)',
+          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBanLe || 0)) : [0],
+          backgroundColor: '#0d9488',
+          borderRadius: 4
+        }
+      ];
+      if (hasBtdNgay) {
+        ngayDatasets.push({
+          label: 'Bơi tự do & Thẻ bơi (VNĐ)',
+          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBoiTuDo || 0)) : [0],
+          backgroundColor: '#7c3aed',
+          borderRadius: 4
+        });
+      }
+
       if (chartNgayInstance) chartNgayInstance.destroy();
       const ctxNgay = document.getElementById('chartTheoNgay').getContext('2d');
       chartNgayInstance = new Chart(ctxNgay, {
         type: 'bar',
         data: {
           labels: theoNgay.length ? theoNgay.map(r => r.Ngay.split('-').reverse().slice(0, 2).join('/')) : ['Không có dữ liệu'],
-          datasets: [
-            {
-              label: 'Học phí (VNĐ)',
-              data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)) : [0],
-              backgroundColor: '#0284c7',
-              borderRadius: 4
-            },
-            {
-              label: 'Bán lẻ dụng cụ (VNĐ)',
-              data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBanLe || 0)) : [0],
-              backgroundColor: '#0d9488',
-              borderRadius: 4
-            }
-          ]
+          datasets: ngayDatasets
         },
         options: {
           responsive: true,
@@ -5811,31 +5820,41 @@ function renderLopCard(l) {
 
       // Biểu đồ cột chồng 12 tháng
       document.getElementById('titleChartThang').innerText = `Doanh thu theo 12 tháng — Năm ${boLoc.nam}`;
+      const hasBtdThang = theoThang.some(r => Number(r.DoanhThuBoiTuDo || 0) > 0);
+      const thangDatasets = [
+        {
+          label: 'Học phí (VNĐ)',
+          data: theoThang.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)),
+          backgroundColor: theoThang.map(r => {
+            if (boLoc.kieuLoc === 'thang') return r.Thang === Number(boLoc.thang) ? '#16a34a' : '#94a3b8';
+            if (boLoc.kieuLoc === 'quy') return Math.ceil(r.Thang / 3) === Number(boLoc.quy) ? '#16a34a' : '#94a3b8';
+            if (boLoc.kieuLoc === 'nam') return '#16a34a';
+            return '#94a3b8';
+          }),
+          borderRadius: 4
+        },
+        {
+          label: 'Bán lẻ dụng cụ (VNĐ)',
+          data: theoThang.map(r => Number(r.DoanhThuBanLe || 0)),
+          backgroundColor: '#f59e0b',
+          borderRadius: 4
+        }
+      ];
+      if (hasBtdThang) {
+        thangDatasets.push({
+          label: 'Bơi tự do & Thẻ bơi (VNĐ)',
+          data: theoThang.map(r => Number(r.DoanhThuBoiTuDo || 0)),
+          backgroundColor: '#7c3aed',
+          borderRadius: 4
+        });
+      }
       if (chartThangInstance) chartThangInstance.destroy();
       const ctxThang = document.getElementById('chartTheoThang').getContext('2d');
       chartThangInstance = new Chart(ctxThang, {
         type: 'bar',
         data: {
           labels: theoThang.map(r => `T${r.Thang}`),
-          datasets: [
-            {
-              label: 'Học phí (VNĐ)',
-              data: theoThang.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)),
-              backgroundColor: theoThang.map(r => {
-                if (boLoc.kieuLoc === 'thang') return r.Thang === Number(boLoc.thang) ? '#16a34a' : '#94a3b8';
-                if (boLoc.kieuLoc === 'quy') return Math.ceil(r.Thang / 3) === Number(boLoc.quy) ? '#16a34a' : '#94a3b8';
-                if (boLoc.kieuLoc === 'nam') return '#16a34a';
-                return '#94a3b8';
-              }),
-              borderRadius: 4
-            },
-            {
-              label: 'Bán lẻ dụng cụ (VNĐ)',
-              data: theoThang.map(r => Number(r.DoanhThuBanLe || 0)),
-              backgroundColor: '#f59e0b',
-              borderRadius: 4
-            }
-          ]
+          datasets: thangDatasets
         },
         options: {
           responsive: true,
@@ -5924,6 +5943,8 @@ function renderLopCard(l) {
         ['TONG HOP TAI CHINH KY LOC', `${boLoc.kieuLoc} (${nhanKy})`].map(esc).join(','),
         ['Doanh thu hoc phi', tongQuan.DoanhThuHocPhi || 0].map(esc).join(','),
         ['Doanh thu ban le dung cu', khoTongQuan.DoanhThuBanLe || 0].map(esc).join(','),
+        ['Doanh thu boi tu do & the boi', tongQuan.DoanhThuBoiTuDo || 0].map(esc).join(','),
+        ['Tong doanh thu thuc thu', tongQuan.DoanhThuThucThu || 0].map(esc).join(','),
         ['Chi phi qua tang Marketing (Gia von)', khoTongQuan.ChiPhiQuaTang || 0].map(esc).join(','),
         ['Ton that hao hut kho (Gia von)', khoTongQuan.TonThatHaoHut || 0].map(esc).join(','),
         '',
