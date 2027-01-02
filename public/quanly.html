@@ -2065,11 +2065,12 @@
           <button type="button" class="btn-success" onclick="exportDoanhThuCSV()">📥 Xuất Excel (CSV)</button>
         </div>
 
-                <div class="stats-grid">
-          <div class="stat-card">
-            <h4>Tổng Doanh thu thực thu</h4>
+        <div class="stats-grid">
+          <div class="stat-card" style="border-top:4px solid #0284c7;">
+            <h4>Tổng Doanh thu toàn trung tâm</h4>
             <div class="number" id="kpiThucThu" style="font-size: 24px; color: #0284c7;">0 ₫</div>
             <div class="kpi-sub" id="kpiKyLoc">Kỳ đang chọn</div>
+            <div style="font-size:11px; color:#0f766e; margin-top:4px; font-weight:600;">✓ Chỉ tính thực thu • Không cộng Quỹ cọc tủ &amp; Nạp Ví</div>
           </div>
           <div class="stat-card">
             <h4>Doanh thu dự kiến (Chờ duyệt)</h4>
@@ -2085,6 +2086,25 @@
             <h4>Số phiếu học phí đã thu</h4>
             <div class="number" id="kpiSoPhieuDuyet" style="color: #16a34a;">0</div>
             <div class="kpi-sub">Phiếu trạng thái Đã duyệt</div>
+          </div>
+        </div>
+
+        <!-- 3 NHÁNH DOANH THU THỰC THU TOÀN TRUNG TÂM -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-bottom:14px;">
+          <div style="background:#f0f9ff; border:1px solid #bae6fd; border-left:4px solid #0284c7; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#0369a1;">🎓 1. Học phí khóa học</div>
+            <div id="kpiBranchHocPhi" style="font-size:22px; font-weight:800; color:#0369a1; margin-top:4px;">0 ₫</div>
+            <div id="kpiBranchHocPhiSub" style="font-size:12px; color:#075985; margin-top:4px;">0 phiếu đã duyệt • 0% tổng doanh thu</div>
+          </div>
+          <div style="background:#f5f3ff; border:1px solid #ddd6fe; border-left:4px solid #7c3aed; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#6d28d9;">🏊 2. Vé bơi tự do &amp; Tủ đồ</div>
+            <div id="kpiBranchBoiTuDo" style="font-size:22px; font-weight:800; color:#6d28d9; margin-top:4px;">0 ₫</div>
+            <div id="kpiBranchBoiTuDoSub" style="font-size:12px; color:#5b21b6; margin-top:4px;">Vé lượt/tủ/phụ thu: 0 ₫ • Bán thẻ: 0 ₫ (Không gồm cọc &amp; nạp ví)</div>
+          </div>
+          <div style="background:#f0fdfa; border:1px solid #99f6e4; border-left:4px solid #0d9488; border-radius:12px; padding:14px 16px;">
+            <div style="font-size:12.5px; font-weight:700; color:#0f766e;">🛍️ 3. Pro-Shop &amp; F&amp;B</div>
+            <div id="kpiBranchProShop" style="font-size:22px; font-weight:800; color:#0f766e; margin-top:4px;">0 ₫</div>
+            <div id="kpiBranchProShopSub" style="font-size:12px; color:#115e59; margin-top:4px;">Bán lẻ: 0 ₫ • Thuê kính/phao: 0 ₫ (Không gồm cọc thuê)</div>
           </div>
         </div>
 
@@ -2300,10 +2320,10 @@
              
       <section id="kho" class="section">
         <div class="kn-kho-topbar">
-  <button type="button" class="kn-btn-minimal-dark" onclick="moModalKho('NHAP')">
+  <button type="button" id="btnKhoLapPhieuNhap" class="kn-btn-minimal-dark" onclick="moModalKho('NHAP')">
     <span>+</span> Lập phiếu Nhập kho
   </button>
-  <button type="button" class="kn-btn-minimal-light" onclick="moModalKho('XUAT')">
+  <button type="button" id="btnKhoLapPhieuXuat" class="kn-btn-minimal-light" onclick="moModalKho('XUAT')">
     <span>↗</span> Lập phiếu Xuất kho (Bán lẻ / Quà / Hao hụt)
   </button>
   <!-- DÁN Ở ĐÂY -->
@@ -2390,7 +2410,7 @@
             </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <!-- Giữ nguyên hàm onclick cũ trong file của bạn, chỉ đổi class thành kn-btn-add-dc -->
-               <button type="button" class="kn-btn-add-dc" onclick="openModalDungCu()">
+               <button type="button" id="btnKhoThemDungCu" class="kn-btn-add-dc" onclick="openModalDungCu()">
                 <span class="kn-plus-icon">+</span> Thêm dụng cụ
               </button>
           
@@ -2507,7 +2527,7 @@
 </div>
 
 <!-- LỊCH SỬ PHIẾU NHẬP KHO -->
-<div style="background:#fff; border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 2px 10px rgba(15,23,42,.05); border:1px solid #e2e8f0;">
+<div id="cardLichSuNhapKho" style="background:#fff; border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 2px 10px rgba(15,23,42,.05); border:1px solid #e2e8f0;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
     <div>
       <h3 style="margin:0; color:#0f172a; font-size:18px;">Lịch sử phiếu nhập kho</h3>
@@ -3750,13 +3770,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
           <div>
             <h3 style="margin:0;color:#0f172a;font-size:20px;">🎁 Quản lý Sự kiện &amp; Ưu đãi tặng quà</h3>
-            <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Cấu hình chiến dịch sự kiện trang chủ, quản lý suất ưu đãi và phát quà kính bơi trừ kho trực tiếp.</p>
+            <p id="qlSkSectionSub" style="margin:4px 0 0;font-size:13px;color:#64748b;">Cấu hình chiến dịch sự kiện trang chủ, quản lý suất ưu đãi và phát quà kính bơi trừ kho trực tiếp.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" onclick="window.KNSuKien && window.KNSuKien.loadQuanLySuKienTab()" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:9px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
               🔄 Làm mới
             </button>
-            <button type="button" onclick="window.KNSuKien && window.KNSuKien.openQuanLyEventModal(null)" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(2,132,199,0.28);">
+            <button type="button" id="btnTaoSuKienMoi" onclick="window.KNSuKien && window.KNSuKien.openQuanLyEventModal(null)" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(2,132,199,0.28);">
               + Tạo sự kiện mới
             </button>
           </div>
@@ -3855,7 +3875,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="8" cy="6" r="1.5" fill="#0284c7"/><circle cx="15" cy="12" r="1.5" fill="#0284c7"/><circle cx="10" cy="18" r="1.5" fill="#0284c7"/></svg>
                 Sơ đồ Làn Bơi trực quan — Bể bơi KS Park View (6 làn)
               </h3>
-              <p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">Bấm vào từng làn để xem danh sách học viên, học viên học bù theo ngày và đổi làn nhanh chống trùng ca.</p>
+              <p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">Theo dõi 6 làn bơi theo nhóm thứ học và ca bơi; bấm vào từng làn để xem danh sách học viên hoặc đổi làn nhanh chống trùng ca.</p>
             </div>
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
               <div class="lb-legend">
@@ -3863,10 +3883,6 @@
                 <span class="lb-legend-item"><span class="lb-dot-status is-ganday"></span> Sắp đầy</span>
                 <span class="lb-legend-item"><span class="lb-dot-status is-day"></span> Đã đầy</span>
               </div>
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#334155;">
-                Ngày xem học bù:
-                <input id="qlLanBoiDate" type="date" onchange="window.KNLanBoi && window.KNLanBoi.loadQuanLyLanBoiTab({ keepShift: true })" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:inherit;background:#fff;" />
-              </label>
               <button type="button" onclick="window.KNLanBoi && window.KNLanBoi.loadQuanLyLanBoiTab({ keepShift: true })" style="display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                 Làm mới
@@ -4879,7 +4895,7 @@
     }
 
     function switchTab(tabId, el) {
-      if (isLeTanSession && !['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'].includes(tabId)) {
+      if (isLeTanSession && !['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca', 'kho', 'sukien', 'hoso'].includes(tabId)) {
         return;
       }
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -5738,7 +5754,14 @@ function renderLopCard(l) {
     function renderDoanhThu(data) {
       const { boLoc, tongQuan, khoTongQuan = {}, theoNgay, theoThang, theoKhoaHoc, chiTiet, chiTietXuatKho = [] } = data;
 
-      document.getElementById('kpiThucThu').innerText = formatVND(tongQuan.DoanhThuThucThu);
+      const dtHP = Number(tongQuan.DoanhThuHocPhi ?? 0);
+      const dtBL = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuBanLe ?? khoTongQuan.DoanhThuBanLe ?? 0) : 0;
+      const dtThue = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuThueDo ?? khoTongQuan.DoanhThuThueDo ?? 0) : 0;
+      const dtProShop = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuProShop ?? (dtBL + dtThue)) : 0;
+      const dtBTD = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuBoiTuDo ?? 0) : 0;
+      const tongTrungTam = Number(tongQuan.TongDoanhThuToanTrungTam ?? tongQuan.DoanhThuThucThu ?? (dtHP + dtBTD + dtProShop));
+
+      document.getElementById('kpiThucThu').innerText = formatVND(tongTrungTam);
       document.getElementById('kpiChoDuyet').innerText = formatVND(tongQuan.DoanhThuChoDuyet);
       document.getElementById('kpiUuDai').innerText = formatVND(tongQuan.TongUuDai);
       document.getElementById('kpiSoPhieuDuyet').innerText = tongQuan.SoPhieuDaDuyet || 0;
@@ -5751,18 +5774,35 @@ function renderLopCard(l) {
       else if (boLoc.kieuLoc === 'nam') kyText = `Năm ${boLoc.nam}`;
       else kyText = `${(boLoc.tuNgay || '').split('-').reverse().join('/')} → ${(boLoc.denNgay || '').split('-').reverse().join('/')}`;
 
-      const dtHP = Number(tongQuan.DoanhThuHocPhi ?? tongQuan.DoanhThuThucThu ?? 0);
-      const dtBL = boLoc.maKhoaHoc === 'ALL' ? Number(khoTongQuan.DoanhThuBanLe || 0) : 0;
-      const dtBTD = boLoc.maKhoaHoc === 'ALL' ? Number(tongQuan.DoanhThuBoiTuDo || 0) : 0;
-      const breakdownParts = [`Học phí: ${formatVND(dtHP)}`];
-      if (dtBL > 0) breakdownParts.push(`Bán lẻ: ${formatVND(dtBL)}`);
-      if (dtBTD > 0) breakdownParts.push(`Bơi tự do: ${formatVND(dtBTD)}`);
-      document.getElementById('kpiKyLoc').innerText = `${kyText} • ${breakdownParts.join(' + ')}`;
+      const pctOf = (v) => tongTrungTam > 0 ? Math.round((v / tongTrungTam) * 100) : 0;
+      document.getElementById('kpiKyLoc').innerText =
+        `${kyText} • HP: ${formatVND(dtHP)} + Bơi TD: ${formatVND(dtBTD)} + Pro-Shop: ${formatVND(dtProShop)}`;
+
+      const elBrHP = document.getElementById('kpiBranchHocPhi');
+      if (elBrHP) elBrHP.innerText = formatVND(dtHP);
+      const elBrHPSub = document.getElementById('kpiBranchHocPhiSub');
+      if (elBrHPSub) elBrHPSub.innerText = `${tongQuan.SoPhieuDaDuyet || 0} phiếu đã duyệt • Chiếm ${pctOf(dtHP)}% tổng doanh thu`;
+
+      const elBrBTD = document.getElementById('kpiBranchBoiTuDo');
+      if (elBrBTD) elBrBTD.innerText = formatVND(dtBTD);
+      const elBrBTDSub = document.getElementById('kpiBranchBoiTuDoSub');
+      if (elBrBTDSub) {
+        const dtVe = Number(tongQuan.DoanhThuVeTuDo || 0);
+        const dtThe = Number(tongQuan.DoanhThuBanThe || 0);
+        elBrBTDSub.innerText = `Vé lượt/tủ/phụ thu: ${formatVND(dtVe)} • Bán thẻ: ${formatVND(dtThe)} (${pctOf(dtBTD)}%)`;
+      }
+
+      const elBrPS = document.getElementById('kpiBranchProShop');
+      if (elBrPS) elBrPS.innerText = formatVND(dtProShop);
+      const elBrPSSub = document.getElementById('kpiBranchProShopSub');
+      if (elBrPSSub) {
+        elBrPSSub.innerText = `Bán lẻ/F&B: ${formatVND(dtBL)} • Thuê kính/phao: ${formatVND(dtThue)} (${pctOf(dtProShop)}%)`;
+      }
 
       // 3 thẻ Kho dụng cụ
-      document.getElementById('kpiKhoBanLe').innerText = formatVND(khoTongQuan.DoanhThuBanLe || 0);
+      document.getElementById('kpiKhoBanLe').innerText = formatVND(dtProShop);
       document.getElementById('kpiKhoBanLeSub').innerText =
-        `${khoTongQuan.SoMonBanLe || 0} món (${khoTongQuan.SoPhieuBanLe || 0} phiếu) • Lãi gộp: ${formatVND(khoTongQuan.LaiGopBanLe || 0)}`;
+        `${khoTongQuan.SoMonBanLe || 0} món bán lẻ (${khoTongQuan.SoPhieuBanLe || 0} phiếu) + ${tongQuan.SoLuotThueDo || 0} lượt thuê • Lãi gộp bán lẻ: ${formatVND(khoTongQuan.LaiGopBanLe || 0)}`;
 
       document.getElementById('kpiKhoQuaTang').innerText = formatVND(khoTongQuan.ChiPhiQuaTang || 0);
       document.getElementById('kpiKhoQuaTangSub').innerText =
@@ -5775,29 +5815,26 @@ function renderLopCard(l) {
       // Biểu đồ cột chồng theo ngày
       document.getElementById('titleChartNgay').innerText = `Doanh thu theo ngày — ${kyText}`;
 
-      const hasBtdNgay = theoNgay.some(r => Number(r.DoanhThuBoiTuDo || 0) > 0);
       const ngayDatasets = [
         {
-          label: 'Học phí (VNĐ)',
+          label: 'Học phí khóa học (VNĐ)',
           data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)) : [0],
           backgroundColor: '#0284c7',
           borderRadius: 4
         },
         {
-          label: 'Bán lẻ dụng cụ (VNĐ)',
-          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBanLe || 0)) : [0],
+          label: 'Vé bơi tự do & Tủ đồ (VNĐ)',
+          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBoiTuDo || 0)) : [0],
+          backgroundColor: '#7c3aed',
+          borderRadius: 4
+        },
+        {
+          label: 'Pro-Shop & F&B (VNĐ)',
+          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuProShop ?? r.DoanhThuBanLe ?? 0)) : [0],
           backgroundColor: '#0d9488',
           borderRadius: 4
         }
       ];
-      if (hasBtdNgay) {
-        ngayDatasets.push({
-          label: 'Bơi tự do & Thẻ bơi (VNĐ)',
-          data: theoNgay.length ? theoNgay.map(r => Number(r.DoanhThuBoiTuDo || 0)) : [0],
-          backgroundColor: '#7c3aed',
-          borderRadius: 4
-        });
-      }
 
       if (chartNgayInstance) chartNgayInstance.destroy();
       const ctxNgay = document.getElementById('chartTheoNgay').getContext('2d');
@@ -5824,10 +5861,9 @@ function renderLopCard(l) {
 
       // Biểu đồ cột chồng 12 tháng
       document.getElementById('titleChartThang').innerText = `Doanh thu theo 12 tháng — Năm ${boLoc.nam}`;
-      const hasBtdThang = theoThang.some(r => Number(r.DoanhThuBoiTuDo || 0) > 0);
       const thangDatasets = [
         {
-          label: 'Học phí (VNĐ)',
+          label: 'Học phí khóa học (VNĐ)',
           data: theoThang.map(r => Number(r.DoanhThuHocPhi ?? r.DoanhThu ?? 0)),
           backgroundColor: theoThang.map(r => {
             if (boLoc.kieuLoc === 'thang') return r.Thang === Number(boLoc.thang) ? '#16a34a' : '#94a3b8';
@@ -5838,20 +5874,18 @@ function renderLopCard(l) {
           borderRadius: 4
         },
         {
-          label: 'Bán lẻ dụng cụ (VNĐ)',
-          data: theoThang.map(r => Number(r.DoanhThuBanLe || 0)),
+          label: 'Vé bơi tự do & Tủ đồ (VNĐ)',
+          data: theoThang.map(r => Number(r.DoanhThuBoiTuDo || 0)),
+          backgroundColor: '#7c3aed',
+          borderRadius: 4
+        },
+        {
+          label: 'Pro-Shop & F&B (VNĐ)',
+          data: theoThang.map(r => Number(r.DoanhThuProShop ?? r.DoanhThuBanLe ?? 0)),
           backgroundColor: '#f59e0b',
           borderRadius: 4
         }
       ];
-      if (hasBtdThang) {
-        thangDatasets.push({
-          label: 'Bơi tự do & Thẻ bơi (VNĐ)',
-          data: theoThang.map(r => Number(r.DoanhThuBoiTuDo || 0)),
-          backgroundColor: '#7c3aed',
-          borderRadius: 4
-        });
-      }
       if (chartThangInstance) chartThangInstance.destroy();
       const ctxThang = document.getElementById('chartTheoThang').getContext('2d');
       chartThangInstance = new Chart(ctxThang, {
@@ -7145,11 +7179,28 @@ if (statusCode === 'CHO') {
       }
     });
 
+    function applyLeTanSectionGuards() {
+      if (!isLeTanSession) return;
+      ['btnKhoLapPhieuNhap', 'btnKhoThemDungCu', 'cardLichSuNhapKho', 'btnTaoSuKienMoi'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      const xuatBtn = document.getElementById('btnKhoLapPhieuXuat');
+      if (xuatBtn) xuatBtn.innerHTML = '<span>↗</span> Xuất bán lẻ / Phát quà tại quầy';
+      const loaiXuatSel = document.getElementById('khoLoaiXuat');
+      if (loaiXuatSel) {
+        Array.from(loaiXuatSel.options).forEach(opt => {
+          if (opt.value === 'HaoHut') { opt.hidden = true; opt.disabled = true; }
+        });
+      }
+    }
+
     async function init() {
       document.getElementById('datePicker').value = getLocalISODate();
-      // Lễ tân chỉ dùng 4 tab Quầy dịch vụ (veboi-tudo.js tự nạp) — không gọi API nền của Quản lý để tránh 403
+      // Lễ tân chỉ dùng 7 mục whitelist (không gọi API nền Đào tạo/Doanh thu để tránh 403)
       if (isLeTanSession) {
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        applyLeTanSectionGuards();
         return;
       }
       await loadGiaoVien();
@@ -7268,6 +7319,9 @@ if (statusCode === 'CHO') {
         const btnBan = loai === 'KinhDoanh'
         ? `<button type="button" onclick="xuatBanKho('${dc.MaDungCu}', '${tenEsc}', ${Number(dc.GiaBan || 0)})" style="background:#ffedd5;color:#c2410c;border:1px solid #fdba74;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">🛒 Xuất bán</button>`
         : '';
+        const btnSua = isLeTanSession
+        ? ''
+        : `<button type="button" onclick="openModalDungCu('${dc.MaDungCu}')" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">✏️ Sửa</button>`;
 
         return `
           <tr style="border-bottom:1px solid #f1f5f9;">
@@ -7278,9 +7332,8 @@ if (statusCode === 'CHO') {
             <td style="padding:12px;font-weight:800;font-size:15px;color:${ton <= 5 ? '#dc2626' : '#0284c7'};">${ton} <span style="font-weight:500;font-size:12.5px;color:#64748b;">${dc.DonViTinh}</span></td>
             <td style="padding:12px;">${badge}</td>
             <td style="padding:12px;display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" onclick="nhapThemKho('${dc.MaDungCu}', '${tenEsc}')" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">+ Nhập kho</button>
               ${btnBan}
-              <button type="button" onclick="openModalDungCu('${dc.MaDungCu}')" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer;">✏️ Sửa</button>
+              ${btnSua}
             </td>
           </tr>`;
       }).join('') : `<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Chưa có dụng cụ nào trong nhóm này.</td></tr>`;
@@ -7476,6 +7529,10 @@ if (statusCode === 'CHO') {
     }
 
        function openModalDungCu(maEdit = '') {
+      if (isLeTanSession) {
+        alert('Tài khoản Lễ tân chỉ được xem tồn kho và xuất bán/phát quà tại quầy, không được thêm hoặc sửa dụng cụ.');
+        return;
+      }
       document.getElementById('dcEditMa').value = maEdit;
       if (maEdit) {
         const dc = khoDataCache.dungCu.find(x => x.MaDungCu === maEdit);
@@ -8061,6 +8118,10 @@ let dsLopHocCache = [];
 
 // ===== XỬ LÝ NHẬP / XUẤT KHO =====
 async function moModalKho(mode) {
+  if (isLeTanSession && mode === 'NHAP') {
+    alert('Tài khoản Lễ tân không có quyền lập phiếu nhập kho.');
+    return;
+  }
   document.getElementById('khoMode').value = mode;
   document.getElementById('khoModalTitle').textContent =
     mode === 'NHAP' ? '📥 Lập phiếu Nhập kho' : '📤 Lập phiếu Xuất kho';
@@ -8471,8 +8532,11 @@ async function luuPhieuKho() {
   }
 
   document.getElementById('modalKhoNX').style.display = 'none';
+  window._knKhoPsState = 0;
   if (typeof loadKhoVaQuaTang === 'function') loadKhoVaQuaTang();
-  if (typeof loadDoanhThu === 'function') loadDoanhThu();
+  if (mode === 'NHAP' && typeof loadLichSuNhapKho === 'function' && !isLeTanSession) loadLichSuNhapKho();
+  if (window.ProShop && typeof window.ProShop.refreshCatalog === 'function') window.ProShop.refreshCatalog();
+  if (!isLeTanSession && typeof loadDoanhThu === 'function') loadDoanhThu();
 }
 
 
@@ -11337,21 +11401,22 @@ async function luuDangKyTrucTiep() {
     setTimeout(() => { win.focus(); win.print(); }, 250);
   };
 
-  const origLoadKho = window.loadKhoVaQuaTang;
-  if (typeof origLoadKho === 'function') {
-    window.loadKhoVaQuaTang = function (...args) {
-      const r = origLoadKho.apply(this, args);
-      loadLichSuNhapKho();
-      return r;
-    };
-  }
-
   const isLeTanAutoSkip = (() => {
     try {
       const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
       return String((u && (u.role || u.VaiTro)) || '').trim().toLowerCase() === 'letan';
     } catch (_) { return false; }
   })();
+
+  const origLoadKho = window.loadKhoVaQuaTang;
+  if (typeof origLoadKho === 'function') {
+    window.loadKhoVaQuaTang = function (...args) {
+      const r = origLoadKho.apply(this, args);
+      if (!isLeTanAutoSkip) loadLichSuNhapKho();
+      return r;
+    };
+  }
+
   if (!isLeTanAutoSkip) {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', loadLichSuNhapKho);
@@ -11463,9 +11528,10 @@ async function loadHoSoQuanLy() {
 
     qlHoSoCache = data;
     const maVaUser = data.tenDangNhap ? `${data.maQL} (${data.tenDangNhap})` : (data.maQL || '—');
-    const vaiTroLabel = (String(data.vaiTro || '').toLowerCase() === 'quanly' || !data.vaiTro)
-      ? 'Quản lý trung tâm'
-      : data.vaiTro;
+    const vaiTroRaw = String(data.vaiTro || '').toLowerCase();
+    const vaiTroLabel = (vaiTroRaw === 'letan')
+      ? 'Lễ tân quầy dịch vụ'
+      : ((vaiTroRaw === 'quanly' || !vaiTroRaw) ? 'Quản lý trung tâm' : data.vaiTro);
 
     document.getElementById('qlHsMaVaUser').value = maVaUser;
     document.getElementById('qlHsVaiTro').value = vaiTroLabel;

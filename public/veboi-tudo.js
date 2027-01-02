@@ -146,11 +146,20 @@
   }
 
   // =========================================================================
-  // PHÂN QUYỀN RBAC WHITELIST & GẮN MENU QUẦY DỊCH VỤ VÀO QUANLY.HTML
+  // PHÂN QUYỀN RBAC WHITELIST 7 MỤC & GẮN MENU QUẦY DỊCH VỤ VÀO QUANLY.HTML
   // =========================================================================
-  const LETAN_ALLOWED_TABS = ['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'];
+  const VB_TABS = ['quay-tudo', 'quay-banthe', 'quay-proshop', 'quay-ketca'];
+  const LETAN_ALLOWED_TABS = ['quay-ketca', 'quay-proshop', 'quay-banthe', 'quay-tudo', 'kho', 'sukien', 'hoso'];
   function isLeTanRole(rawRole) {
     return String(rawRole || '').trim().toLowerCase() === 'letan';
+  }
+  function syncRevenueIfManager() {
+    try {
+      const u = getLoggedUser();
+      if (!isLeTanRole(u.role || u.VaiTro) && typeof window.loadDoanhThu === 'function') {
+        window.loadDoanhThu();
+      }
+    } catch (_) {}
   }
 
   function setupMenuAndRBAC() {
@@ -161,14 +170,11 @@
     const main = document.querySelector('.main-content');
     if (!menu || !main) return;
 
-    // Hiển thị đúng vai trò ở góc phải topbar & gỡ shortcut chuyển sang tab quản lý
+    // Hiển thị đúng vai trò ở góc phải topbar (Lễ tân được bấm vào Hồ sơ & Mật khẩu cá nhân)
     const userBadge = document.getElementById('userInfo');
     if (userBadge && isLeTan) {
       userBadge.textContent = `💁 Lễ tân: ${user.name || user.username || 'Quầy dịch vụ'}`;
-      userBadge.removeAttribute('onclick');
-      userBadge.onclick = null;
-      userBadge.style.cursor = 'default';
-      userBadge.title = 'Tài khoản Lễ tân quầy dịch vụ';
+      userBadge.title = 'Xem Hồ sơ & Đổi mật khẩu cá nhân';
     }
 
     // Chèn cụm menu Quầy dịch vụ ngay sau tab Tổng quan
@@ -190,7 +196,7 @@
       }
     }
 
-    // RBAC WHITELIST: Nếu là Lễ tân -> CHỈ giữ đúng 4 tab nghiệp vụ quầy, xóa sạch toàn bộ tab & tiêu đề nhóm khác
+    // RBAC WHITELIST 7 MỤC: Nếu là Lễ tân -> CHỈ giữ đúng 7 mục được phép, ẩn sạch toàn bộ mục khác & nhóm rỗng
     if (isLeTan) {
       Array.from(menu.querySelectorAll('li[data-tab]')).forEach(li => {
         const tabKey = li.getAttribute('data-tab') || '';
@@ -198,8 +204,11 @@
           li.remove();
         }
       });
-      // Xóa toàn bộ tiêu đề nhóm menu rỗng (Vận hành, Đào tạo, Tài chính & Kho, Hệ thống...)
+      // Đổi tiêu đề nhóm "Tài chính & Kho" thành "Kho & Quà tặng" cho gọn rõ và xóa toàn bộ nhóm rỗng
       Array.from(menu.querySelectorAll('li.kn-menu-group')).forEach(g => {
+        if (/tài chính/i.test(g.textContent || '')) {
+          g.textContent = 'Kho & Quà tặng';
+        }
         let next = g.nextElementSibling;
         let hasValidTab = false;
         while (next && !next.classList.contains('kn-menu-group')) {
@@ -211,7 +220,7 @@
         }
         if (!hasValidTab) g.remove();
       });
-      // Ẩn các nút/shortcut chuyển nhanh sang mục quản lý nếu có trên topbar
+      // Ẩn các nút/shortcut chuyển nhanh sang mục quản lý đào tạo nếu có trên topbar
       const makeupBell = document.getElementById('knQlMakeupBell');
       if (makeupBell) makeupBell.remove();
       // Ẩn ngay các section quản lý cũ tránh lóe hình
@@ -230,7 +239,7 @@
       main.appendChild(root);
     }
 
-    // Bọc hàm switchTab gốc của quanly.html để chuyển tab mượt mà & chặn cứng ngoài whitelist đối với Lễ tân
+    // Bọc hàm switchTab gốc của quanly.html để chuyển tab mượt mà & chặn cứng ngoài whitelist 7 mục đối với Lễ tân
     const origSwitchTab = window.switchTab;
     window.switchTab = function (tabName, el) {
       const curUser = getLoggedUser();
@@ -241,7 +250,7 @@
       }
 
       const root = document.getElementById('knVeBoiRoot');
-      const isVbTab = LETAN_ALLOWED_TABS.includes(tabName);
+      const isVbTab = VB_TABS.includes(tabName);
 
       if (isVbTab) {
         // Ẩn tất cả các section cũ của quanly.html (trừ .topbar và #knVeBoiRoot)
@@ -1353,6 +1362,7 @@
       state._ckKey = null;
       this.resetRight();
       loadAllDataAndRender();
+      syncRevenueIfManager();
     },
 
     async submitCheckinVL() {
@@ -1380,6 +1390,7 @@
       state._ckKey = null;
       this.resetRight();
       loadAllDataAndRender();
+      syncRevenueIfManager();
     },
 
     async banCheo(maPhien, tenDichVu, loaiDichVu, donGia) {
@@ -1430,6 +1441,7 @@
       toast(data.message);
       this.resetRight();
       loadAllDataAndRender();
+      syncRevenueIfManager();
     },
 
     async doiTu(maPhien) {
@@ -1470,6 +1482,7 @@
       if (data.tichDiem?.vuaThangHang) msg += ` 🎉 CHÚC MỪNG THĂNG HẠNG ${data.tichDiem.hangMoi}!`;
       toast(msg);
       this.timHVBanThe(state.banTheHV.SoDienThoai || state.banTheHV.MaHV);
+      syncRevenueIfManager();
     },
 
     async napVi(maHV) {

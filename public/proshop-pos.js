@@ -684,6 +684,14 @@
         rootEl.innerHTML = `<div style="padding:24px;color:#be123c;">Lỗi: ${esc(e.message)}</div>`;
       }
     },
+    async refreshCatalog() {
+      try {
+        await loadCatalog();
+        if (rootEl && !rootEl.classList.contains('kn-vb-hidden') && rootEl.querySelector('.ps-wrap')) {
+          paint();
+        }
+      } catch (_) {}
+    },
     openForPhien(maPhien) {
       st.subView = 'pos';
       st.customerMode = 'VongQR';
@@ -801,6 +809,12 @@
         st.hvResults = [];
         await loadCatalog();
         paint();
+        if (typeof window.loadKhoVaQuaTang === 'function') window.loadKhoVaQuaTang();
+        try {
+          const u = JSON.parse(localStorage.getItem('currentUser') || 'null') || {};
+          const role = String(u.role || u.VaiTro || '').trim().toLowerCase();
+          if (role !== 'letan' && typeof window.loadDoanhThu === 'function') window.loadDoanhThu();
+        } catch (_) {}
         if (data.hoaDon && st.customerMode !== 'VongQR') printK80(data.hoaDon);
         if (syncedSess && goBack && typeof window.switchTab === 'function') {
           st.fromLocker = false;
