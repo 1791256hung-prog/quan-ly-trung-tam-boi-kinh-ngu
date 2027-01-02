@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý - CLB Bơi Kình Ngư Huế</title>
+  <script src="portal-guard.js" data-portal-roles="quanly,letan"></script>
   <link rel="stylesheet" href="style.css" />
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1312,10 +1313,12 @@
             if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
             if (typeof logout === 'function') {
               logout();
+            } else if (window.KNPortalGuard) {
+              window.KNPortalGuard.logoutAndReplace('/login.html');
             } else {
               localStorage.clear();
               sessionStorage.clear();
-              window.location.href = 'login.html';
+              window.location.replace('/login.html');
             }
           }
         </script>
@@ -4884,9 +4887,14 @@
     }
 
     function logout() {
-      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => {
-        localStorage.removeItem('currentUser');
-        window.location.href = 'login.html';
+      if (window.KNPortalGuard) {
+        window.KNPortalGuard.logoutAndReplace('/login.html');
+        return;
+      }
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch(() => {}).finally(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.replace('/login.html');
       });
     }
 
@@ -6069,7 +6077,10 @@ function renderLopCard(l) {
                   <td><span class="badge badge-blue">${hv.SoBuoiDaHoc}/${hv.SoBuoiChuan || 15} buổi</span></td>
                   <td>${hv.GhiChuQuanLy || '—'}</td>
                   <td>
-                    <button type="button" class="btn-transfer" onclick="openTransferModal('${String(hv.MaPhieuDK).trim()}')">🔄 Chuyển lớp</button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn-transfer" onclick="openTransferModal('${String(hv.MaPhieuDK).trim()}')">🔄 Chuyển lớp</button>
+                      <button type="button" style="background:#f0fdf4;color:#15803d;border:1px solid #86efac;padding:5px 9px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;" onclick="window.KNSoLienLac && window.KNSoLienLac.openDiaryModal('${String(hv.MaHV).trim()}', { hoTen: '${String(hv.HoTen || '').replace(/'/g, "\\'")}' })">📓 Sổ liên lạc</button>
+                    </div>
                   </td>
                 </tr>
               `).join('')}
@@ -7941,10 +7952,16 @@ renderBangDungCu()
         const _tongBuoi = Number(item.SoBuoiChuan || item.TongSoBuoi || 15);
         const _duBuoi = _daHoc >= _tongBuoi;
 
-        let actionHtml = `<span style="color:#94a3b8;font-size:12px;">—</span>`;
+        const tenEscQL = String(item.HoTen || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const btnSoLienLac = `<button type="button" onclick="window.KNSoLienLac && window.KNSoLienLac.openDiaryModal('${item.MaHV}', { hoTen: '${tenEscQL}' })" style="display:inline-flex;align-items:center;gap:5px;background:#f0fdf4;color:#15803d;border:1px solid #86efac;padding:5px 9px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Lịch sử học &amp; Chuyển lớp</button>`;
+
+        let actionHtml = `<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">${btnSoLienLac}</div>`;
         if (item.MaPhieuDK) {
           if (item.TrangThaiKhoaHoc === 'DaTotNghiep') {
-            actionHtml = `<button type="button" onclick="inChungNhan('${item.MaPhieuDK}')" style="display:inline-flex;align-items:center;gap:5px;background:#f0fdf4;color:#15803d;border:1px solid #86efac;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg> Xem chứng nhận</button>`;
+            actionHtml = `<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
+              <button type="button" onclick="inChungNhan('${item.MaPhieuDK}')" style="display:inline-flex;align-items:center;gap:5px;background:#f0fdf4;color:#15803d;border:1px solid #86efac;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg> Xem chứng nhận</button>
+              ${btnSoLienLac}
+            </div>`;
           } else {
             const btns = [];
 
@@ -7968,6 +7985,7 @@ if (item.DanhGiaHLV === 'Dat') {
             if (item.MaLop) {
               btns.push(`<button type="button" onclick="openChuyenLopModal('${item.MaPhieuDK}')" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:5px 9px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">🔄 Chuyển lớp</button>`);
             }
+            btns.push(btnSoLienLac);
 
             actionHtml = `<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">${btns.join('')}</div>`;
           }
@@ -11660,6 +11678,7 @@ async function doiMatKhauQuanLy() {
 </script>
 <script src="su-kien.js"></script>
 <script src="lan-boi.js"></script>
+<script src="so-lien-lac.js"></script>
 <script src="ho-chieu.js"></script>
 <script src="veboi-tudo.js"></script>
 <script src="proshop-pos.js"></script>

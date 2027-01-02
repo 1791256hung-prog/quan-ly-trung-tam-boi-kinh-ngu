@@ -819,6 +819,10 @@
           );
         }
 
+        const savedEventId = sessionStorage.getItem('kn_selected_event_id');
+        localStorage.clear();
+        sessionStorage.clear();
+        if (savedEventId) sessionStorage.setItem('kn_selected_event_id', savedEventId);
         localStorage.setItem('currentUser', JSON.stringify(data.user));
         window.location.replace(ROLE_CONFIG[actualRole].redirect);
       } catch (err) {

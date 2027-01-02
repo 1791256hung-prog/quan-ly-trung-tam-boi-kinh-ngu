@@ -1828,12 +1828,17 @@
         `;
       }).join('');
 
+      const transferTag = Number(hv.SoLanChuyenLop || 0) > 0
+        ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;font-size:10.5px;font-weight:800;">Đã chuyển lớp</span>`
+        : '';
+
       return `
         <tr class="${hv.canKemThem ? 'is-needs-help' : ''}">
           <td class="hc-mx-col-student">
             <div style="font-weight:800;color:#0f172a;font-size:13.5px;line-height:1.3;">${escHtml(hv.HoTen)}</div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;">
               <span style="font-size:11.5px;font-weight:700;color:#64748b;">${escHtml(hv.MaHV)}</span>
+              ${transferTag}
               ${certTag}
               ${subStatus}
             </div>
@@ -1848,12 +1853,17 @@
             </div>
           </td>
           ${skillCells}
-          <td style="min-width:176px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <td style="min-width:196px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
               <strong style="font-size:12.5px;color:#0f172a;">${datCnt}/${tongKN} mốc</strong>
-              <button type="button" class="hc-mx-passport-btn" data-mx-drawer="${escHtml(hv.MaPhieuDK)}" title="Mở Hộ chiếu kỹ năng chi tiết">
-                ${icon('passport')} Hộ chiếu
-              </button>
+              <div style="display:inline-flex;gap:4px;">
+                <button type="button" class="hc-mx-passport-btn" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" data-mx-diary="${escHtml(hv.MaHV)}" data-mx-name="${escHtml(hv.HoTen)}" title="Xem Sổ liên lạc & lịch sử chuyển lớp">
+                  Sổ theo dõi
+                </button>
+                <button type="button" class="hc-mx-passport-btn" data-mx-drawer="${escHtml(hv.MaPhieuDK)}" title="Mở Hộ chiếu kỹ năng chi tiết">
+                  ${icon('passport')} Hộ chiếu
+                </button>
+              </div>
             </div>
             <div class="hc-mx-bar-bg" style="margin-bottom:6px;">
               <div class="hc-mx-bar-fill ${barCls}" style="width:${knPct}%;"></div>
@@ -1890,6 +1900,16 @@
     mount.querySelectorAll('[data-mx-drawer]').forEach(btn => {
       btn.addEventListener('click', () => {
         openGiaoVienDrawer(btn.getAttribute('data-mx-drawer'));
+      });
+    });
+
+    mount.querySelectorAll('[data-mx-diary]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.KNSoLienLac && typeof window.KNSoLienLac.openDiaryModal === 'function') {
+          window.KNSoLienLac.openDiaryModal(btn.getAttribute('data-mx-diary'), {
+            hoTen: btn.getAttribute('data-mx-name') || ''
+          });
+        }
       });
     });
   }

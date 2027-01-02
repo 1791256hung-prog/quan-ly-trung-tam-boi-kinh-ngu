@@ -2455,9 +2455,10 @@
     }
 
     function logoutFromHome() {
-      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => {
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch(() => {}).finally(() => {
         localStorage.clear();
-        window.location.reload();
+        sessionStorage.clear();
+        window.location.replace('/index.html');
       });
     }
 
