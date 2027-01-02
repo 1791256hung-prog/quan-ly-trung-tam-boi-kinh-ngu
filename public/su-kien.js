@@ -1157,6 +1157,15 @@
   }
 
   // ==================== 4. CỔNG QUẢN LÝ (QUANLY.HTML) ====================
+  function isLeTanUser() {
+    try {
+      const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      return String((u && (u.role || u.VaiTro)) || '').trim().toLowerCase() === 'letan';
+    } catch (_) {
+      return false;
+    }
+  }
+
   const qlState = {
     events: [],
     kpi: {},
@@ -1169,6 +1178,14 @@
   };
 
   async function loadQuanLySuKienTab() {
+    const isLeTan = isLeTanUser();
+    const createBtn = document.getElementById('btnTaoSuKienMoi') || document.querySelector('#sukien button[onclick*="openQuanLyEventModal"]');
+    if (createBtn) createBtn.style.display = isLeTan ? 'none' : '';
+    const subTitle = document.getElementById('qlSkSectionSub');
+    if (subTitle && isLeTan) {
+      subTitle.textContent = 'Xem danh sách chương trình ưu đãi đang chạy, đối chiếu mã QSK-XXXXXX và xác nhận trao quà cho khách tại quầy.';
+    }
+
     const cardsBox = document.getElementById('qlSkCardsGrid');
     const tbody = document.getElementById('qlSkQuaTangTbody');
     if (cardsBox) cardsBox.innerHTML = '<p style="color:#64748b;">Đang tải danh sách sự kiện ưu đãi...</p>';
@@ -1233,9 +1250,10 @@
   function renderQuanLyEventCards() {
     const box = document.getElementById('qlSkCardsGrid');
     if (!box) return;
+    const isLeTan = isLeTanUser();
 
     if (!qlState.events.length) {
-      box.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:16px;color:#64748b;">Chưa có sự kiện ưu đãi nào. Bấm <strong>"+ Tạo sự kiện mới"</strong> để khởi tạo chiến dịch đầu tiên.</div>`;
+      box.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:16px;color:#64748b;">Chưa có sự kiện ưu đãi nào.${isLeTan ? '' : ' Bấm <strong>"+ Tạo sự kiện mới"</strong> để khởi tạo chiến dịch đầu tiên.'}</div>`;
       return;
     }
 
@@ -1287,6 +1305,7 @@
               ${ev.HienThiTrangChu ? `<span class="sk-badge sk-badge-draft">${icon('home')} Trang chủ</span>` : ''}
             </div>
 
+            ${isLeTan ? '' : `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #f1f5f9;">
               <label class="ql-sk-switch">
                 <input type="checkbox" ${isRunning ? 'checked' : ''} data-toggle-ev="${escHtml(ev.MaSuKien)}" />
@@ -1296,6 +1315,7 @@
                 ${icon('edit')} Chỉnh sửa
               </button>
             </div>
+            `}
           </div>
         </div>
       `;
@@ -1416,6 +1436,10 @@
   }
 
   function openQuanLyEventModal(ev) {
+    if (isLeTanUser()) {
+      alert('Tài khoản Lễ tân chỉ được xem sự kiện và xác nhận trao quà cho khách, không có quyền tạo hoặc chỉnh sửa sự kiện.');
+      return;
+    }
     qlState.editingMaSuKien = ev ? ev.MaSuKien : null;
     qlState.selectedTheme = ev?.ChuDeMau || 'ocean';
 

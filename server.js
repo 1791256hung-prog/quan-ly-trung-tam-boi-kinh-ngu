@@ -176,17 +176,27 @@ function apiAuthAndRbacGuard(req, res, next) {
 
     const lane = session.roleLane;
 
-    // 0. WHITELIST CHẶT CHO VAI TRÒ LỄ TÂN (CHỈ ĐƯỢC DÙNG 4 TAB QUẦY + QR)
-    // Chặn tuyệt đối 403 mọi API của Quản lý (/phieudangky*, /hocvien*, /hocbu*, /lophoc*, /thoikhoabieu*,
-    // /lanboi*, /chungnhan*, /hochieu*, /kho*, /dungcu*, /doanhthu*, /khoahoc*, /giaovien*, /taikhoan*, /quanly/*)
+    // 0. WHITELIST CHẶT 7 MỤC CHO VAI TRÒ LỄ TÂN
+    // 1) Đối soát két ca  2) Quầy Pro-Shop & F&B  3) Bán Thẻ bơi & Nạp Ví  4) Trạm QR & Sơ đồ 80 Tủ
+    // 5) Kho dụng cụ & Quà tặng (chỉ xem tồn kho + xuất bán/phát quà tại quầy; CHẶN nhập kho, thêm/sửa/xóa sản phẩm)
+    // 6) Sự kiện & Ưu đãi (chỉ xem danh sách + đối chiếu/phát quà; CHẶN tạo/sửa/bật-tắt/xóa sự kiện)
+    // 7) Hồ sơ & Mật khẩu cá nhân (IDOR ràng buộc đúng req.user.maTK trong route)
     if (lane === 'letan') {
         const isLeTanWhitelisted =
             pathNorm === '/veboi' || pathNorm.startsWith('/veboi/') ||
             pathNorm === '/proshop' || pathNorm.startsWith('/proshop/') ||
-            pathNorm === '/qr' || pathNorm.startsWith('/qr/');
+            pathNorm === '/qr' || pathNorm.startsWith('/qr/') ||
+            (method === 'GET' && ['/kho/tonghop', '/quanly/kho/tonghop', '/quanly/kho/lich-su-xuat'].includes(pathNorm)) ||
+            (method === 'GET' && pathNorm.startsWith('/in-phieu-xuat-kho/')) ||
+            (method === 'POST' && ['/kho/phatqua', '/quanly/kho/xuat'].includes(pathNorm)) ||
+            (method === 'PUT' && /^\/kho\/phatqua\/[^/]+\/trangthai$/.test(pathNorm)) ||
+            (method === 'GET' && ['/quanly/su-kien', '/quanly/su-kien/qua-tang'].includes(pathNorm)) ||
+            (method === 'POST' && /^\/quanly\/su-kien\/qua-tang\/[^/]+\/phat$/.test(pathNorm)) ||
+            ((method === 'GET' || method === 'PUT') && pathNorm === '/quanly/ho-so') ||
+            (method === 'PUT' && pathNorm === '/quanly/doi-mat-khau');
         if (!isLeTanWhitelisted) {
             return res.status(403).json({
-                error: 'Tài khoản Lễ tân chỉ được phép sử dụng các chức năng Quầy Vé bơi, Sơ đồ 80 Tủ đồ, Pro-Shop, Đối soát két ca và Quét QR.'
+                error: 'Tài khoản Lễ tân không có quyền truy cập chức năng Quản trị / Đào tạo / Nhập kho / Quản trị sự kiện này.'
             });
         }
         return next();
@@ -1818,7 +1828,7 @@ app.get('/api/public/chung-nhan/:maXacThuc', async (req, res) => {
     }
 });
 
-// 1l-quanly. Sơ đồ Làn Bơi chi tiết cho Quản lý (?maCa=&ngay=)
+// 1l-quanly. Sơ đồ Làn Bơi chi tiết cho Quản lý (?maCa=&nhomNgay=ALL|2-4-6|3-5-7)
 app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
     try {
         const pool = await poolPromise;
@@ -1827,12 +1837,10 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
         }
 
         const maCaFilter = String(req.query.maCa || '').trim();
-        const rawNgay = String(req.query.ngay || '').trim().slice(0, 10);
-        const now = new Date();
-        const defaultNgay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const ngay = /^\d{4}-\d{2}-\d{2}$/.test(rawNgay) ? rawNgay : defaultNgay;
+        const rawNhomNgay = String(req.query.nhomNgay || 'ALL').trim();
+        const nhomNgayFilter = ['2-4-6', '3-5-7', 'LinhHoat'].includes(rawNhomNgay) ? rawNhomNgay : 'ALL';
 
-        const [caRes, lopRes, hvRes, hbRes] = await Promise.all([
+        const [caRes, lopRes, hvRes] = await Promise.all([
             pool.request().query(`
                 SELECT MaCa, TenCa,
                        CONVERT(VARCHAR(5), GioBatDau, 108) AS GioBatDau,
@@ -1867,43 +1875,25 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
                   AND ISNULL(p.TrangThaiKhoaHoc, N'DangHoc') <> N'DaTotNghiep'
                   AND p.MaLop IS NOT NULL
                 ORDER BY p.MaLop, hv.HoTen
-            `),
-            pool.request()
-                .input('ngay', sql.Date, ngay)
-                .query(`
-                    SELECT
-                        hb.MaPhieuBu, hb.MaPhieuDK, p.MaHV, hv.HoTen,
-                        CONVERT(VARCHAR(10), hb.NgayHocBu, 23) AS NgayHocBu,
-                        hb.CaHocBu, hb.MaLopBu, hb.TrangThaiBu, hb.GhiChu
-                    FROM dbo.PHIEU_HOC_BU hb
-                    JOIN dbo.PHIEU_DANG_KY p ON hb.MaPhieuDK = p.MaPhieuDK
-                    JOIN dbo.HOC_VIEN hv     ON p.MaHV = hv.MaHV
-                    WHERE hb.NgayHocBu = @ngay
-                      AND hb.TrangThaiBu IN (N'ChoDuyet', N'DaXepLich', N'DaDiemDanh')
-                    ORDER BY hb.CaHocBu, hb.MaPhieuBu
-                `)
+            `)
         ]);
 
         const allCa = caRes.recordset || [];
         const targetCa = maCaFilter ? allCa.filter(c => c.MaCa === maCaFilter) : allCa;
-        const lopRows = lopRes.recordset || [];
+        const allLopRows = lopRes.recordset || [];
+        const matchNhomNgay = (val) => {
+            if (nhomNgayFilter === 'ALL') return true;
+            const norm = String(val || '').trim();
+            if (nhomNgayFilter === 'LinhHoat') return norm === 'LinhHoat' || !norm;
+            return norm === nhomNgayFilter || norm === 'LinhHoat';
+        };
+        const lopRows = allLopRows.filter(r => matchNhomNgay(r.NhomNgayHoc));
         const hvRows = hvRes.recordset || [];
-        const hbRows = hbRes.recordset || [];
 
         const hvByLop = new Map();
         for (const h of hvRows) {
             if (!hvByLop.has(h.MaLop)) hvByLop.set(h.MaLop, []);
             hvByLop.get(h.MaLop).push(h);
-        }
-
-        const hbByCaLop = new Map();
-        const hbMatchedIds = new Set();
-        for (const hb of hbRows) {
-            if (hb.MaLopBu && hb.CaHocBu) {
-                const k = `${hb.CaHocBu}|${hb.MaLopBu}`;
-                if (!hbByCaLop.has(k)) hbByCaLop.set(k, []);
-                hbByCaLop.get(k).push(hb);
-            }
         }
 
         const byCaLane = new Map();
@@ -1943,8 +1933,6 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
 
             const key = `${r.MaCa}|${r.SoLanBoi}`;
             if (!byCaLane.has(key)) byCaLane.set(key, []);
-            const hbList = hbByCaLop.get(`${r.MaCa}|${r.MaLop}`) || [];
-            hbList.forEach(x => hbMatchedIds.add(x.MaPhieuBu));
             const siSo = Number(r.SiSoHienTai || 0);
             const toiDa = Number(r.SiSoToiDa || 0);
 
@@ -1963,8 +1951,7 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
                 ConTrong: Math.max(0, toiDa - siSo),
                 TrangThaiLop: r.TrangThaiLop,
                 MucDoKin: computeLaneDensityStatus(siSo, toiDa, r.TrangThaiLop),
-                hocVien: hvByLop.get(r.MaLop) || [],
-                hocBu: hbList
+                hocVien: hvByLop.get(r.MaLop) || []
             });
         }
 
@@ -1978,7 +1965,7 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
                 const primary = classes[0] || null;
                 if (primary) {
                     soLanCoLop++;
-                    tongHVTrongCa += classes.reduce((s, c) => s + Number(c.SiSoHienTai || 0) + (c.hocBu?.length || 0), 0);
+                    tongHVTrongCa += classes.reduce((s, c) => s + Number(c.SiSoHienTai || 0), 0);
                 }
                 lanBoi.push({
                     soLan: lane,
@@ -2008,7 +1995,7 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
         const tongHVDangHoc = allUniqueList.reduce((s, c) => s + Number(c.SiSoHienTai || 0), 0);
 
         res.json({
-            ngay,
+            nhomNgay: nhomNgayFilter,
             caHoc: allCa,
             kpi: {
                 tongLan: 6,
@@ -2018,13 +2005,10 @@ app.get('/api/quanly/so-do-lan-boi', async (req, res) => {
                 tongHocVienDangHoc: tongHVDangHoc,
                 tongSucChua,
                 tyLeLapDay: tongSucChua > 0 ? Math.round((tongHVDangHoc / tongSucChua) * 100) : 0,
-                soHocVienHocBuTrongNgay: hbRows.length,
                 caDongNhat
             },
             soDoTheoCa,
-            lopChuaGanLan: Array.from(lopChuaGanLanMap.values()),
-            hocBuTrongNgay: hbRows,
-            hocBuChuaGanLop: hbRows.filter(x => !hbMatchedIds.has(x.MaPhieuBu))
+            lopChuaGanLan: Array.from(lopChuaGanLanMap.values())
         });
     } catch (err) {
         console.error('Lỗi GET /api/quanly/so-do-lan-boi:', err);
@@ -3660,8 +3644,14 @@ app.get('/api/doanhthu', async (req, res) => {
         khoTongQuan.LaiGopBanLe = Number(khoTongQuan.DoanhThuBanLe || 0) - Number(khoTongQuan.GiaVonBanLe || 0);
 
         /*KN_REV_BTD_START*/
-let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
+        // Chuẩn kế toán 3 nhánh thực thu:
+        // 1) Học phí khóa học (PHIEU_DANG_KY DaDuyet)
+        // 2) Vé bơi tự do & Tủ đồ (THE_BOI_KHACH_HANG + PHIEN_BOI: TienVe, PhiThueTu, PhiQuaGio, PhiDenBu — KHÔNG cộng TienCoc & KHÔNG cộng NapVi)
+        // 3) Pro-Shop & F&B (PHIEU_XUAT_KHO BanLe + NHAT_KY_THUE_UV TienThue — KHÔNG cộng TienCoc thuê đồ)
+        let doanhThuBanThe = 0, soTheBan = 0, doanhThuVeTuDo = 0, soPhienThu = 0, soGDBoiTuDo = 0;
+        let doanhThuThueDo = 0, soLuotThueDo = 0;
         const mapNgayBTD = new Map(), mapThangBTD = new Map();
+        const mapNgayThue = new Map(), mapThangThue = new Map();
         if (!maKhoaHoc) {
             try {
                 const btdRes = await pool.request()
@@ -3692,30 +3682,104 @@ let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
                 if (btdRes.recordsets && btdRes.recordsets.length >= 3) {
                     const r0 = btdRes.recordsets[0][0] || {};
                     doanhThuBanThe = Number(r0.DoanhThuBanThe || 0);
+                    soTheBan = Number(r0.SoTheBan || 0);
                     doanhThuVeTuDo = Number(r0.DoanhThuVeTuDo || 0);
-                    soGDBoiTuDo = Number(r0.SoTheBan || 0) + Number(r0.SoPhienThu || 0);
+                    soPhienThu = Number(r0.SoPhienThu || 0);
+                    soGDBoiTuDo = soTheBan + soPhienThu;
                     for (const d of btdRes.recordsets[1] || []) mapNgayBTD.set(d.Ngay, Number(d.DoanhThuBoiTuDo || 0));
                     for (const m of btdRes.recordsets[2] || []) mapThangBTD.set(m.Thang, Number(m.DoanhThuBoiTuDo || 0));
                 }
             } catch (_) {}
+
+            // Thuê kính/phao UV trong Pro-Shop (NHAT_KY_THUE_UV.TienThue — KHÔNG cộng TienCoc)
+            try {
+                const thueRes = await pool.request()
+                    .input('kieuLoc', sql.VarChar(20), kieuLoc).input('ngay', sql.Date, ngay)
+                    .input('thang', sql.Int, thang).input('quy', sql.Int, quy).input('nam', sql.Int, nam)
+                    .input('tuNgay', sql.Date, tuNgay).input('denNgay', sql.Date, denNgay)
+                    .query(`
+                        IF OBJECT_ID(N'dbo.NHAT_KY_THUE_UV', 'U') IS NOT NULL
+                        BEGIN
+                            SELECT
+                                ISNULL(SUM(ISNULL(TienThue, 0)), 0) AS DoanhThuThueDo,
+                                COUNT(*) AS SoLuotThueDo
+                            FROM dbo.NHAT_KY_THUE_UV
+                            WHERE ISNULL(TrangThai, N'') <> N'DaHuy'
+                              AND (
+                                  (@kieuLoc='ngay'   AND CAST(ThoiGianThue AS DATE)=@ngay)
+                               OR (@kieuLoc='thang'  AND MONTH(ThoiGianThue)=@thang AND YEAR(ThoiGianThue)=@nam)
+                               OR (@kieuLoc='quy'    AND DATEPART(QUARTER,ThoiGianThue)=@quy AND YEAR(ThoiGianThue)=@nam)
+                               OR (@kieuLoc='nam'    AND YEAR(ThoiGianThue)=@nam)
+                               OR (@kieuLoc='khoang' AND CAST(ThoiGianThue AS DATE) BETWEEN @tuNgay AND @denNgay)
+                              );
+
+                            SELECT CONVERT(VARCHAR(10), CAST(ThoiGianThue AS DATE), 23) AS Ngay,
+                                   ISNULL(SUM(ISNULL(TienThue, 0)), 0) AS DoanhThuThueDo
+                            FROM dbo.NHAT_KY_THUE_UV
+                            WHERE ISNULL(TrangThai, N'') <> N'DaHuy'
+                              AND (
+                                  (@kieuLoc='khoang' AND CAST(ThoiGianThue AS DATE) BETWEEN @tuNgay AND @denNgay)
+                               OR (@kieuLoc='quy'    AND DATEPART(QUARTER,ThoiGianThue)=@quy AND YEAR(ThoiGianThue)=@nam)
+                               OR (@kieuLoc='nam'    AND YEAR(ThoiGianThue)=@nam)
+                               OR (@kieuLoc IN ('ngay','thang') AND MONTH(ThoiGianThue)=@thang AND YEAR(ThoiGianThue)=@nam)
+                              )
+                            GROUP BY CAST(ThoiGianThue AS DATE);
+
+                            SELECT MONTH(ThoiGianThue) AS Thang,
+                                   ISNULL(SUM(ISNULL(TienThue, 0)), 0) AS DoanhThuThueDo
+                            FROM dbo.NHAT_KY_THUE_UV
+                            WHERE ISNULL(TrangThai, N'') <> N'DaHuy'
+                              AND YEAR(ThoiGianThue) = @nam
+                            GROUP BY MONTH(ThoiGianThue);
+                        END
+                    `);
+                if (thueRes.recordsets && thueRes.recordsets.length >= 3) {
+                    const t0 = thueRes.recordsets[0][0] || {};
+                    doanhThuThueDo = Number(t0.DoanhThuThueDo || 0);
+                    soLuotThueDo = Number(t0.SoLuotThueDo || 0);
+                    for (const d of thueRes.recordsets[1] || []) mapNgayThue.set(d.Ngay, Number(d.DoanhThuThueDo || 0));
+                    for (const m of thueRes.recordsets[2] || []) mapThangThue.set(m.Thang, Number(m.DoanhThuThueDo || 0));
+                }
+            } catch (_) {}
         }
         const doanhThuBoiTuDo = doanhThuBanThe + doanhThuVeTuDo;
-/*KN_REV_BTD_END*/
+        /*KN_REV_BTD_END*/
         const doanhThuHocPhi = Number(hpTongQuan.DoanhThuHocPhi || 0);
         const doanhThuBanLe = maKhoaHoc ? 0 : Number(khoTongQuan.DoanhThuBanLe || 0);
+        const doanhThuProShop = maKhoaHoc ? 0 : (doanhThuBanLe + doanhThuThueDo);
+        const tongDoanhThuToanTrungTam = doanhThuHocPhi + doanhThuBoiTuDo + doanhThuProShop;
+
+        khoTongQuan.DoanhThuThueDo = doanhThuThueDo;
+        khoTongQuan.SoLuotThueDo = soLuotThueDo;
+        khoTongQuan.DoanhThuProShop = doanhThuProShop;
 
         const tongQuan = {
             ...hpTongQuan,
             DoanhThuHocPhi: doanhThuHocPhi,
-            DoanhThuBanLe: Number(khoTongQuan.DoanhThuBanLe || 0),
+            DoanhThuBanLe: doanhThuBanLe,
+            DoanhThuThueDo: doanhThuThueDo,
+            SoLuotThueDo: soLuotThueDo,
+            DoanhThuProShop: doanhThuProShop,
             DoanhThuBanThe: doanhThuBanThe,
+            SoTheBan: soTheBan,
             DoanhThuVeTuDo: doanhThuVeTuDo,
+            SoPhienThu: soPhienThu,
             DoanhThuBoiTuDo: doanhThuBoiTuDo,
             SoGDBoiTuDo: soGDBoiTuDo,
-            DoanhThuThucThu: doanhThuHocPhi + doanhThuBanLe + doanhThuBoiTuDo
+            TongDoanhThuToanTrungTam: tongDoanhThuToanTrungTam,
+            DoanhThuThucThu: tongDoanhThuToanTrungTam,
+            baNhanh: {
+                hocPhi: doanhThuHocPhi,
+                veBoiTuDoVaTuDo: doanhThuBoiTuDo,
+                proShopVaFnB: doanhThuProShop
+            },
+            chuanKeToan: {
+                khongCongCocKhoaTu: true,
+                khongCongNapViTraTruoc: true
+            }
         };
 
-        // Gộp Học phí + Bán lẻ theo ngày (giữ cả ngày chỉ có bán lẻ)
+        // Gộp 3 nhánh (Học phí + Pro-Shop & F&B + Vé bơi tự do & Tủ đồ) theo ngày
         const mapNgay = new Map();
         for (const r of result.recordsets[1] || []) {
             mapNgay.set(r.Ngay, {
@@ -3723,6 +3787,9 @@ let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
                 SoPhieu: r.SoPhieu,
                 DoanhThuHocPhi: Number(r.DoanhThu || 0),
                 DoanhThuBanLe: 0,
+                DoanhThuThueDo: 0,
+                DoanhThuProShop: 0,
+                DoanhThuBoiTuDo: 0,
                 DoanhThu: Number(r.DoanhThu || 0),
                 UuDai: Number(r.UuDai || 0)
             });
@@ -3730,19 +3797,36 @@ let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
         if (!maKhoaHoc) {
             for (const b of result.recordsets[6] || []) {
                 const cur = mapNgay.get(b.Ngay) || {
-                    Ngay: b.Ngay, SoPhieu: 0, DoanhThuHocPhi: 0, DoanhThuBanLe: 0, DoanhThu: 0, UuDai: 0
+                    Ngay: b.Ngay, SoPhieu: 0, DoanhThuHocPhi: 0, DoanhThuBanLe: 0, DoanhThuThueDo: 0, DoanhThuProShop: 0, DoanhThuBoiTuDo: 0, DoanhThu: 0, UuDai: 0
                 };
                 cur.DoanhThuBanLe = Number(b.DoanhThuBanLe || 0);
-                cur.DoanhThu = cur.DoanhThuHocPhi + cur.DoanhThuBanLe;
+                cur.DoanhThuProShop = cur.DoanhThuBanLe + cur.DoanhThuThueDo;
+                cur.DoanhThu = cur.DoanhThuHocPhi + cur.DoanhThuProShop + cur.DoanhThuBoiTuDo;
                 mapNgay.set(b.Ngay, cur);
+            }
+            for (const [ng, val] of mapNgayThue.entries()) {
+                const cur = mapNgay.get(ng) || {
+                    Ngay: ng, SoPhieu: 0, DoanhThuHocPhi: 0, DoanhThuBanLe: 0, DoanhThuThueDo: 0, DoanhThuProShop: 0, DoanhThuBoiTuDo: 0, DoanhThu: 0, UuDai: 0
+                };
+                cur.DoanhThuThueDo = val;
+                cur.DoanhThuProShop = cur.DoanhThuBanLe + cur.DoanhThuThueDo;
+                cur.DoanhThu = cur.DoanhThuHocPhi + cur.DoanhThuProShop + cur.DoanhThuBoiTuDo;
+                mapNgay.set(ng, cur);
             }
         }
         /*KN_REV_BTD_DAY_START*/
-        if(!maKhoaHoc){for(const [ng,val] of mapNgayBTD.entries()){const c=mapNgay.get(ng)||{Ngay:ng,SoPhieu:0,DoanhThuHocPhi:0,DoanhThuBanLe:0,DoanhThu:0,UuDai:0};c.DoanhThuBoiTuDo=val;c.DoanhThu=c.DoanhThuHocPhi+c.DoanhThuBanLe+val;mapNgay.set(ng,c);}}
+        if (!maKhoaHoc) {
+            for (const [ng, val] of mapNgayBTD.entries()) {
+                const c = mapNgay.get(ng) || { Ngay: ng, SoPhieu: 0, DoanhThuHocPhi: 0, DoanhThuBanLe: 0, DoanhThuThueDo: 0, DoanhThuProShop: 0, DoanhThuBoiTuDo: 0, DoanhThu: 0, UuDai: 0 };
+                c.DoanhThuBoiTuDo = val;
+                c.DoanhThu = c.DoanhThuHocPhi + c.DoanhThuProShop + val;
+                mapNgay.set(ng, c);
+            }
+        }
         /*KN_REV_BTD_DAY_END*/
         const theoNgay = [...mapNgay.values()].sort((a, b) => a.Ngay.localeCompare(b.Ngay));
 
-        // Gộp Học phí + Bán lẻ theo 12 tháng
+        // Gộp 3 nhánh theo 12 tháng
         const mapThangHP = new Map((result.recordsets[2] || []).map(r => [r.Thang, r]));
         const mapThangBL = new Map((result.recordsets[7] || []).map(r => [r.Thang, Number(r.DoanhThuBanLe || 0)]));
         const theoThangDayDu = Array.from({ length: 12 }, (_, idx) => {
@@ -3750,6 +3834,8 @@ let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
             const row = mapThangHP.get(m);
             const dtHP = row ? Number(row.DoanhThu || 0) : 0;
             const dtBL = maKhoaHoc ? 0 : (mapThangBL.get(m) || 0);
+            const dtThue = maKhoaHoc ? 0 : (mapThangThue.get(m) || 0);
+            const dtPS = dtBL + dtThue;
             const dtBTD = maKhoaHoc ? 0 : (mapThangBTD.get(m) || 0);
             return {
                 Thang: m,
@@ -3758,8 +3844,10 @@ let doanhThuBanThe = 0, doanhThuVeTuDo = 0, soGDBoiTuDo = 0;
                 SoPhieu: row ? row.SoPhieu : 0,
                 DoanhThuHocPhi: dtHP,
                 DoanhThuBanLe: dtBL,
+                DoanhThuThueDo: dtThue,
+                DoanhThuProShop: dtPS,
                 DoanhThuBoiTuDo: dtBTD,
-                DoanhThu: dtHP + dtBL + dtBTD,
+                DoanhThu: dtHP + dtPS + dtBTD,
                 UuDai: row ? Number(row.UuDai || 0) : 0
             };
         });
@@ -7059,6 +7147,9 @@ app.post('/api/quanly/kho/xuat', async (req, res) => {
   if (!['BanLe', 'TangUuDai', 'HaoHut'].includes(loaiXuat)) {
     return res.status(400).json({ error: 'Loại xuất không hợp lệ.' });
   }
+  if (req.user?.roleLane === 'letan' && loaiXuat === 'HaoHut') {
+    return res.status(403).json({ error: 'Tài khoản Lễ tân chỉ được xuất bán lẻ hoặc phát quà tại quầy, không được ghi nhận hao hụt kho.' });
+  }
   if (!Array.isArray(chiTiet) || chiTiet.length === 0) {
     return res.status(400).json({ error: 'Vui lòng chọn ít nhất 1 dụng cụ xuất kho.' });
   }
@@ -7507,19 +7598,19 @@ app.get('/api/quanly/ho-so', async (req, res) => {
       .query(`
         SELECT TOP 1
           ql.MaQL,
-          ql.MaTK,
+          tk.MaTK,
           tk.TenDangNhap,
-          ql.HoTen,
+          ISNULL(ql.HoTen, tk.TenDangNhap) AS HoTen,
           ql.SoDienThoai,
           ${hasEmailCol ? 'ql.Email' : 'CAST(NULL AS VARCHAR(100)) AS Email'},
           tk.VaiTro
-        FROM dbo.QUAN_LY ql
-        JOIN dbo.TAI_KHOAN tk ON ql.MaTK = tk.MaTK
-        WHERE ql.MaTK = @maTK
+        FROM dbo.TAI_KHOAN tk
+        LEFT JOIN dbo.QUAN_LY ql ON ql.MaTK = tk.MaTK
+        WHERE tk.MaTK = @maTK
       `);
 
     if (qlRes.recordset.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy hồ sơ quản lý tương ứng.' });
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ tài khoản tương ứng.' });
     }
 
     const row = qlRes.recordset[0];

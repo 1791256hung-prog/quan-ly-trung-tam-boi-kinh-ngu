@@ -129,7 +129,7 @@
           <div class="lb-lane-empty ${canQuickAssign ? 'is-clickable' : ''}"
                ${canQuickAssign ? `data-lb-empty-lane="${Number(lane.soLan)}" role="button" tabindex="0"` : ''}>
             <span style="display:inline-flex;align-items:center;gap:6px;">
-              ${icon('waves')} Làn trống sẵn sàng
+              ${icon('waves')} ${isManager ? 'Làn trống — Sẵn sàng xếp lớp / Bơi tự do' : 'Làn trống sẵn sàng'}
             </span>
             ${canQuickAssign
               ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,0.20);color:#fef08a;font-size:11.5px;font-weight:800;">${icon('plus')} Gán lớp (${unassignedInShift.length})</span>`
@@ -144,7 +144,6 @@
         const toiDa = Math.max(1, Number(lop.SiSoToiDa || 1));
         const conTrong = Math.max(0, Number(lop.ConTrong ?? (toiDa - siSo)));
         const pct = Math.min(100, Math.round((siSo / toiDa) * 100));
-        const hbCount = isManager && Array.isArray(lop.hocBu) ? lop.hocBu.length : 0;
 
         const rightActionHtml = isManager
           ? `<button type="button" class="lb-open-cta" style="background:#0f2942;box-shadow:none;padding:6px 10px;" data-lb-open-lop="${escHtml(lop.MaLop)}">
@@ -164,7 +163,6 @@
                 <span class="lb-code-pill">${escHtml(lop.MaLop)}</span>
                 <span class="lb-course-name">${escHtml(lop.TenKhoaHoc)}</span>
                 <span class="lb-type-badge ${typeMeta.cls}">${escHtml(typeMeta.label)}</span>
-                ${hbCount > 0 ? `<span class="lb-makeup-pill">${icon('repeat')} +${hbCount} học bù</span>` : ''}
               </div>
               <div class="lb-card-meta">
                 <span class="lb-meta-chip">${icon('user')} HLV ${escHtml(lop.TenHLV || 'Đang phân công')}</span>
@@ -264,7 +262,16 @@
           </div>
         `;
 
-        mount.querySelectorAll('[data-lb-shift]').forEach(btn => {
+        mount.querySelectorAll('[data-lb-daygroup]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextDay = btn.getAttribute('data-lb-daygroup') || 'ALL';
+        if (nextDay === qlState.nhomNgay) return;
+        qlState.nhomNgay = nextDay;
+        loadQuanLyLanBoiTab({ keepShift: true });
+      });
+    });
+
+    mount.querySelectorAll('[data-lb-shift]').forEach(btn => {
           btn.addEventListener('click', () => {
             activeMaCa = btn.getAttribute('data-lb-shift');
             render();
@@ -282,15 +289,10 @@
   const qlState = {
     data: null,
     activeMaCa: '',
-    ngay: '',
+    nhomNgay: 'ALL',
     openDrawerLop: null,
     escHandler: null
   };
-
-  function getTodayIso() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
 
   function closeDrawer() {
     const el = document.getElementById('knLaneDrawerBackdrop');
@@ -343,7 +345,6 @@
     const typeMeta = getLoaiLopMeta(lop.LoaiLop);
     const currentLan = lop.SoLanBoi ? Number(lop.SoLanBoi) : null;
     const hocVien = Array.isArray(lop.hocVien) ? lop.hocVien : [];
-    const hocBu = Array.isArray(lop.hocBu) ? lop.hocBu : [];
 
     // Xác định các làn đã bị lớp KHÁC chiếm trong cùng ca học này
     const occupiedMap = new Map();
@@ -420,25 +421,6 @@
                 `).join('')}
               </div>
             ` : '<div style="font-size:12.5px;color:#64748b;">Chưa có học viên đang theo học trong lớp này.</div>'}
-          </div>
-
-          <div class="lb-drawer-sec">
-            <h4 class="lb-drawer-sec-title">
-              ${icon('repeat')} Học viên học bù ngày ${escHtml(qlState.ngay)} (${hocBu.length})
-            </h4>
-            ${hocBu.length ? `
-              <div class="lb-student-list">
-                ${hocBu.map(hb => `
-                  <div class="lb-student-row" style="border-color:#fdba74;background:#fff7ed;">
-                    <div>
-                      <div style="font-weight:700;color:#9a3412;">${escHtml(hb.HoTen)} (${escHtml(hb.MaHV)})</div>
-                      <div style="font-size:11.5px;color:#c2410c;">${escHtml(hb.MaPhieuBu)} • Phiếu #${escHtml(hb.MaPhieuDK)}${hb.GhiChu ? ' • ' + escHtml(hb.GhiChu) : ''}</div>
-                    </div>
-                    <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#ffedd5;color:#c2410c;">${escHtml(hb.TrangThaiBu)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : `<div style="font-size:12.5px;color:#64748b;">Không có học viên học bù ghép vào lớp này trong ngày ${escHtml(qlState.ngay)}.</div>`}
           </div>
         </div>
       </aside>
@@ -556,8 +538,25 @@
     const lanTrongTrongCa = Math.max(0, 6 - lanDungTrongCa);
     const soLopChuaGan = unassignedAll.length;
 
+    const dayFilterOptions = [
+      { key: 'ALL', label: 'Tất cả nhóm thứ' },
+      { key: '2-4-6', label: 'Thứ 2 - 4 - 6' },
+      { key: '3-5-7', label: 'Thứ 3 - 5 - 7' }
+    ];
+
     mount.innerHTML = `
       <div class="lb-root">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;" role="group" aria-label="Lọc theo nhóm thứ học">
+            <span style="font-size:12.5px;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:5px;margin-right:4px;">${icon('calendar')} Nhóm thứ học:</span>
+            ${dayFilterOptions.map(opt => {
+              const active = qlState.nhomNgay === opt.key;
+              return `<button type="button" data-lb-daygroup="${opt.key}" style="padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;border:1.5px solid ${active ? '#0284c7' : '#cbd5e1'};background:${active ? '#0284c7' : '#fff'};color:${active ? '#fff' : '#334155'};transition:all .15s ease;">${opt.label}</button>`;
+            }).join('')}
+          </div>
+          <span style="font-size:12px;color:#64748b;">Đang lọc: <strong style="color:#0f2942;">${escHtml(dayFilterOptions.find(o => o.key === qlState.nhomNgay)?.label || 'Tất cả')}</strong> (gồm cả lớp Linh hoạt)</span>
+        </div>
+
         <div class="lb-kpi-row">
           <div class="lb-kpi-card">
             <div class="lb-kpi-ic" style="background:#e0f2fe;color:#0284c7;">${icon('lanes')}</div>
@@ -612,6 +611,15 @@
       </div>
     `;
 
+    mount.querySelectorAll('[data-lb-daygroup]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextDay = btn.getAttribute('data-lb-daygroup') || 'ALL';
+        if (nextDay === qlState.nhomNgay) return;
+        qlState.nhomNgay = nextDay;
+        loadQuanLyLanBoiTab({ keepShift: true });
+      });
+    });
+
     mount.querySelectorAll('[data-lb-shift]').forEach(btn => {
       btn.addEventListener('click', () => {
         qlState.activeMaCa = btn.getAttribute('data-lb-shift');
@@ -645,16 +653,19 @@
 
   async function loadQuanLyLanBoiTab(opts) {
     const mount = document.getElementById('qlLanBoiMount');
-    const dateInput = document.getElementById('qlLanBoiDate');
-    if (dateInput && !dateInput.value) dateInput.value = getTodayIso();
-    qlState.ngay = (dateInput?.value || qlState.ngay || getTodayIso()).slice(0, 10);
+    if (opts?.nhomNgay && ['ALL', '2-4-6', '3-5-7'].includes(opts.nhomNgay)) {
+      qlState.nhomNgay = opts.nhomNgay;
+    }
 
     if (mount && !qlState.data) {
       mount.innerHTML = '<div style="padding:20px;color:#64748b;font-size:13.5px;">Đang tải sơ đồ 6 làn bơi Park View...</div>';
     }
 
     try {
-      const res = await fetch(`/api/quanly/so-do-lan-boi?ngay=${encodeURIComponent(qlState.ngay)}`);
+      const qs = new URLSearchParams();
+      if (qlState.nhomNgay && qlState.nhomNgay !== 'ALL') qs.set('nhomNgay', qlState.nhomNgay);
+      const url = `/api/quanly/so-do-lan-boi${qs.toString() ? '?' + qs.toString() : ''}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Không tải được sơ đồ làn bơi.');
       qlState.data = data;
